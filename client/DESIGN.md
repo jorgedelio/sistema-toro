@@ -193,7 +193,7 @@ Sistema **lifted con tinte**: la profundidad se construye con sombras suaves y d
 
 ### Buttons
 - **Shape:** squircle (radio 1.25rem, `rounded-2xl`).
-- **Primary** (`.boton`): relleno `var(--accent-grad)` (naranja Toro), texto blanco, peso 600, padding 10px 16px, sombra `suave`. Igual en todos los módulos. Las pantallas de auth tienen su propio botón (naranja sólido, ver "Pantallas de autenticación").
+- **Primary** (`.boton`): relleno `var(--accent-grad)` (naranja Toro), texto blanco, peso 600, padding 10px 16px, sombra `suave`. Igual en todos los módulos. Las pantallas de auth tienen su propio botón (píldora crema, ver "Pantallas de autenticación").
 - **Hover / Focus:** `brightness-105` + `translateY(-1px)`; al `active` vuelve a 0. Deshabilitado: opacidad 40%, sin lift.
 - **Secondary** (`.boton-secundario`): borde neutro, fondo translúcido (`bg-white/70 dark:bg-neutral-900/70`), sin degradado.
 - **Toggles / segmentos:** el activo usa `var(--accent-grad)` + texto blanco; los inactivos, borde neutro.
@@ -269,21 +269,25 @@ Motion sobrio y físico, al servicio del carácter táctil del North Star:
 ## Pantallas de autenticación
 
 Login, recuperar, restablecer y crear contraseña comparten `components/AuthShell.jsx` y
-`components/auth.css` (todo bajo `.toro-auth`, sin Tailwind). Son la **excepción
-consciente** al resto del sistema: pura marca, con el lenguaje de las presentaciones de
-ventas de Toro. Base visual: "pro-sign-in-animation" de 21st.dev (Floo), recreada.
+`components/auth.css` (todo bajo `.toro-auth`, sin Tailwind ni estilos globales). Son la
+**excepción consciente** al resto del sistema: pura marca. Referencia visual: un sign-in de
+21st.dev con una tecla bajo un haz de luz, reconstruido por completo con la marca Toro.
 
-- **Fondo vino `#500711` fijo**, no sigue el tema claro/oscuro (no hay toggle). Portal de
-  anillos SVG (gradiente naranja → crema → oliva), ondas, glow naranja y parallax suave;
-  el portal se enciende con el puntero sobre el botón principal.
-- **Tipografía:** Poppins 600/700/800 (700/800 solo se usan aquí). Títulos 800 en
-  mayúsculas con sombra sólida naranja `5px 5px 0`.
-- **Logo:** solo `logoOscuro`; sin él, wordmark TORO (800, crema, sombra `6px 6px 0` naranja).
-- **Contraste sobre vino:** crema 10.8:1; crema 82 % para subtítulos/enlaces; placeholder
-  crema 78 %; error `#FFB4A8`. El naranja (3.3:1) solo en piezas gráficas (anillos,
-  sombras) y en el botón, cuyo texto va a 19px/700 para contar como texto grande. El anillo
-  de foco es naranja-claro `#EA8458`. Medido también en el peor caso (glow naranja detrás):
-  texto ≥ 4.5:1, foco ≥ 3:1 — si se sube el glow, re-medir.
-- **Movimiento:** solo `transform`/`opacity`; `prefers-reduced-motion` apaga parallax,
-  giro de anillos, ondas y entrada escalonada.
-
+- **Escena:** piso vino (`#6B0F1A` → `#500711` → `#2B0308`, sin negro), haz de luz crema,
+  anillos que se expanden en el piso, polvo crema en canvas (≤ 60 partículas, se pausa con la
+  pestaña oculta), cono de sombra `#2B0308` detrás del formulario, viñeta y grano. Fondo fijo:
+  no sigue el tema claro/oscuro (no hay toggle).
+- **La tecla:** gradiente vino con highlights crema, el toro (`assets/toro-icon-crema.svg`,
+  path inline) relleno crema `#F2D69D` → `#D9B97A`, una línea de luz naranja que recorre el
+  contorno y el punto "en vivo" naranja. Se inclina con el puntero (`--lx`/`--ly`, lerp 0.08).
+- **Tipografía:** Poppins 400/600/700/800 (700/800 solo se usan aquí). Título 800 en
+  mayúsculas, tracking -1px, sombra sólida naranja `5px 5px 0`, entra letra por letra.
+- **Botón:** píldora crema con texto vino 700 (10.8:1), destello en loop y spinner al cargar.
+- **Campos:** rectangulares, fondo vino translúcido, borde crema 20 %, foco `#EA8458`.
+- **Contraste**, medido sobre el fondo más claro donde puede caer cada texto (el centro del
+  piso, sin sombra): título/labels 8.7:1, subtítulo y enlaces (crema 82 %) 6.3:1, placeholder
+  (crema 78 %) 6.4:1, error `#FFB4A8` 6.2:1, foco 4.7:1. Si se aclara el piso, re-medir.
+- **Movimiento:** transform/opacity/filter; la única excepción es la línea de luz del toro
+  (stroke-dashoffset en un SVG pequeño). `prefers-reduced-motion`: escena estática, sin
+  canvas animado, sin inclinación y sin intro. El contenedor usa `overflow: clip` (con
+  `hidden`, el foco o `scrollIntoView` desplazaban la escena).

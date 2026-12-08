@@ -39,7 +39,6 @@ export default function Login() {
       <form onSubmit={enviar} className="bloque-campos">
         <CampoAuth
           label="Correo electrónico"
-          icono="mail"
           type="email"
           autoComplete="email"
           value={email}
@@ -54,7 +53,7 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <EnlaceAuth to="/forgot-password" className="forgot">¿Olvidaste tu contraseña?</EnlaceAuth>
-        <BotonPrincipal disabled={enviando}>
+        <BotonPrincipal cargando={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </BotonPrincipal>
       </form>

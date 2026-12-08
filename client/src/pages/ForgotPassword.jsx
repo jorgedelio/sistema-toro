@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, IconoEstado, AvisoError, BotonPrincipal, EnlaceAuth, CampoAuth,
+  Titulo, Subtitulo, AvisoError, BotonPrincipal, EnlaceAuth, CampoAuth,
 } from '../components/AuthShell';
 
 export default function ForgotPassword() {
@@ -26,8 +26,7 @@ export default function ForgotPassword() {
 
   if (enviado) {
     return (
-      <AuthShell centrado>
-        <IconoEstado nombre="mail" />
+      <AuthShell>
         <Titulo>Correo enviado</Titulo>
         <Subtitulo>
           Si tu correo tiene una cuenta registrada, recibirás las instrucciones en breve. Revisa también tu carpeta de spam.
@@ -45,7 +44,6 @@ export default function ForgotPassword() {
       <form onSubmit={enviar} className="bloque-campos">
         <CampoAuth
           label="Correo electrónico"
-          icono="mail"
           type="email"
           autoComplete="email"
           value={email}
@@ -53,7 +51,7 @@ export default function ForgotPassword() {
           required
           autoFocus
         />
-        <BotonPrincipal disabled={enviando}>
+        <BotonPrincipal cargando={enviando}>
           {enviando ? 'Enviando…' : 'Enviar instrucciones'}
         </BotonPrincipal>
       </form>

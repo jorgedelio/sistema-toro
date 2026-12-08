@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, IconoEstado, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
+  Titulo, Subtitulo, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
 } from '../components/AuthShell';
 
 export default function ResetPassword() {
@@ -35,8 +35,7 @@ export default function ResetPassword() {
 
   if (exito) {
     return (
-      <AuthShell centrado>
-        <IconoEstado nombre="check" />
+      <AuthShell>
         <Titulo>Contraseña actualizada</Titulo>
         <Subtitulo>Ya puedes iniciar sesión con tu nueva contraseña.</Subtitulo>
         <BotonPrincipal to="/login">Ir al login</BotonPrincipal>
@@ -46,8 +45,7 @@ export default function ResetPassword() {
 
   if (tokenInvalido || !token) {
     return (
-      <AuthShell centrado>
-        <IconoEstado nombre="alert" />
+      <AuthShell>
         <Titulo>Link no válido</Titulo>
         <Subtitulo>Este link expiró o ya fue usado. Solicita uno nuevo.</Subtitulo>
         <BotonPrincipal to="/forgot-password">Solicitar nuevo link</BotonPrincipal>
@@ -76,7 +74,7 @@ export default function ResetPassword() {
           onChange={(e) => setConfirmar(e.target.value)}
           placeholder="Repite la contraseña"
         />
-        <BotonPrincipal disabled={enviando}>
+        <BotonPrincipal cargando={enviando}>
           {enviando ? 'Actualizando…' : 'Actualizar contraseña'}
         </BotonPrincipal>
       </form>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, IconoEstado, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
+  Titulo, Subtitulo, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
 } from '../components/AuthShell';
 
 // Activación de cuenta / creación de contraseña por invitación o reinicio de admin.
@@ -36,8 +36,7 @@ export default function CrearContrasena() {
 
   if (tokenInvalido || !token) {
     return (
-      <AuthShell centrado>
-        <IconoEstado nombre="alert" />
+      <AuthShell>
         <Titulo>Enlace no válido</Titulo>
         <Subtitulo>
           Este enlace de activación expiró o ya fue usado. Escríbele al administrador para que te envíe uno nuevo.
@@ -68,7 +67,7 @@ export default function CrearContrasena() {
           onChange={(e) => setConfirmar(e.target.value)}
           placeholder="Repite la contraseña"
         />
-        <BotonPrincipal disabled={enviando}>
+        <BotonPrincipal cargando={enviando}>
           {enviando ? 'Activando…' : 'Activar cuenta'}
         </BotonPrincipal>
       </form>
