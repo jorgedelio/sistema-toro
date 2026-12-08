@@ -1,0 +1,13 @@
+-- Bootstrap de bases nuevas. EXCEPCIÓN DELIBERADA a la regla "timestamp mayor que la
+-- última migración": esta va justo ANTES de 20260617170628_pauta_quitar_precios_con_iva.
+--
+-- Por qué: esa migración heredada hace DROP COLUMN "preciosConIva", pero la columna la
+-- crea una migración posterior (20260617224633_pauta_precios_con_iva). En una base vacía
+-- el DROP fallaba (P3018 / 42703) y había que correr `migrate resolve` a mano antes del
+-- primer deploy. Creando la columna aquí, el DROP heredado tiene qué borrar y
+-- `migrate deploy` corre de punta a punta sin intervención.
+--
+-- IF NOT EXISTS: en una base que ya tiene aplicadas las migraciones posteriores,
+-- Prisma aplica esta fuera de orden (al final); ahí puede re-crear la columna, y la
+-- borra 20260802120000_pauta_quitar_precios_con_iva_final.
+ALTER TABLE "Pauta" ADD COLUMN IF NOT EXISTS "preciosConIva" BOOLEAN NOT NULL DEFAULT true;

@@ -30,14 +30,15 @@ El seed es idempotente (upsert sin update: no duplica ni pisa ediciones) y **fal
 2. Crear carpeta `server/prisma/migrations/<timestamp-ALTO>_<nombre>/migration.sql` a mano — el timestamp debe ser **mayor que la última migración existente** (`ls prisma/migrations | sort | tail`).
 3. `npx prisma migrate deploy` (aplica) + `npx prisma generate` (regenera el cliente).
 
-**Nunca modificar ni borrar una migración existente.** Las heredadas tienen un desorden: `20260617170628_pauta_quitar_precios_con_iva` borra una columna que crea una migración posterior, así que en una **base nueva** `migrate deploy` falla. Arranque de una base vacía (una sola vez, antes del primer deploy):
+**Nunca modificar ni borrar una migración existente.** Una base vacía se arma con `npx prisma migrate deploy` a secas, sin pasos manuales.
 
-```bash
-npx prisma migrate resolve --applied 20260617170628_pauta_quitar_precios_con_iva
-npx prisma migrate deploy
-```
+Desorden heredado y su arreglo: `20260617170628_pauta_quitar_precios_con_iva` borra `Pauta.preciosConIva`, columna que crea una migración posterior (`…224633_pauta_precios_con_iva`); en una base vacía ese DROP fallaba (P3018/42703). Lo resuelven dos migraciones sin tocar las heredadas:
+- `20260617170627_pauta_precios_con_iva_bootstrap` — **única excepción a la regla del timestamp alto**, a propósito: crea la columna (`ADD COLUMN IF NOT EXISTS`) justo antes del DROP heredado. No imitar este patrón para migraciones nuevas.
+- `20260802120000_pauta_quitar_precios_con_iva_final` — `DROP COLUMN IF EXISTS`: en bases que ya estaban al día, Prisma aplica la de bootstrap fuera de orden y re-crea la columna; esta la quita.
 
-`20260801120000_toro_base` remata el caso (`DROP COLUMN IF EXISTS "preciosConIva"`) y fija los defaults de marca Toro. En producción `migrate deploy` corre solo (script `start`). Los seeds/backfills de datos van DENTRO del SQL de la migración cuando deben acompañar al schema (ver `20260716120000_automatizaciones`: seeds de reglas + backfill de flags).
+Si una base quedó con el primer deploy fallido en `…170628` (P3009), se destraba con `npx prisma migrate resolve --rolled-back 20260617170628_pauta_quitar_precios_con_iva` y otro `migrate deploy`. El comentario de `20260801120000_toro_base` todavía menciona el `migrate resolve --applied` manual: quedó obsoleto, pero la migración no se edita.
+
+`20260801120000_toro_base` fija los defaults de marca Toro (y también borra `preciosConIva` con `IF EXISTS`). En producción `migrate deploy` corre solo (script `start`). Los seeds/backfills de datos van DENTRO del SQL de la migración cuando deben acompañar al schema (ver `20260716120000_automatizaciones`: seeds de reglas + backfill de flags).
 
 ## Architecture Overview
 

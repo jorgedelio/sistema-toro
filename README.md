@@ -23,11 +23,8 @@ cp .env.example server/.env     # completar DATABASE_URL, JWT_SECRET, SEED_ADMIN
 npm install
 npm run build --workspace=server   # prisma generate (por si npm bloqueó los scripts de instalación)
 
-# 4. Migraciones (base nueva: el primer comando va UNA sola vez, ver "Migraciones" abajo)
-cd server
-npx prisma migrate resolve --applied 20260617170628_pauta_quitar_precios_con_iva
-npx prisma migrate deploy
-cd ..
+# 4. Migraciones
+cd server && npx prisma migrate deploy && cd ..
 
 # 5. Datos iniciales y arranque (API en :4000, web en :5173)
 npm run db:seed
@@ -47,11 +44,12 @@ npm run build     # prisma generate + build de producción del frontend (client/
 
 - **No usar `prisma migrate dev`** (ni `npm run db:migrate`, que lo invoca): tiene un bug de ordenamiento en este repo. Las migraciones nuevas se escriben a mano; el patrón está en `CLAUDE.md`.
 - **No modificar ni borrar migraciones existentes.**
-- **Base nueva:** la migración heredada `20260617170628_pauta_quitar_precios_con_iva` borra una columna que todavía no existe (la crea una migración posterior), así que `migrate deploy` falla en una base vacía. Antes del **primer** `migrate deploy` hay que marcarla como aplicada:
+- **Base nueva:** `migrate deploy` arma una base vacía de punta a punta, sin pasos manuales. La migración heredada `20260617170628_pauta_quitar_precios_con_iva` borra una columna que crea una migración posterior; `20260617170627_pauta_precios_con_iva_bootstrap` (fechada a propósito justo antes) la crea primero y `20260802120000_pauta_quitar_precios_con_iva_final` la retira al final. Detalle en `CLAUDE.md`.
+- **Si una base quedó con un primer deploy fallido** en esa migración (error P3009, de antes de este arreglo), se destraba con:
   ```bash
-  npx prisma migrate resolve --applied 20260617170628_pauta_quitar_precios_con_iva
+  npx prisma migrate resolve --rolled-back 20260617170628_pauta_quitar_precios_con_iva
+  npx prisma migrate deploy
   ```
-  La migración `20260801120000_toro_base` termina de limpiar esa columna. Si el primer deploy ya falló por esto, el mismo comando lo destraba: córrelo y vuelve a desplegar.
 
 ## Módulos
 
@@ -115,18 +113,13 @@ Infraestructura: **Railway** (PostgreSQL + API), **Cloudflare Pages** (frontend)
    | `PERMISOS_GRANULARES_ENABLED`, `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED` | `false` (encender con `true` tras validar) |
 
    `PORT` lo inyecta Railway. Los orígenes CORS de producción ya están en el código; `CORS_ORIGINS` solo hace falta para orígenes adicionales.
-3. **Antes del primer deploy**, desde tu máquina y apuntando a la base nueva con su URL pública de conexión de Railway (una variable definida en la línea de comandos tiene prioridad sobre `server/.env`):
-   ```bash
-   cd server
-   DATABASE_URL="<url-publica-de-railway>" npx prisma migrate resolve --applied 20260617170628_pauta_quitar_precios_con_iva
-   ```
-4. Desplegar. El `start` aplica las migraciones.
-5. Sembrar una sola vez, también contra la base de producción (desde `server/`):
+3. Desplegar. El `start` aplica todas las migraciones, también sobre la base vacía (sin pasos previos).
+4. Sembrar una sola vez contra la base de producción, desde tu máquina en `server/` y con la URL pública de conexión de Railway (una variable definida en la línea de comandos tiene prioridad sobre `server/.env`):
    ```bash
    DATABASE_URL="<url-publica-de-railway>" SEED_ADMIN_PASSWORD="…" npm run db:seed
    ```
    `SEED_ADMIN_PASSWORD` no se deja configurada en Railway.
-6. Dar un dominio público al servicio API (el de Railway o uno propio); su URL + `/api` es la que usa el frontend. Comprobar con `GET <api>/api/salud` → `{"ok":true}`.
+5. Dar un dominio público al servicio API (el de Railway o uno propio); su URL + `/api` es la que usa el frontend. Comprobar con `GET <api>/api/salud` → `{"ok":true}`.
 
 ### 4. Frontend (Cloudflare Pages)
 
