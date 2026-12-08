@@ -233,7 +233,7 @@ export default function Clientes() {
               <button
                 key={n}
                 onClick={() => setPage(n)}
-                className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-delio-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}
+                className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}
               >{n}</button>
             ))}
             <button className="boton-secundario !py-1 text-sm" disabled={paginaActual >= totalPaginas} onClick={() => setPage(paginaActual + 1)}>Siguiente</button>

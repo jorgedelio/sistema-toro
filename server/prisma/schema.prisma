@@ -266,7 +266,7 @@ model Cotizacion {
   avisoSeguimiento Int           @default(0) // CONGELADO: dedupe migrado a AutomatizacionEjecucion. TODO: drop en migración futura
   tipo          TipoIngreso      @default(PROYECTO)
   moneda        Moneda           @default(GTQ)
-  plantilla     String           @default("delio")
+  plantilla     String           @default("toro")
   plantillaId   Int?
   plantillaRef  PlantillaCotizacion? @relation(fields: [plantillaId], references: [id])
   proyectoNombre String?
@@ -289,8 +289,8 @@ model PlantillaCotizacion {
   nombre            String
   empresaEmisoraId  Int?
   empresaEmisora    Empresa? @relation(fields: [empresaEmisoraId], references: [id])
-  colorPrimario     String   @default("#ff6410")
-  colorPrimario2    String   @default("#c2410c")
+  colorPrimario     String   @default("#C84D19")
+  colorPrimario2    String   @default("#500711")
   colorSecundario   String   @default("#1f2937")
   colorSecundario2  String   @default("#0a0a0a")
   colorAcento       String   @default("#22c55e")

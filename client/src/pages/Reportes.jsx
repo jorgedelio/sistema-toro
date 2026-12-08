@@ -52,7 +52,7 @@ export default function Reportes() {
                     <div className="text-xs text-neutral-500">{u.empresa}</div></Celda>
                   <Celda>{u.cliente}</Celda>
                   <Celda>
-                    <Badge clase={u.tipo === 'RECURRENTE' ? 'bg-delio-naranja/15 text-delio-naranja' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
+                    <Badge clase={u.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
                       {u.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
                     </Badge>
                   </Celda>

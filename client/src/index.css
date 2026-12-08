@@ -4,10 +4,27 @@
 
 @layer base {
   :root {
-    /* Acento del módulo activo (lo sobrescribe cada vista). Por defecto, Dashboard */
+    /* Paleta de marca Toro (espejo de `toro` en tailwind.config.js) */
+    --toro-vino: #500711;
+    --toro-crema: #F2D69D;
+    --toro-naranja: #C84D19;
+    --toro-oliva: #947C22;
+
+    /* Acento del módulo activo (lo sobrescribe cada vista). Por defecto, Dashboard.
+       Es NAVEGACIÓN: ícono y banner del encabezado, enlaces, bordes de hover. */
     --accent-from: #a855f7;
     --accent-to: #d946ef;
-    --accent-grad: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+
+    /* Acción: botón primario, toggles/segmentos activos y burbujas propias. Es
+       siempre el naranja Toro (no cambia por módulo); el texto blanco encima da
+       4.6:1 o más en todo el degradado. */
+    --accent-grad: linear-gradient(135deg, var(--toro-naranja), #A63F14);
+
+    /* Gris de texto secundario (neutral-500), canales RGB para Tailwind */
+    --neutral-500: 115 115 115;
+  }
+  .dark {
+    --neutral-500: 144 144 144;
   }
 
   body {
@@ -101,7 +118,7 @@
 }
 
 @layer components {
-  /* Botón principal: usa el gradiente del módulo activo */
+  /* Botón principal: naranja Toro (acción), igual en todos los módulos */
   .boton {
     @apply px-4 py-2.5 rounded-2xl text-white font-semibold shadow-suave transition hover:brightness-105 hover:-translate-y-px active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0;
     background-image: var(--accent-grad);
@@ -110,7 +127,7 @@
     @apply px-4 py-2.5 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white/70 dark:bg-neutral-900/70 hover:border-neutral-300 dark:hover:border-neutral-600 transition;
   }
   .campo {
-    @apply w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white transition focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-from)] focus:border-[color:var(--accent-from)];
+    @apply w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white transition focus:outline-none focus:ring-2 focus:ring-toro-naranja focus:border-toro-naranja;
   }
   .tarjeta {
     @apply rounded-3xl border border-neutral-200/70 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-tarjeta;

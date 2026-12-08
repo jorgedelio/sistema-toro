@@ -23,8 +23,8 @@ function datosDesdeBody(b) {
   return {
     nombre: b.nombre,
     empresaEmisoraId: num(b.empresaEmisoraId) || null,
-    colorPrimario: b.colorPrimario || '#ff6410',
-    colorPrimario2: b.colorPrimario2 || '#c2410c',
+    colorPrimario: b.colorPrimario || '#C84D19',
+    colorPrimario2: b.colorPrimario2 || '#500711',
     colorSecundario: b.colorSecundario || '#1f2937',
     colorSecundario2: b.colorSecundario2 || '#0a0a0a',
     colorAcento: b.colorAcento || '#22c55e',

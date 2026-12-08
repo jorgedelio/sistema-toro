@@ -177,7 +177,7 @@ export default function LogActividad() {
                     <td className="px-3 py-2">
                       {hayCambios
                         ? <button className="text-xs text-[color:var(--accent-from)] hover:underline" onClick={() => setExpandido(abierto ? null : l.id)}>{abierto ? 'Ocultar' : 'Ver cambios'}</button>
-                        : <span className="text-neutral-400">—</span>}
+                        : <span className="text-neutral-500">—</span>}
                     </td>
                   </tr>
                   {abierto && hayCambios && (
@@ -221,7 +221,7 @@ function Diff({ antes, despues }) {
         <div key={k} className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-neutral-500 min-w-[120px]">{k}</span>
           <span className="text-red-500 line-through">{fmt(a[k])}</span>
-          <span className="text-neutral-400">→</span>
+          <span className="text-neutral-500">→</span>
           <span className="text-green-600 dark:text-green-400">{fmt(d[k])}</span>
         </div>
       ))}

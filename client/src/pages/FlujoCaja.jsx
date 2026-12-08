@@ -91,7 +91,7 @@ export default function FlujoCaja() {
                       {m.proyectado && <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-[color:var(--accent-from)]/15 text-[color:var(--accent-from)]">proyectado</span>}
                     </td>
                     <td className="px-3 py-2 text-right text-green-600 dark:text-green-400">{dinero(m.cobrado)}</td>
-                    <td className="px-3 py-2 text-right text-delio-naranja">{dinero(m.porCobrar)}</td>
+                    <td className="px-3 py-2 text-right text-toro-naranja dark:text-toro-naranja-claro">{dinero(m.porCobrar)}</td>
                     <td className="px-3 py-2 text-right text-neutral-500">{dinero(m.costosFijos)}</td>
                     <td className="px-3 py-2 text-right text-neutral-500">{dinero(m.costosDirectos)}</td>
                     <td className="px-3 py-2 text-right text-red-500">{dinero(m.iva)}</td>
@@ -105,7 +105,7 @@ export default function FlujoCaja() {
                 <tr className="font-bold border-t-2 border-neutral-200 dark:border-neutral-800">
                   <td className="px-3 py-2.5">TOTAL</td>
                   <td className="px-3 py-2.5 text-right text-green-600 dark:text-green-400">{dinero(resumen.cobrado)}</td>
-                  <td className="px-3 py-2.5 text-right text-delio-naranja">{dinero(resumen.porCobrar)}</td>
+                  <td className="px-3 py-2.5 text-right text-toro-naranja dark:text-toro-naranja-claro">{dinero(resumen.porCobrar)}</td>
                   <td className="px-3 py-2.5 text-right text-neutral-500">{dinero(resumen.costosFijos)}</td>
                   <td className="px-3 py-2.5 text-right text-neutral-500">{dinero(resumen.costosDirectos)}</td>
                   <td className="px-3 py-2.5 text-right text-red-500">{dinero(resumen.iva)}</td>

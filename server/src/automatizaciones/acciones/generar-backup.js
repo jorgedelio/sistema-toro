@@ -18,9 +18,9 @@ export default async function generarBackup({ deps }) {
     return { ok: true };
   }
   await enviar('alertaBackup', {
-    subject: '🔴 Alerta: Sin backup reciente — Sistema Delio',
+    subject: '🔴 Alerta: Sin backup reciente — Sistema Toro',
     titulo: 'Sin backup reciente',
-    subtitulo: 'No se detecta un backup reciente de la base de datos del Sistema Delio.',
+    subtitulo: 'No se detecta un backup reciente de la base de datos del Sistema Toro.',
     items: [
       { icono: '🗄️', texto: 'Último backup detectado', valor: registro.ultimoBackup ? fechaLarga(registro.ultimoBackup) : 'desconocido' },
       { icono: '⏰', texto: 'Horas desde último backup', valor: horas != null ? `${horas} h` : 'desconocido' },

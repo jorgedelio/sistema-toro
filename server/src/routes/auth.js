@@ -50,13 +50,13 @@ r.post('/forgot-password', ah(async (req, res) => {
   const dash = process.env.DASHBOARD_URL || 'https://dash.delio.co';
   const html = buildEmailTemplate({
     titulo: 'Recupera tu contraseña',
-    subtitulo: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Sistema Delio.',
+    subtitulo: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Sistema Toro.',
     items: [{ icono: '⏱️', texto: 'Este link expira en 1 hora', valor: '' }],
     cta_texto: 'Restablecer contraseña',
     cta_url: `${dash}/reset-password?token=${token}`,
     nota: 'Si no solicitaste esto, ignora este correo.',
   });
-  await sendEmailAdmin({ to: usuario.email, subject: 'Recupera tu contraseña — Sistema Delio', html });
+  await sendEmailAdmin({ to: usuario.email, subject: 'Recupera tu contraseña — Sistema Toro', html });
   res.json(respuesta);
 }));
 

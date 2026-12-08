@@ -148,13 +148,13 @@ export default function Pautas() {
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">{CALCULOS[calculo].etiqueta} ventas</span>
+                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calculo].etiqueta} ventas</span>
                   <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(valorResumen, 'GTQ')}</span>
                 </CalcDropdown>
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculoComision} setCalculo={setCalculoComision}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">{CALCULOS[calculoComision].etiqueta} comisión</span>
+                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calculoComision].etiqueta} comisión</span>
                   <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(valorComision, 'GTQ')}</span>
                 </CalcDropdown>
               </td>

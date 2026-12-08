@@ -129,7 +129,7 @@ function SeccionLogos({ config }) {
       <div className={`rounded-lg border border-neutral-300 dark:border-neutral-700 p-4 flex items-center justify-center min-h-24 ${fondo}`}>
         {config[clave]
           ? <img src={config[clave]} alt={titulo} className="max-h-16 max-w-full object-contain" />
-          : <span className={`text-sm ${fondo === 'bg-black' ? 'text-neutral-400' : 'text-neutral-500'}`}>Sin logo — se muestra el texto "Delio"</span>}
+          : <span className={`text-sm ${fondo === 'bg-neutral-950' ? 'text-neutral-400' : 'text-neutral-600'}`}>Sin logo — se muestra el texto "Sistema Toro"</span>}
       </div>
       <div className="flex gap-2 mt-2">
         <label className="boton-secundario !py-1.5 text-sm cursor-pointer">
@@ -156,7 +156,7 @@ function SeccionLogos({ config }) {
       </p>
       <ErrorAviso error={error} />
       <div className="grid sm:grid-cols-2 gap-4">
-        <Uploader clave="logoOscuro" titulo="Versión para modo oscuro (fondo negro)" fondo="bg-black" />
+        <Uploader clave="logoOscuro" titulo="Versión para modo oscuro (fondo oscuro)" fondo="bg-neutral-950" />
         <Uploader clave="logoClaro" titulo="Versión para modo claro (fondo blanco)" fondo="bg-white" />
       </div>
     </div>
@@ -318,7 +318,7 @@ function SeccionBackups() {
             Último backup verificado: {ultimo ? rel(ultimo.ultimoBackup) : 'aún sin verificar'}
             {horas != null && <span> · {horas} h</span>}
           </div>
-          <div className="text-xs text-neutral-400 mt-0.5">Próxima verificación: mañana a las 7:00am</div>
+          <div className="text-xs text-neutral-500 mt-0.5">Próxima verificación: mañana a las 7:00am</div>
         </div>
       </div>
 
@@ -506,7 +506,7 @@ export default function Configuracion() {
           <div className="font-semibold">Papelera</div>
           <div className="text-sm text-neutral-500">Elementos eliminados: restaurar o borrar definitivamente</div>
         </div>
-        <span className="text-neutral-400">→</span>
+        <span className="text-neutral-500">→</span>
       </Link>
 
       {esAdmin && (<>
@@ -525,7 +525,7 @@ export default function Configuracion() {
             <Celda className="font-semibold">{u.nombre}</Celda>
             <Celda>{u.email}</Celda>
             <Celda>
-              <Badge clase={u.rol === 'ADMIN' ? 'bg-delio-naranja/15 text-delio-naranja' : u.rol === 'EDITOR' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
+              <Badge clase={u.rol === 'ADMIN' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : u.rol === 'EDITOR' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
                 {u.rol === 'ADMIN' ? 'Administrador' : u.rol === 'EDITOR' ? 'Editor' : 'Lector'}
               </Badge>
             </Celda>

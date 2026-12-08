@@ -12,7 +12,7 @@ const COLORES = {
   GRABACION: 'bg-neutral-600',
   EDICION_AUDIO: 'bg-sky-700',
   DISENO_PORTADA: 'bg-violet-700',
-  EDICION_VIDEO: 'bg-amber-600',
+  EDICION_VIDEO: 'bg-amber-700',
   PUBLICACION: 'bg-green-700',
 };
 const COLUMNAS = ETAPAS_PRODUCCION.map((e) => ({ ...e, color: COLORES[e.id] }));
@@ -118,7 +118,7 @@ export default function Produccion() {
                 <div className="flex items-start justify-between gap-1">
                   <span className="font-semibold text-sm">{u.nombre}{u.completada ? ' ✓' : ''}</span>
                   <button
-                    className="text-neutral-400 hover:text-delio-naranja text-xs"
+                    className="text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-xs"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => setEditando({ ...u, fechaEntrega: fechaInput(u.fechaEntrega) })}
                   >✎</button>

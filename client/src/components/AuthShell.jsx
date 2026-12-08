@@ -10,10 +10,10 @@ export default function AuthShell({ children }) {
   const logo = oscuro ? (logoOscuro || logoClaro) : (logoClaro || logoOscuro);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-black">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-neutral-950">
       <button
         onClick={alternar}
-        className="absolute top-4 right-4 grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-delio-naranja text-neutral-600 dark:text-neutral-300 transition"
+        className="absolute top-4 right-4 grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja text-neutral-600 dark:text-neutral-300 transition"
         title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       >
@@ -23,7 +23,7 @@ export default function AuthShell({ children }) {
         {logo ? (
           <img src={logo} alt="Logo" className="h-[74px] w-full max-w-full object-contain mx-auto mb-8" />
         ) : (
-          <h1 className="text-delio-naranja mb-8 !text-[2.6rem] text-center">Delio</h1>
+          <h1 className="text-toro-vino dark:text-toro-crema mb-8 !text-[2.6rem] text-center">Sistema Toro</h1>
         )}
         {children}
       </div>
@@ -31,12 +31,12 @@ export default function AuthShell({ children }) {
   );
 }
 
-// Botón con el gradiente naranja del login (reutilizado en las pantallas de auth).
+// Botón naranja Toro de las pantallas de auth (mismo degradado que `.boton`).
 export function BotonNaranja({ children, ...props }) {
   return (
     <button
       className="w-full py-2.5 rounded-[14px] text-white font-bold transition hover:brightness-105 hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0"
-      style={{ backgroundImage: 'linear-gradient(90deg, #f97316, #ea580c)', boxShadow: '0 4px 20px rgba(249,115,22,0.4)' }}
+      style={{ backgroundImage: 'var(--accent-grad)', boxShadow: '0 4px 20px rgba(200,77,25,0.35)' }}
       {...props}
     >
       {children}

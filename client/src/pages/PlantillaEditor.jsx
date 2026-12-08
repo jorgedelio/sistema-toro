@@ -119,7 +119,7 @@ export default function PlantillaEditor() {
             <ErrorAviso error={errorLogo} />
             <div className="flex items-center gap-3">
               <div className="w-20 h-20 rounded-xl border border-neutral-200 dark:border-neutral-700 grid place-items-center overflow-hidden bg-neutral-50 dark:bg-neutral-950">
-                {logo ? <img src={logo} alt="Logo" className="max-w-full max-h-full object-contain" /> : <span className="text-xs text-neutral-400">Sin logo</span>}
+                {logo ? <img src={logo} alt="Logo" className="max-w-full max-h-full object-contain" /> : <span className="text-xs text-neutral-500">Sin logo</span>}
               </div>
               <div className="flex flex-col gap-2">
                 <label className="boton-secundario !py-1.5 text-sm cursor-pointer inline-block">
@@ -199,7 +199,7 @@ function PreviewPlantilla({ form, logo, empresaNombre }) {
       <div className="flex items-center justify-between px-5 py-4" style={{ backgroundImage: gradPrimario }}>
         <div className="flex items-center gap-2">
           {logo ? <img src={logo} alt="logo" className="h-8 max-w-[120px] object-contain" />
-            : <span className="font-bold text-lg text-white">delio.</span>}
+            : <span className="font-bold text-lg text-white">Toro</span>}
         </div>
         <div className="text-right text-white">
           <div className="font-bold tracking-[0.2em]">COTIZACIÓN</div>
@@ -209,7 +209,7 @@ function PreviewPlantilla({ form, logo, empresaNombre }) {
 
       <div className="p-5 space-y-4">
         <div>
-          <div className="text-neutral-400 uppercase tracking-wider text-[9px]">Cliente</div>
+          <div className="text-neutral-500 uppercase tracking-wider text-[9px]">Cliente</div>
           <div className="font-semibold">Banco Azul, S.A.</div>
           <div className="text-neutral-500">Proyecto: Campaña de marca 2026</div>
         </div>

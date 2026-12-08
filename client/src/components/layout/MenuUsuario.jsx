@@ -13,7 +13,7 @@ export function Avatar({ nombre, foto, size = 'w-7 h-7 text-xs' }) {
     return <img src={foto} alt={nombre} className={`${size} rounded-full object-cover`} />;
   }
   return (
-    <span className={`${size} grid place-items-center rounded-full bg-delio-naranja text-white font-bold`}>
+    <span className={`${size} grid place-items-center rounded-full bg-toro-naranja text-white font-bold`}>
       {iniciales(nombre)}
     </span>
   );
@@ -37,7 +37,7 @@ export default function MenuUsuario() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setAbierto((v) => !v)}
-        className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-delio-naranja transition"
+        className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja transition"
         title="Cuenta"
       >
         <Avatar nombre={usuario.nombre} foto={foto} />
@@ -45,7 +45,7 @@ export default function MenuUsuario() {
           <span className="text-sm font-medium">{usuario.nombre}</span>
           <span className="text-[10px] text-neutral-500">{usuario.rol}</span>
         </span>
-        <span className="text-neutral-400 text-xs">▾</span>
+        <span className="text-neutral-500 text-xs" aria-hidden="true">▾</span>
       </button>
 
       {abierto && (
@@ -53,7 +53,7 @@ export default function MenuUsuario() {
           <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
             <div className="text-sm font-medium truncate">{usuario.nombre}</div>
             <div className="text-xs text-neutral-500 truncate">{usuario.email}</div>
-            <div className="mt-1 inline-block text-[10px] px-2 py-0.5 rounded-full bg-delio-naranja/15 text-delio-naranja font-semibold">{usuario.rol}</div>
+            <div className="mt-1 inline-block text-[10px] px-2 py-0.5 rounded-full bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro font-semibold">{usuario.rol}</div>
           </div>
           <button
             className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"

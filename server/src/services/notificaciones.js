@@ -64,12 +64,12 @@ export async function enviarCorreoPrueba(correoDestino) {
   const to = correoDestino || prefs.correo;
   const html = buildEmailTemplate({
     titulo: 'Correo de prueba',
-    subtitulo: 'Si recibes este correo, las notificaciones del Sistema Delio funcionan correctamente.',
+    subtitulo: 'Si recibes este correo, las notificaciones del Sistema Toro funcionan correctamente.',
     items: [
       { icono: '✅', texto: 'Estado', valor: 'Conectado' },
       { icono: '📅', texto: 'Enviado', valor: fechaLarga(new Date()) },
     ],
     cta_texto: 'Ir al sistema', cta_url: '/',
   });
-  return sendEmail({ to, subject: '🔔 Correo de prueba — Sistema Delio', html });
+  return sendEmail({ to, subject: '🔔 Correo de prueba — Sistema Toro', html });
 }

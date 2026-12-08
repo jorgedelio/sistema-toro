@@ -192,13 +192,13 @@ export default function PautaDetalle() {
                 <td className="px-4 py-2.5 text-right text-neutral-500 whitespace-nowrap">{campanias.length} {campanias.length === 1 ? 'campaña' : 'campañas'}</td>
                 <td className="px-4 py-2.5 whitespace-nowrap">
                   <CalcDropdown calculo={calcPresupuesto} setCalculo={setCalcPresupuesto}>
-                    <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">{CALCULOS[calcPresupuesto].etiqueta} presupuesto</span>
+                    <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calcPresupuesto].etiqueta} presupuesto</span>
                     <span className="font-bold text-[color:var(--accent-from)]">{dinero(CALCULOS[calcPresupuesto].fn(campanias.map((c) => aGTQ(c.presupuesto, c.moneda, tc))), 'GTQ')}</span>
                   </CalcDropdown>
                 </td>
                 <td className="px-4 py-2.5 whitespace-nowrap">
                   <CalcDropdown calculo={calcLeads} setCalculo={setCalcLeads}>
-                    <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">{CALCULOS[calcLeads].etiqueta} leads</span>
+                    <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calcLeads].etiqueta} leads</span>
                     <span className="font-bold text-[color:var(--accent-from)]">{Math.round(CALCULOS[calcLeads].fn(campanias.map((c) => c.leads || 0))).toLocaleString('es-GT')}</span>
                   </CalcDropdown>
                 </td>

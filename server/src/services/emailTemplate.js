@@ -1,6 +1,11 @@
 // Plantilla HTML para los correos de notificación (estilos inline, compatibles con clientes de correo).
-const NARANJA = '#E84B0C';
-const DASH = process.env.DASHBOARD_URL || 'https://dash.delio.co';
+// Paleta Toro: encabezado vino con texto crema (10.8:1); naranja para CTA y montos
+// (4.6:1 sobre blanco, y el blanco del CTA sobre naranja también 4.6:1).
+const VINO = '#500711';
+const CREMA = '#F2D69D';
+const NARANJA = '#C84D19';
+const DASH = process.env.DASHBOARD_URL || 'https://dash.torocontentfactory.com';
+const DASH_HOST = DASH.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 
 // Asegura que el CTA apunte al dashboard (acepta ruta relativa "/proyectos/5" o URL completa).
 function resolverUrl(url) {
@@ -36,8 +41,8 @@ export function buildEmailTemplate({ titulo, subtitulo, items = [], cta_texto, c
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
         <!-- Header -->
-        <tr><td style="background:${NARANJA};padding:26px 28px;">
-          <div style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;">delio<span style="opacity:0.7;">.</span></div>
+        <tr><td style="background:${VINO};padding:26px 28px;">
+          <div style="font-size:20px;font-weight:700;color:${CREMA};letter-spacing:-0.3px;">Sistema Toro</div>
           <div style="font-size:18px;font-weight:700;color:#ffffff;margin-top:8px;">${esc(titulo)}</div>
         </td></tr>
         <!-- Body -->
@@ -45,11 +50,11 @@ export function buildEmailTemplate({ titulo, subtitulo, items = [], cta_texto, c
           ${subtitulo ? `<p style="margin:0 0 16px;font-size:15px;color:#555;line-height:1.5;">${esc(subtitulo)}</p>` : ''}
           ${items.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${filas}</table>` : ''}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${boton}</table>
-          ${nota ? `<p style="margin:18px 0 0;font-size:13px;color:#999;line-height:1.5;">${esc(nota)}</p>` : ''}
+          ${nota ? `<p style="margin:18px 0 0;font-size:13px;color:#737373;line-height:1.5;">${esc(nota)}</p>` : ''}
         </td></tr>
         <!-- Footer -->
         <tr><td style="padding:18px 28px;border-top:1px solid #f0f0f0;">
-          <div style="font-size:12px;color:#999;">Sistema de Gestión Delio · <a href="${esc(DASH)}" style="color:#999;text-decoration:none;">dash.delio.co</a></div>
+          <div style="font-size:12px;color:#737373;">Sistema Toro · Toro Content Factory · <a href="${esc(DASH)}" style="color:#737373;text-decoration:none;">${esc(DASH_HOST)}</a></div>
         </td></tr>
       </table>
     </td></tr>

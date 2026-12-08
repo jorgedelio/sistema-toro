@@ -284,7 +284,7 @@ export default function ProyectoDetalle() {
             <tr>
               <td colSpan={2} />
               <td className="px-4 py-2.5">
-                <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">SUMA</span>
+                <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">SUMA</span>
                 <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(totalCuotas, 'GTQ')}</span>
               </td>
               <td colSpan={4} />
@@ -311,7 +311,7 @@ export default function ProyectoDetalle() {
                   {puedeEditar && (
                     <div className="flex items-center gap-2 justify-end">
                       <button
-                        className="p-1 rounded text-neutral-400 hover:text-delio-naranja transition"
+                        className="p-1 rounded text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro transition"
                         title="Editar cuota" aria-label="Editar cuota"
                         onClick={() => { setError(null); setEditandoCuota({ ...c, estadoDerivado: est, proyecto: { nombre: p.nombre } }); }}
                       >
@@ -348,7 +348,7 @@ export default function ProyectoDetalle() {
               <tr>
                 <td />
                 <td className="px-4 py-2.5">
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">SUMA</span>
+                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">SUMA</span>
                   <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(totalCostos, 'GTQ')}</span>
                 </td>
                 <td colSpan={4} />
@@ -553,7 +553,7 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
     if (files.length) onSubir(files);
     e.target.value = ''; // permite volver a elegir el mismo archivo
   };
-  if (!lista.length && !puedeEditar) return <span className="text-neutral-400">—</span>;
+  if (!lista.length && !puedeEditar) return <span className="text-neutral-500">—</span>;
   return (
     <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
       <input ref={inputRef} type="file" multiple accept=".pdf,.png,.jpg,.jpeg" className="hidden" onChange={elegir} />

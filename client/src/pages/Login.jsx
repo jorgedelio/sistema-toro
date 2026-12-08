@@ -37,10 +37,10 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-black">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-white dark:bg-neutral-950">
       <button
         onClick={alternar}
-        className="absolute top-4 right-4 grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-delio-naranja text-neutral-600 dark:text-neutral-300 transition"
+        className="absolute top-4 right-4 grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja text-neutral-600 dark:text-neutral-300 transition"
         title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       >
@@ -50,7 +50,7 @@ export default function Login() {
         {logo ? (
           <img src={logo} alt="Logo" className="h-[74px] w-full max-w-full object-contain mx-auto mb-8" />
         ) : (
-          <h1 className="text-delio-naranja mb-8 !text-[2.6rem] text-center">Delio</h1>
+          <h1 className="text-toro-vino dark:text-toro-crema mb-8 !text-[2.6rem] text-center">Sistema Toro</h1>
         )}
         {cuentaActivada && (
           <div className="mb-4 text-sm rounded-lg px-3 py-2 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
@@ -69,7 +69,7 @@ export default function Login() {
           </div>
           <button
             className="w-full py-2.5 rounded-[14px] text-white font-bold transition hover:brightness-105 hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0"
-            style={{ backgroundImage: 'linear-gradient(90deg, #f97316, #ea580c)', boxShadow: '0 4px 20px rgba(249,115,22,0.4)' }}
+            style={{ backgroundImage: 'var(--accent-grad)', boxShadow: '0 4px 20px rgba(200,77,25,0.35)' }}
             disabled={enviando}
           >
             {enviando ? 'Entrando…' : 'Entrar'}
@@ -79,7 +79,7 @@ export default function Login() {
           <button
             type="button"
             onClick={() => navigate('/forgot-password')}
-            className="text-sm text-[#E84B0C] no-underline hover:underline"
+            className="text-sm text-toro-naranja-hondo dark:text-toro-naranja-claro no-underline hover:underline"
           >
             ¿Olvidaste tu contraseña?
           </button>

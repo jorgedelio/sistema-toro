@@ -18,7 +18,7 @@ const COLORES = {
   REUNION_AGENDADA: 'bg-sky-700',
   HACIENDO_COTIZACION: 'bg-indigo-700',
   COTIZACION_ENVIADA: 'bg-violet-700',
-  NEGOCIO_COMENZADO: 'bg-amber-600',
+  NEGOCIO_COMENZADO: 'bg-amber-700',
   CIERRE_GANADO: 'bg-green-700',
   CIERRE_PERDIDO: 'bg-red-800',
 };
@@ -157,11 +157,11 @@ export default function Pipeline() {
         </div>
         <div className="ml-auto flex items-center rounded-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden shrink-0">
           <button
-            className={`grid place-items-center w-9 h-9 transition ${vista === 'tabla' ? 'bg-delio-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
+            className={`grid place-items-center w-9 h-9 transition ${vista === 'tabla' ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
             title="Vista de tabla" aria-label="Vista de tabla" onClick={() => setVista('tabla')}
           ><LayoutList size={18} /></button>
           <button
-            className={`grid place-items-center w-9 h-9 transition ${vista === 'panel' ? 'bg-delio-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
+            className={`grid place-items-center w-9 h-9 transition ${vista === 'panel' ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
             title="Vista de panel" aria-label="Vista de panel" onClick={() => setVista('panel')}
           ><LayoutKanban size={18} /></button>
         </div>
@@ -196,7 +196,7 @@ export default function Pipeline() {
               <button className="boton-secundario !py-1 text-sm" disabled={paginaActual <= 1} onClick={() => setPage(paginaActual - 1)}>Anterior</button>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setPage(n)}
-                  className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-delio-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>{n}</button>
+                  className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>{n}</button>
               ))}
               <button className="boton-secundario !py-1 text-sm" disabled={paginaActual >= totalPaginas} onClick={() => setPage(paginaActual + 1)}>Siguiente</button>
             </div>
@@ -223,9 +223,9 @@ export default function Pipeline() {
                 >🗑</button>
               </span>
             </div>
-            <div className="text-xs mt-0.5"><span className="text-delio-naranja font-medium">{o.cliente.nombre}</span> <span className="text-neutral-500">· {o.empresa.nombre}</span></div>
+            <div className="text-xs mt-0.5"><span className="text-toro-naranja dark:text-toro-naranja-claro font-medium">{o.cliente.nombre}</span> <span className="text-neutral-500">· {o.empresa.nombre}</span></div>
             <div className="flex items-center gap-2 mt-2">
-              <Badge clase={o.tipo === 'RECURRENTE' ? 'bg-delio-naranja/15 text-delio-naranja' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
+              <Badge clase={o.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
                 {o.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
               </Badge>
               <span className="text-sm font-bold tabular-nums">{dinero(o.valorEstimado, o.moneda)}</span>

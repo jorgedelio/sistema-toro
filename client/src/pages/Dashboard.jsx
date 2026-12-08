@@ -17,7 +17,7 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
 const pad = (n) => String(n).padStart(2, '0');
 
 // Colores consistentes con la trayectoria: naranja recurrente, azul proyecto, verde lima variable
-const COLOR_RECURRENTE = '#ff6410';
+const COLOR_RECURRENTE = '#C84D19'; // naranja Toro
 const COLOR_PROYECTO = '#3b82f6';
 const COLOR_VARIABLE = '#84cc16'; // verde lima (consistente con Trayectoria mensual)
 // Tooltip premium compartido por las gráficas: tarjeta superficie + sombra flotante.
@@ -296,7 +296,7 @@ export default function Dashboard() {
   const selectClase = 'campo !w-auto text-sm';
 
   // Estética de las gráficas según el tema (cromo tenue, datos vibrantes).
-  const SUP = oscuro ? '#171717' : '#ffffff';        // superficie (relleno de los puntos = "relieve")
+  const SUP = oscuro ? '#1f1214' : '#ffffff';        // superficie (relleno de los puntos = "relieve")
   const EJE = oscuro ? '#a3a3a3' : '#94a3b8';        // ticks de ejes
   const GRID = oscuro ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
   const sinMovimiento = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -387,7 +387,8 @@ export default function Dashboard() {
                 <XAxis dataKey="nombre" tick={{ fontSize: 11, fill: EJE }} axisLine={false} tickLine={false} dy={4} />
                 <YAxis tickFormatter={(v) => dineroCorto(v)} tick={{ fontSize: 11, fill: EJE }} axisLine={false} tickLine={false} width={64} />
                 <Tooltip content={<TooltipTrayectoria />} cursor={{ stroke: EJE, strokeWidth: 1, strokeDasharray: '3 3' }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={9} />
+                {/* El color de la serie va en el ícono; el texto queda neutro para pasar AA en ambos temas */}
+                <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={9} formatter={(v) => <span className="text-neutral-600 dark:text-neutral-300">{v}</span>} />
                 <Area type="monotone" dataKey="Recurrente" stackId="ingreso" stroke={COLOR_RECURRENTE} strokeWidth={2} fill="url(#gradRecurrente)" activeDot={{ r: 4, fill: SUP, stroke: COLOR_RECURRENTE, strokeWidth: 2 }} isAnimationActive={animar} animationDuration={700} animationEasing="ease-out" />
                 <Area type="monotone" dataKey="Proyecto" stackId="ingreso" stroke={COLOR_PROYECTO} strokeWidth={2} fill="url(#gradProyecto)" activeDot={{ r: 4, fill: SUP, stroke: COLOR_PROYECTO, strokeWidth: 2 }} isAnimationActive={animar} animationDuration={700} animationEasing="ease-out" />
                 <Bar dataKey="Variable" fill="url(#gradVariable)" radius={[4, 4, 0, 0]} barSize={14} isAnimationActive={animar} animationDuration={700} animationEasing="ease-out" />

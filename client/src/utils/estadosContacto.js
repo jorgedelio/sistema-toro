@@ -14,13 +14,14 @@ export const ESTADO_COLOR = {
 };
 
 // Color sólido (fondo + texto blanco) para los headers de columna del kanban.
+// Tonos 600/700 elegidos para que el texto blanco pase AA (≥4.5:1).
 export const ESTADO_HEADER = {
-  'Nuevo': 'bg-neutral-500',
-  'Intento de contacto': 'bg-orange-500',
-  'Conectado': 'bg-emerald-600',
-  'En curso': 'bg-amber-500',
-  'Negocio abierto': 'bg-green-600',
-  'Mal momento': 'bg-rose-500',
+  'Nuevo': 'bg-neutral-600',
+  'Intento de contacto': 'bg-orange-700',
+  'Conectado': 'bg-emerald-700',
+  'En curso': 'bg-amber-700',
+  'Negocio abierto': 'bg-green-700',
+  'Mal momento': 'bg-rose-700',
   'Sin calificar': 'bg-red-600',
   'Abierto': 'bg-blue-600',
 };

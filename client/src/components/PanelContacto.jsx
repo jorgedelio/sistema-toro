@@ -63,7 +63,7 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {/* Resumen */}
           <div className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Resumen</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Resumen</div>
             <Campo etiqueta="Nombre"><input className="campo" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Campo>
             <div className="grid grid-cols-2 gap-3">
               <Campo etiqueta="Correo"><input type="email" className="campo" value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></Campo>
@@ -81,7 +81,7 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
 
           {/* Oportunidades asociadas */}
           <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Oportunidades asociadas</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Oportunidades asociadas</div>
             {asociadas.length === 0 ? (
               <p className="text-sm text-neutral-500">Sin oportunidades asociadas.</p>
             ) : (

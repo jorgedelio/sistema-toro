@@ -84,7 +84,7 @@ export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' 
       <div className={`tarjeta w-full ${ancho} mt-10 !bg-white dark:!bg-neutral-950`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-titulo text-xl">{titulo}</h3>
-          <button onClick={onCerrar} className="text-neutral-500 hover:text-delio-naranja text-xl leading-none">×</button>
+          <button onClick={onCerrar} className="text-neutral-500 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-xl leading-none">×</button>
         </div>
         {children}
       </div>
@@ -160,7 +160,7 @@ export function BotonesFila({ onEditar, onEliminar, onDuplicar }) {
         <button
           type="button"
           title="Duplicar"
-          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-delio-naranja hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
+          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
           onClick={(e) => { e.stopPropagation(); onDuplicar(); }}
         ><IconoDuplicar /></button>
       )}
@@ -168,7 +168,7 @@ export function BotonesFila({ onEditar, onEliminar, onDuplicar }) {
         <button
           type="button"
           title="Editar"
-          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-delio-naranja hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
+          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
           onClick={(e) => { e.stopPropagation(); onEditar(); }}
         >✎</button>
       )}

@@ -65,7 +65,7 @@ export default function ActividadReciente({ entidadTipo, entidadId }) {
               <span className="flex-1">
                 <span className="font-semibold">{l.usuarioNombre}</span> {frase(l, noun)}
               </span>
-              <span className="text-neutral-400 whitespace-nowrap">{relativo(l.creadoEn)}</span>
+              <span className="text-neutral-500 whitespace-nowrap">{relativo(l.creadoEn)}</span>
             </li>
           ))}
         </ul>

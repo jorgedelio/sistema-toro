@@ -13,7 +13,7 @@ const ETAPA_NOMBRE = {
 };
 const ETAPA_COLOR = {
   CONTACTO_ESTABLECIDO: 'bg-neutral-600', REUNION_AGENDADA: 'bg-sky-700', HACIENDO_COTIZACION: 'bg-indigo-700',
-  COTIZACION_ENVIADA: 'bg-violet-700', NEGOCIO_COMENZADO: 'bg-amber-600', CIERRE_GANADO: 'bg-green-700', CIERRE_PERDIDO: 'bg-red-800',
+  COTIZACION_ENVIADA: 'bg-violet-700', NEGOCIO_COMENZADO: 'bg-amber-700', CIERRE_GANADO: 'bg-green-700', CIERRE_PERDIDO: 'bg-red-800',
 };
 
 const TABS = ['Resumen', 'Actividad', 'Archivos', 'Notas'];
@@ -147,7 +147,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
               <h2 className="!text-xl font-titulo truncate">{o.nombre}</h2>
               <div className="text-sm text-neutral-500 mt-0.5">{o.cliente?.nombre} · {o.empresa?.nombre}</div>
             </div>
-            <button onClick={onCerrar} className="shrink-0 text-neutral-500 hover:text-delio-naranja text-2xl leading-none" aria-label="Cerrar">×</button>
+            <button onClick={onCerrar} className="shrink-0 text-neutral-500 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-2xl leading-none" aria-label="Cerrar">×</button>
           </div>
           <div className="flex items-center gap-3 mt-3">
             <span className={`text-xs font-semibold text-white px-2.5 py-1 rounded-full ${ETAPA_COLOR[o.etapa] || 'bg-neutral-600'}`}>{ETAPA_NOMBRE[o.etapa] || o.etapa}</span>
@@ -205,13 +205,13 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
 
               {/* Acciones rápidas */}
               <div className="pt-4 mt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Acciones rápidas</div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Acciones rápidas</div>
                 <div className="flex flex-wrap gap-2">
                   <button className="boton-secundario !py-1.5 text-sm" onClick={() => navigate(`/cotizaciones/nueva?oportunidadId=${o.id}`)}>➕ Crear cotización</button>
                   <button className="boton-secundario !py-1.5 text-sm" onClick={() => navigate(`/proyectos?nuevoCliente=${f.clienteId}&empresaId=${o.empresaId}`)}>➕ Crear proyecto</button>
                 </div>
                 <div className="pt-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-400 mb-1">Cotizaciones asociadas</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">Cotizaciones asociadas</div>
                   {(o.cotizaciones || []).length === 0 ? (
                     <p className="text-sm text-neutral-500">Sin cotizaciones asociadas.</p>
                   ) : (
@@ -230,7 +230,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
                 </div>
 
                 <div className="pt-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-400 mb-1">Contactos asociados</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">Contactos asociados</div>
                   {(o.contactos || []).length === 0 ? (
                     <p className="text-sm text-neutral-500">Sin contactos asociados.</p>
                   ) : (
@@ -300,7 +300,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
                         <span className="text-lg leading-none shrink-0">{cfg.icono}</span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm">{a.descripcion}</p>
-                          <div className="text-xs text-neutral-400 mt-0.5">{fechaRelativa(a.fecha)} · {a.autorNombre}</div>
+                          <div className="text-xs text-neutral-500 mt-0.5">{fechaRelativa(a.fecha)} · {a.autorNombre}</div>
                         </div>
                         {a.tipo !== 'SISTEMA' && (
                           <button className="opacity-0 group-hover:opacity-100 transition text-neutral-400 hover:text-red-500 text-sm" title="Eliminar" onClick={() => borrarAct.mutate(a.id)}>×</button>
@@ -334,7 +334,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
                     subir.mutate(files);
                   }} />
               </label>
-              <p className="text-xs text-neutral-400 mt-1.5">o arrastra archivos aquí</p>
+              <p className="text-xs text-neutral-500 mt-1.5">o arrastra archivos aquí</p>
 
               <div className="mt-4">
                 {(o.archivos || []).length === 0 ? (
@@ -345,7 +345,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
                       <div key={a.idx} className="group flex items-center gap-3 rounded-xl p-2.5 bg-neutral-100 dark:bg-neutral-900/60">
                         <span className="shrink-0">📄</span>
                         <button className="min-w-0 flex-1 text-left text-sm text-[color:var(--accent-from)] hover:underline truncate" onClick={() => descargarArchivo(a.idx, a.nombre)} title={a.nombre}>{a.nombre}</button>
-                        <span className="text-xs text-neutral-400 shrink-0">{fmtTam(a.tam)}</span>
+                        <span className="text-xs text-neutral-500 shrink-0">{fmtTam(a.tam)}</span>
                         <button className="opacity-0 group-hover:opacity-100 transition text-neutral-400 hover:text-red-500 text-sm shrink-0" title="Eliminar" onClick={() => borrarArchivo.mutate(a.idx)}>×</button>
                       </div>
                     ))}

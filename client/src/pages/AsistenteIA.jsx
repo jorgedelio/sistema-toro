@@ -72,7 +72,7 @@ function Cotizador() {
         <div className="tarjeta space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-titulo text-xl">{borrador.titulo}</h3>
-            <Badge clase={borrador.tipo === 'RECURRENTE' ? 'bg-delio-naranja/15 text-delio-naranja' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
+            <Badge clase={borrador.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
               {borrador.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
             </Badge>
           </div>

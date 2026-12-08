@@ -64,7 +64,7 @@ export default function DuplicarCotizacionModal({ cotizacion, onCerrar }) {
           <div className="col-span-2">
             <Campo etiqueta="Plantilla">
               <select className="campo" value={f.plantillaId} onChange={(e) => set('plantillaId', e.target.value)}>
-                <option value="">Delio (por defecto)</option>
+                <option value="">Toro (por defecto)</option>
                 {plantillas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </Campo>

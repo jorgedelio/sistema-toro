@@ -78,7 +78,7 @@ export default function BusquedaGlobal() {
           const grad = gradiente(mod);
           return (
             <div key={g.tipo} className="px-2 py-1">
-              <div className="flex items-center gap-2 px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
+              <div className="flex items-center gap-2 px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
                 <span className="grid place-items-center w-4 h-4 rounded-md text-white text-[9px]" style={{ backgroundImage: grad }}>{mod.icono}</span>
                 {g.tipo}
               </div>
@@ -105,7 +105,7 @@ export default function BusquedaGlobal() {
 
   const inputBox = (anchoFijo) => (
     <div className={`flex items-center gap-2 rounded-full px-3.5 py-2 bg-white/60 dark:bg-neutral-900/50 backdrop-blur border border-neutral-200/70 dark:border-neutral-700/60 text-neutral-600 dark:text-neutral-300 transition-all ${anchoFijo ? 'w-[280px] focus-within:w-[380px]' : 'w-full'}`}>
-      <Lupa className="w-4 h-4 shrink-0 text-neutral-400" />
+      <Lupa className="w-4 h-4 shrink-0 text-neutral-500" />
       <input
         ref={inputRef}
         value={q}

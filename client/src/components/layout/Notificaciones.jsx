@@ -47,7 +47,7 @@ export default function Notificaciones() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setAbierto((v) => !v)}
-        className="relative grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-delio-naranja transition"
+        className="relative grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja transition"
         title="Notificaciones"
         aria-label="Notificaciones"
       >
@@ -73,7 +73,7 @@ export default function Notificaciones() {
                 <div
                   key={a.id}
                   className={`flex gap-2 px-4 py-3 border-b border-neutral-100 dark:border-neutral-900 last:border-0 ${
-                    a.leida ? 'opacity-60' : 'bg-delio-naranja/5'
+                    a.leida ? 'opacity-60' : 'bg-toro-naranja/5'
                   }`}
                 >
                   <span className="mt-0.5 shrink-0" title={a.nivel === 'critica' ? 'Crítica' : 'Aviso'}>
@@ -83,7 +83,7 @@ export default function Notificaciones() {
                     <p className="text-sm leading-snug">{a.mensaje}</p>
                     <div className="flex items-center gap-3 mt-1.5 text-xs">
                       {destino(a) && (
-                        <button className="text-delio-naranja hover:underline" onClick={() => irA(a)}>Ver</button>
+                        <button className="text-toro-naranja dark:text-toro-naranja-claro hover:underline" onClick={() => irA(a)}>Ver</button>
                       )}
                       {!a.leida && (
                         <button className="text-neutral-500 hover:text-green-600" onClick={() => marcarLeida.mutate(a.id)} title="Marcar como leída">✓ Leída</button>

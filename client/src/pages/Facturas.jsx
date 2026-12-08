@@ -182,7 +182,7 @@ export default function Facturas() {
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-400 block">{CALCULOS[calculo].etiqueta}</span>
+                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calculo].etiqueta}</span>
                   <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(valorResumen, 'GTQ')}</span>
                 </CalcDropdown>
               </td>

@@ -180,7 +180,7 @@ export default function Proyectos() {
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-400 block mb-0.5">{CALCULOS[calculo].etiqueta}</span>
+                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block mb-0.5">{CALCULOS[calculo].etiqueta}</span>
                   {valoresUnico.length > 0 && (
                     <span className="block whitespace-nowrap">
                       <span className="text-[11px] text-neutral-500">Único ({valoresUnico.length}): </span>
@@ -205,7 +205,7 @@ export default function Proyectos() {
               <Celda>{p.cliente.nombre}</Celda>
               <Celda>{p.empresa.nombre}</Celda>
               <Celda>
-                <Badge clase={p.tipo === 'RECURRENTE' ? 'bg-delio-naranja/15 text-delio-naranja' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
+                <Badge clase={p.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
                   {p.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
                 </Badge>
               </Celda>

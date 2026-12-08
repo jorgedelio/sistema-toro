@@ -43,7 +43,7 @@ export default {
       entidadNombre: 'Resumen semanal',
       payload: {
         tipoEvento: 'resumenSemanal',
-        subject: '📊 Resumen semanal — Sistema Delio',
+        subject: '📊 Resumen semanal — Sistema Toro',
         titulo: 'Resumen semanal',
         subtitulo: 'Tu panorama de caja de los últimos 7 días.',
         items: [

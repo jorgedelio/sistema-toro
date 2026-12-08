@@ -61,7 +61,7 @@ const mapLineas = (lineas) => (lineas || []).map((l, i) => ({
 const camposCotizacion = (b) => ({
   tipo: b.tipo,
   moneda: b.moneda,
-  plantilla: b.plantilla || 'delio',
+  plantilla: b.plantilla || 'toro',
   plantillaId: num(b.plantillaId) || null,
   proyectoNombre: b.proyectoNombre ?? null,
   descripcion: b.descripcion ?? null,

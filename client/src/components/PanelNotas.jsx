@@ -75,7 +75,7 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
           onChange={(e) => setTexto(e.target.value)}
         />
         <div className="flex items-center justify-between mt-2">
-          <span className="text-xs text-neutral-400">{texto.length}/{MAX}</span>
+          <span className="text-xs text-neutral-500">{texto.length}/{MAX}</span>
           <button className="boton !py-1.5 text-sm" disabled={!texto.trim() || crear.isPending} onClick={() => crear.mutate()}>
             Agregar nota
           </button>
@@ -93,15 +93,15 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
           {notas.map((n) => (
             <div
               key={n.id}
-              className={`group relative rounded-xl p-3 ${n.fijada ? 'border-l-4 border-[#E84B0C] bg-neutral-50 dark:bg-neutral-900' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}
+              className={`group relative rounded-xl p-3 ${n.fijada ? 'border-l-4 border-toro-naranja bg-neutral-50 dark:bg-neutral-900' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}
             >
               <div className="flex items-start gap-3">
                 <Avatar nombre={n.autorNombre} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold">{n.autorNombre}</span>
-                    <span className="text-xs text-neutral-400">{fechaRelativa(n.creadoEn)}</span>
-                    {n.editadoEn && <span className="text-xs text-neutral-400">(editado)</span>}
+                    <span className="text-xs text-neutral-500">{fechaRelativa(n.creadoEn)}</span>
+                    {n.editadoEn && <span className="text-xs text-neutral-500">(editado)</span>}
                     {n.fijada && <span title="Fijada">📌</span>}
                   </div>
                   {editandoId === n.id ? (

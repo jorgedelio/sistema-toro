@@ -13,7 +13,7 @@ export default function NotaFijadaHeader({ entidadTipo, entidadId }) {
   if (!fijadas.length) return null;
   const tooltip = fijadas.map((n) => `📌 ${n.contenido}`).join('\n\n');
   return (
-    <span title={tooltip} className="inline-flex items-center text-[#E84B0C] cursor-help align-middle" aria-label="Notas fijadas">
+    <span title={tooltip} className="inline-flex items-center text-toro-naranja-hondo dark:text-toro-naranja-claro cursor-help align-middle" aria-label="Notas fijadas">
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M16 3l5 5-1.5 1.5-1-1-3.5 3.5.5 4.5L14 21l-4-4-5 5-1-1 5-5-4-4 4-1 4.5.5L17.5 8.5l-1-1L18 6z" />
       </svg>

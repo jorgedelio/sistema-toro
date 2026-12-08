@@ -56,7 +56,7 @@ export default function ForgotPassword() {
         </BotonNaranja>
       </form>
       <div className="text-center mt-4">
-        <Link to="/login" className="text-sm text-[#E84B0C] no-underline hover:underline">← Volver al login</Link>
+        <Link to="/login" className="text-sm text-toro-naranja-hondo dark:text-toro-naranja-claro no-underline hover:underline">← Volver al login</Link>
       </div>
     </AuthShell>
   );

@@ -134,26 +134,26 @@ export default function GraficasMarketing() {
     if (!graficasRef.current || generandoPDF) return;
     setGenerandoPDF(true);
     try {
-      const fondo = oscuro ? '#0a0a0a' : '#ffffff';
+      const fondo = oscuro ? '#13090a' : '#ffffff'; // = neutral-950 (vino-negro) / blanco
       const canvas = await html2canvas(graficasRef.current, { scale: 2, useCORS: true, backgroundColor: fondo });
       const img = canvas.toDataURL('image/png');
       const doc = new jsPDF('portrait', 'mm', 'a4');
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
 
-      // Fondo de página (negro en modo oscuro, blanco en claro)
-      if (oscuro) { doc.setFillColor(10, 10, 10); doc.rect(0, 0, pageW, pageH, 'F'); }
+      // Fondo de página (vino-negro en modo oscuro, blanco en claro)
+      if (oscuro) { doc.setFillColor(19, 9, 10); doc.rect(0, 0, pageW, pageH, 'F'); }
 
-      // Header con gradiente naranja → rojo (#fb923c → #ea580c)
+      // Header con gradiente de marca Toro: vino → naranja hondo (#500711 → #A63F14)
       const headerH = 26;
-      const c1 = [251, 146, 60], c2 = [234, 88, 12], N = 80, sw = pageW / N;
+      const c1 = [80, 7, 17], c2 = [166, 63, 20], N = 80, sw = pageW / N;
       for (let i = 0; i < N; i++) {
         const t = i / (N - 1);
         doc.setFillColor(Math.round(c1[0] + (c2[0] - c1[0]) * t), Math.round(c1[1] + (c2[1] - c1[1]) * t), Math.round(c1[2] + (c2[2] - c1[2]) * t));
         doc.rect(i * sw, 0, sw + 0.5, headerH, 'F');
       }
 
-      // Logo de marca (si es data URL) o texto "delio."
+      // Logo de marca (si es data URL) o texto "Toro"
       let x0 = 12;
       const logoSrc = logoOscuro || logoClaro;
       if (logoSrc && logoSrc.startsWith('data:')) {
@@ -165,7 +165,7 @@ export default function GraficasMarketing() {
       }
       if (x0 === 12) {
         doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
-        doc.text('delio.', 12, 16); x0 = 12 + doc.getTextWidth('delio.') + 8;
+        doc.text('Toro', 12, 16); x0 = 12 + doc.getTextWidth('Toro') + 8;
       }
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
       doc.text('Gráficas de Marketing', x0, 12);

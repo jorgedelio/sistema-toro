@@ -9,9 +9,12 @@ export function smtpConfigurado() {
   return Boolean(RESEND_API_KEY);
 }
 
-// Remitentes: notificaciones@ para alertas automáticas; admin@ para correos directos al usuario.
-const FROM = SMTP_FROM || 'Sistema Delio <notificaciones@delio.co>';
-const FROM_ADMIN = SMTP_FROM_ADMIN || 'Sistema Delio <admin@delio.co>';
+// Remitentes: hoy ambos salen de hola@torocontentfactory.com. Se conservan las dos
+// variables (SMTP_FROM para alertas automáticas, SMTP_FROM_ADMIN para correos directos
+// al usuario) para poder separarlos después sin tocar código.
+const REMITENTE_TORO = 'Sistema Toro <hola@torocontentfactory.com>';
+const FROM = SMTP_FROM || REMITENTE_TORO;
+const FROM_ADMIN = SMTP_FROM_ADMIN || REMITENTE_TORO;
 
 // Núcleo de envío. Degradación elegante (si no hay API key, solo registra en consola)
 // y nunca lanza excepción. Devuelve { ok, enviado, motivo } o { ok, enviado, messageId }.
@@ -47,12 +50,12 @@ async function enviar({ to, subject, html, from }) {
   }
 }
 
-// Notificaciones automáticas (alertas, resumen, correo de prueba): remitente notificaciones@.
+// Notificaciones automáticas (alertas, resumen, correo de prueba): remitente SMTP_FROM.
 export async function sendEmail({ to, subject, html }) {
   return enviar({ to, subject, html, from: FROM });
 }
 
-// Correos directos al usuario (p. ej. recuperación de contraseña): remitente admin@.
+// Correos directos al usuario (p. ej. recuperación de contraseña): remitente SMTP_FROM_ADMIN.
 export async function sendEmailAdmin({ to, subject, html }) {
   return enviar({ to, subject, html, from: FROM_ADMIN });
 }

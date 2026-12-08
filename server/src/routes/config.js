@@ -112,9 +112,9 @@ r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
   });
   await enviarTokenContrasena(usuario, {
     horas: 48,
-    asunto: 'Te invitaron al Sistema Delio',
-    titulo: 'Te invitaron al Sistema Delio',
-    subtitulo: `Hola ${nombre}, te han dado acceso al Sistema de Gestión Delio como ${ROL_LEGIBLE[rol] || rol}.`,
+    asunto: 'Te invitaron al Sistema Toro',
+    titulo: 'Te invitaron al Sistema Toro',
+    subtitulo: `Hola ${nombre}, te han dado acceso al Sistema Toro como ${ROL_LEGIBLE[rol] || rol}.`,
     cta: 'Crear mi contraseña',
   });
   res.status(201).json(usuario);
@@ -175,9 +175,9 @@ r.post('/usuarios/:id/reiniciar', requiereAdmin, ah(async (req, res) => {
   if (!usuario || usuario.eliminado) return res.status(404).json({ error: 'Usuario no encontrado' });
   await enviarTokenContrasena(usuario, {
     horas: 24,
-    asunto: 'Reinicio de contraseña — Sistema Delio',
+    asunto: 'Reinicio de contraseña — Sistema Toro',
     titulo: 'Reinicio de contraseña',
-    subtitulo: 'El administrador ha reiniciado tu contraseña en el Sistema Delio.',
+    subtitulo: 'El administrador ha reiniciado tu contraseña en el Sistema Toro.',
     cta: 'Crear nueva contraseña',
   });
   res.json({ ok: true, email: usuario.email });

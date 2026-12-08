@@ -7,7 +7,7 @@ import { useTema } from '../../context/TemaContext';
 // ejes, color de grilla, y si corresponde animar (respeta prefers-reduced-motion).
 export function useChartTheme() {
   const { oscuro } = useTema();
-  const SUP = oscuro ? '#171717' : '#ffffff';        // superficie (relleno de los puntos = "relieve")
+  const SUP = oscuro ? '#1f1214' : '#ffffff';        // superficie (relleno de los puntos = "relieve")
   const EJE = oscuro ? '#a3a3a3' : '#94a3b8';        // ticks de ejes
   const GRID = oscuro ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
   const sinMovimiento = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

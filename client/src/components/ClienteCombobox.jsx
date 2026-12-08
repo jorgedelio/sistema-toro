@@ -31,7 +31,7 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
 
   return (
     <div className="relative w-56" ref={ref}>
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"><IconoLupa /></span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none"><IconoLupa /></span>
       <input
         className={`campo text-sm pl-9 ${seleccionado && !abierto ? 'pr-8' : ''}`}
         placeholder="Buscar cliente…"

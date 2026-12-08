@@ -6,7 +6,10 @@ import { totalCotizacion } from './automatizaciones.js';
 import { obtenerConfig } from './config.js';
 
 const NEGRO = '#000000';
-const NARANJA = '#ff6410';
+// Paleta Toro: naranja = acento; vino + crema = bloque de marca del encabezado.
+const NARANJA = '#C84D19';
+const VINO = '#500711';
+const CREMA = '#F2D69D';
 const GRIS = '#555555';
 
 // Fuentes Inter (TTF estáticas en server/assets/fonts, licencia SIL OFL) para que
@@ -26,13 +29,10 @@ function registrarInter(doc) {
   doc.registerFont('Times-Bold', bold);
 }
 
-// Plantillas por marca (paleta Delio Lab). Tipografía: pdfkit solo trae fuentes
-// estándar, se usa Times (serif) como sustituto de Libre Baskerville en el PDF.
+// Plantilla de marca del PDF de cotización clásico (campo `Cotizacion.plantilla`).
+// Hay una sola marca; cualquier clave desconocida cae en `toro`.
 const PLANTILLAS = {
-  universo: { titulo: 'UNIVERSO PODCAST', lema: 'Producción de podcasts' },
-  delio: { titulo: 'DELIO', lema: 'Agencia de contenido y redes' },
-  guatecosas: { titulo: 'GUATECOSAS', lema: 'Productos con identidad' },
-  casa: { titulo: 'CASA DELIO', lema: 'Estancias cortas' },
+  toro: { titulo: 'TORO CONTENT FACTORY', lema: 'Fábrica de contenido' },
 };
 
 const simbolo = (moneda) => (moneda === 'USD' ? '$' : 'Q');
@@ -48,7 +48,7 @@ function textoSobre(hex) {
 
 export function generarPDFCotizacion(cotizacion, opciones, res) {
   const { logoBuffer = null } = opciones || {};
-  const marca = PLANTILLAS[cotizacion.plantilla] || PLANTILLAS.delio;
+  const marca = PLANTILLAS[cotizacion.plantilla] || PLANTILLAS.toro;
   const s = simbolo(cotizacion.moneda);
   const total = totalCotizacion(cotizacion);
   const { base, iva } = calcularImpuestos(total);
@@ -60,13 +60,13 @@ export function generarPDFCotizacion(cotizacion, opciones, res) {
   doc.pipe(res);
 
   // Encabezado de marca: logo de la empresa emisora si existe; si no, título de texto.
-  doc.rect(0, 0, doc.page.width, 110).fill(NEGRO);
+  doc.rect(0, 0, doc.page.width, 110).fill(VINO);
   let logoOk = false;
   if (logoBuffer) {
     try { doc.image(logoBuffer, 50, 30, { fit: [190, 50] }); logoOk = true; } catch { logoOk = false; }
   }
   if (!logoOk) {
-    doc.fill(NARANJA).font('Inter-Bold').fontSize(28).text(marca.titulo, 50, 35);
+    doc.fill(CREMA).font('Inter-Bold').fontSize(28).text(marca.titulo, 50, 35);
     doc.fill('#ffffff').font('Inter').fontSize(11).text(marca.lema, 50, 73);
   }
   doc.fill('#ffffff').font('Inter').fontSize(10)
@@ -183,7 +183,7 @@ export async function generarPDFProyecto(proyecto, utilidad, opciones, res) {
     try { doc.image(logoBuffer, X, y - 4, { fit: [120, 30] }); } catch { /* ignore */ }
   } else {
     doc.circle(X + 9, y + 8, 9).fill(NARANJA);
-    doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Delio Lab', X + 24, y + 1);
+    doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Sistema Toro', X + 24, y + 1);
   }
   doc.fill(T.tenue).font('Helvetica').fontSize(8.5)
     .text('Reporte de proyecto', 0, y - 2, { width: W - X, align: 'right' })
@@ -310,13 +310,13 @@ export async function generarPDFProyecto(proyecto, utilidad, opciones, res) {
   // ── Footer ── (sin margen inferior para que no salte a otra página)
   doc.page.margins.bottom = 0;
   doc.fill(T.tenue).font('Helvetica').fontSize(7.5)
-    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Delio Lab`, X, H - 34, { width: ANCHO, align: 'center', lineBreak: false });
+    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Sistema Toro`, X, H - 34, { width: ANCHO, align: 'center', lineBreak: false });
 
   doc.end();
 }
 
 // ── Reporte de pauta (módulo Marketing) ──
-const MKT_1 = '#fb923c', MKT_2 = '#ea580c';
+const MKT_1 = '#f43f5e', MKT_2 = '#be123c'; // = acento del módulo Pautas (theme/modulos.js)
 const SEM_ROJO = '#ef4444', SEM_AMARILLO = '#eab308', SEM_VERDE = '#22c55e';
 const fmt0 = (n) => Number(n || 0).toLocaleString('es-GT', { maximumFractionDigits: 0 });
 const MESES_PDF = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -398,7 +398,7 @@ export function generarPDFPauta(pauta, opciones, res) {
   // Barra superior: logo + fecha
   let y = 36;
   if (logoBuffer) { try { doc.image(logoBuffer, X, y - 4, { fit: [120, 30] }); } catch { /* ignore */ } }
-  else { doc.circle(X + 9, y + 8, 9).fill(NARANJA); doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Delio Lab', X + 24, y + 1); }
+  else { doc.circle(X + 9, y + 8, 9).fill(NARANJA); doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Sistema Toro', X + 24, y + 1); }
   doc.fill(T.tenue).font('Helvetica').fontSize(8.5)
     .text('Reporte de pauta', 0, y - 2, { width: W - X, align: 'right' })
     .text(new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' }), 0, y + 9, { width: W - X, align: 'right' });
@@ -517,7 +517,7 @@ export function generarPDFPauta(pauta, opciones, res) {
   // Footer
   doc.page.margins.bottom = 0;
   doc.fill(T.tenue).font('Helvetica').fontSize(7.5)
-    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Delio Lab`, X, H - 34, { width: ANCHO, align: 'center', lineBreak: false });
+    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Sistema Toro`, X, H - 34, { width: ANCHO, align: 'center', lineBreak: false });
   doc.end();
 }
 
@@ -579,9 +579,9 @@ export function generarPDFCotizacionPlantilla(cotizacion, plantilla, opciones, r
   doc.rect(0, 0, W, hH).fill(grad(0, 0, W, hH, pr1, pr2));
   const th = textoSobre(pr1);
   if (logoBuffer) {
-    try { doc.image(logoBuffer, X, 28, { fit: [150, 44] }); } catch { doc.fill(th).font('Times-Bold').fontSize(24).text('delio.', X, 34); }
+    try { doc.image(logoBuffer, X, 28, { fit: [150, 44] }); } catch { doc.fill(th).font('Times-Bold').fontSize(24).text('Toro', X, 34); }
   } else {
-    doc.fill(th).font('Times-Bold').fontSize(24).text('delio.', X, 34);
+    doc.fill(th).font('Times-Bold').fontSize(24).text('Toro', X, 34);
   }
   doc.fill(th).font('Helvetica-Bold').fontSize(18).text('COTIZACIÓN', 0, 32, { align: 'right', width: W - X, characterSpacing: 3 });
   doc.fill(th).font('Helvetica').fontSize(9.5).fillOpacity(0.9)
@@ -724,7 +724,7 @@ export function generarPDFFlujoCaja(meses, opciones, res) {
   // Barra superior
   let y = 36;
   if (logoBuffer) { try { doc.image(logoBuffer, X, y - 4, { fit: [120, 30] }); } catch { /* ignore */ } }
-  else { doc.circle(X + 9, y + 8, 9).fill(NARANJA); doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Delio Lab', X + 24, y + 1); }
+  else { doc.circle(X + 9, y + 8, 9).fill(NARANJA); doc.fill(T.texto).font('Helvetica-Bold').fontSize(13).text('Sistema Toro', X + 24, y + 1); }
   doc.fill(T.tenue).font('Helvetica').fontSize(8.5)
     .text('Reporte de flujo de caja', 0, y - 2, { width: W - X, align: 'right' })
     .text(new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' }), 0, y + 9, { width: W - X, align: 'right' });
@@ -830,7 +830,7 @@ export function generarPDFFlujoCaja(meses, opciones, res) {
   // Footer
   doc.page.margins.bottom = 0;
   doc.fill(T.tenue).font('Helvetica').fontSize(7.5)
-    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Delio Lab`, X, H - 30, { width: ANCHO, align: 'center', lineBreak: false });
+    .text(`Reporte generado el ${new Date().toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Sistema Toro`, X, H - 30, { width: ANCHO, align: 'center', lineBreak: false });
   if (meses.some((m) => m.proyectado)) doc.text('* mes en curso (incluye proyección de lo por cobrar)', X, H - 42, { width: ANCHO, align: 'center', lineBreak: false });
   doc.end();
 }
