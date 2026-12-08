@@ -1,6 +1,25 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
+// Seed inicial de Sistema Toro: 1 empresa, 1 admin y la configuración base.
+// Idempotente: todo es upsert con `update: {}`, así que correrlo de nuevo no
+// duplica filas NI pisa lo que se haya editado después desde la UI (datos de la
+// empresa, contraseña del admin, tipo de cambio…).
+
+const ADMIN_EMAIL = 'hola@torocontentfactory.com';
+
+// La contraseña del admin nunca vive en el código: llega por variable de entorno.
+// Se valida antes de abrir la conexión para fallar rápido y sin efectos parciales.
+const passwordAdmin = process.env.SEED_ADMIN_PASSWORD;
+if (!passwordAdmin || !passwordAdmin.trim()) {
+  console.error(
+    'Error: falta la variable de entorno SEED_ADMIN_PASSWORD.\n' +
+    'Defínela con la contraseña inicial del administrador y vuelve a correr el seed, p. ej.:\n' +
+    '  SEED_ADMIN_PASSWORD="…" npm run db:seed'
+  );
+  process.exit(1);
+}
+
 const prisma = new PrismaClient();
 
 async function main() {
@@ -19,28 +38,26 @@ async function main() {
 
   // Usuario administrador inicial
   await prisma.usuario.upsert({
-    where: { email: 'hola@delio.co' },
+    where: { email: ADMIN_EMAIL },
     update: {},
     create: {
-      nombre: 'Jorge Delio',
-      email: 'hola@delio.co',
-      passwordHash: bcrypt.hashSync('delio2026', 10),
+      nombre: 'Administrador',
+      email: ADMIN_EMAIL,
+      passwordHash: bcrypt.hashSync(passwordAdmin, 10),
       rol: 'ADMIN',
     },
   });
 
-  // Las 4 empresas
-  const empresas = [
-    { nombre: 'Universo Podcast', monedaBase: 'GTQ', regimenFiscal: 'Opcional simplificado (ISR 5%)', notas: 'Productora de podcasts — ingresos por proyecto' },
-    { nombre: 'Delio', monedaBase: 'GTQ', regimenFiscal: 'Opcional simplificado (ISR 5%)', notas: 'Agencia de contenido y RRSS — recurrente + proyecto' },
-    { nombre: 'Guatecosas', monedaBase: 'GTQ', regimenFiscal: 'Opcional simplificado (ISR 5%)', notas: 'Comisión sobre ventas — variable' },
-    { nombre: 'Casa Delio', monedaBase: 'USD', regimenFiscal: 'Opcional simplificado (ISR 5%)', notas: 'Renta corta Airbnb — en USD' },
-  ];
-  for (const e of empresas) {
-    await prisma.empresa.upsert({ where: { nombre: e.nombre }, update: {}, create: e });
-  }
+  // Empresa única. Los datos fiscales (NIT, régimen, dirección) quedan vacíos a
+  // propósito: se completan desde Empresas en la UI. La arquitectura multiempresa
+  // se conserva intacta; simplemente hay una sola fila.
+  await prisma.empresa.upsert({
+    where: { nombre: 'Toro Content Factory' },
+    update: {},
+    create: { nombre: 'Toro Content Factory', monedaBase: 'GTQ' },
+  });
 
-  console.log('Seed completado: 4 empresas, usuario admin (hola@delio.co / delio2026) y configuración.');
+  console.log(`Seed completado: empresa "Toro Content Factory", usuario admin (${ADMIN_EMAIL}) y configuración.`);
 }
 
 main()
