@@ -280,9 +280,10 @@ ventas de Toro. Base visual: "pro-sign-in-animation" de 21st.dev (Floo), recread
   mayúsculas con sombra sólida naranja `5px 5px 0`.
 - **Logo:** solo `logoOscuro`; sin él, wordmark TORO (800, crema, sombra `6px 6px 0` naranja).
 - **Contraste sobre vino:** crema 10.8:1; crema 82 % para subtítulos/enlaces; placeholder
-  crema 70 % (5.8:1); error `#FFB4A8` (8.9:1). El naranja (3.3:1) solo en piezas gráficas
-  (anillos, foco, sombras) y en el botón, cuyo texto va a 19px/700 para contar como texto
-  grande.
+  crema 78 %; error `#FFB4A8`. El naranja (3.3:1) solo en piezas gráficas (anillos,
+  sombras) y en el botón, cuyo texto va a 19px/700 para contar como texto grande. El anillo
+  de foco es naranja-claro `#EA8458`. Medido también en el peor caso (glow naranja detrás):
+  texto ≥ 4.5:1, foco ≥ 3:1 — si se sube el glow, re-medir.
 - **Movimiento:** solo `transform`/`opacity`; `prefers-reduced-motion` apaga parallax,
   giro de anillos, ondas y entrada escalonada.
 

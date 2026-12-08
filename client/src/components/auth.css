@@ -8,9 +8,11 @@
  * marca. Las animaciones usan solo transform y opacity.
  *
  * Contraste (WCAG AA) sobre vino #500711:
- *   crema 10.8:1 · crema 82 % (subtítulos, enlaces) ≥ 7:1 · placeholder 70 % 5.8:1
- *   error #FFB4A8 8.9:1 · naranja 3.3:1 → SOLO en piezas grandes o gráficas (anillos,
- *   foco, sombras, el botón con texto ≥ 18.7 px bold = "texto grande").
+ *   crema 10.8:1 · crema 82 % (subtítulos, enlaces) 7.6:1 · placeholder 78 % 6.4:1
+ *   error #FFB4A8 7.7:1 · naranja 3.3:1 → SOLO en piezas grandes o gráficas (anillos,
+ *   sombras, el botón con texto ≥ 18.7 px bold = "texto grande").
+ * Peor caso, con el glow naranja detrás (centro, hover): todo el texto ≥ 4.5:1 y el
+ * anillo de foco (naranja-claro) ≥ 3:1. Si se sube la intensidad del glow, re-medir.
  */
 
 .toro-auth {
@@ -19,7 +21,9 @@
   --crema: #f2d69d;
   --crema-82: rgba(242, 214, 157, 0.82);
   --crema-70: rgba(242, 214, 157, 0.7);
+  --crema-78: rgba(242, 214, 157, 0.78);
   --naranja: #c84d19;
+  --naranja-claro: #ea8458;
   --oliva: #947c22;
   --error: #ffb4a8;
   --exito: #c5e6b4;
@@ -32,7 +36,10 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  /* clip, no hidden: los anillos desbordan la caja y con `hidden` el contenedor sigue
+     siendo desplazable por código (scrollIntoView, foco), lo que corría toda la pantalla. */
   overflow: hidden;
+  overflow: clip;
   background: var(--vino);
   color: var(--crema);
   font-family: 'Poppins', system-ui, -apple-system, sans-serif;
@@ -56,7 +63,7 @@
   width: min(1100px, 150vmax);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(200, 77, 25, 0.32) 0%, rgba(200, 77, 25, 0.12) 38%, transparent 68%);
+  background: radial-gradient(circle, rgba(200, 77, 25, 0.24) 0%, rgba(200, 77, 25, 0.1) 38%, transparent 68%);
   opacity: 0.75;
   transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5)) scale(1);
   transition: opacity 0.6s ease, transform 0.6s ease;
@@ -239,10 +246,11 @@
 
 .toro-auth .caja:hover { border-color: rgba(242, 214, 157, 0.35); }
 
-/* Foco visible con teclado y mouse: anillo naranja (3.3:1 sobre vino, ≥ 3:1 gráfico). */
+/* Foco visible con teclado y mouse. El anillo es naranja-claro: el naranja de marca
+   baja de 3:1 sobre el glow (2.5:1); naranja-claro queda en 4.5:1. */
 .toro-auth .caja:focus-within {
   border-color: var(--naranja);
-  outline: 2px solid var(--naranja);
+  outline: 2px solid var(--naranja-claro);
   outline-offset: 2px;
 }
 
@@ -269,7 +277,7 @@
   caret-color: var(--naranja);
 }
 
-.toro-auth .caja input::placeholder { color: var(--crema-70); opacity: 1; }
+.toro-auth .caja input::placeholder { color: var(--crema-78); opacity: 1; }
 
 /* Autocompletado del navegador: sin el relleno celeste por defecto. */
 .toro-auth .caja input:-webkit-autofill,
@@ -295,7 +303,7 @@
   transition: color 0.2s ease;
 }
 .toro-auth .ojo:hover { color: var(--crema); }
-.toro-auth .ojo:focus-visible { outline: 2px solid var(--naranja); outline-offset: -2px; color: var(--crema); }
+.toro-auth .ojo:focus-visible { outline: 2px solid var(--naranja-claro); outline-offset: -2px; color: var(--crema); }
 .toro-auth .ojo svg { width: 20px; height: 20px; }
 
 /* ── Avisos ──────────────────────────────────────────────────────────────── */
@@ -331,7 +339,7 @@
   border-radius: 6px;
 }
 .toro-auth .enlace:hover { color: var(--crema); text-decoration: underline; }
-.toro-auth .enlace:focus-visible { outline: 2px solid var(--naranja); outline-offset: 3px; }
+.toro-auth .enlace:focus-visible { outline: 2px solid var(--naranja-claro); outline-offset: 3px; }
 
 .toro-auth .forgot { align-self: flex-end; margin-top: -4px; }
 .toro-auth .volver { align-self: center; margin-top: 22px; }
