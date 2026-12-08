@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, mensajeError } from '../api/client';
-import { ErrorAviso } from '../components/ui/Basicos';
-import AuthShell, { BotonNaranja } from '../components/AuthShell';
-import CampoPassword from '../components/ui/CampoPassword';
+import AuthShell, {
+  Titulo, Subtitulo, IconoEstado, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
+} from '../components/AuthShell';
 
 // Activación de cuenta / creación de contraseña por invitación o reinicio de admin.
 export default function CrearContrasena() {
@@ -36,40 +36,43 @@ export default function CrearContrasena() {
 
   if (tokenInvalido || !token) {
     return (
-      <AuthShell>
-        <div className="text-center">
-          <div className="text-5xl mb-3">⚠️</div>
-          <h1 className="!text-2xl mb-2">Enlace no válido</h1>
-          <p className="text-sm text-neutral-500 mb-6">
-            Este enlace de activación expiró o ya fue usado. Escríbele al administrador para que te envíe uno nuevo.
-          </p>
-          <a href="mailto:hola@torocontentfactory.com"><BotonNaranja type="button">Contactar al administrador</BotonNaranja></a>
-        </div>
+      <AuthShell centrado>
+        <IconoEstado nombre="alert" />
+        <Titulo>Enlace no válido</Titulo>
+        <Subtitulo>
+          Este enlace de activación expiró o ya fue usado. Escríbele al administrador para que te envíe uno nuevo.
+        </Subtitulo>
+        <BotonPrincipal href="mailto:hola@torocontentfactory.com">Contactar al administrador</BotonPrincipal>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell>
-      <h1 className="!text-2xl mb-1 text-center">Crea tu contraseña</h1>
-      <p className="text-sm text-neutral-500 mb-5 text-center">Elige una contraseña segura para activar tu cuenta.</p>
-      <ErrorAviso error={error} />
-      <form onSubmit={enviar} className="space-y-4">
-        <div>
-          <label className="etiqueta">Nueva contraseña</label>
-          <CampoPassword valor={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 8 caracteres" autoFocus />
-        </div>
-        <div>
-          <label className="etiqueta">Confirmar contraseña</label>
-          <CampoPassword valor={confirmar} onChange={(e) => setConfirmar(e.target.value)} placeholder="Repite la contraseña" />
-        </div>
-        <BotonNaranja disabled={enviando}>
+      <Titulo>Crea tu contraseña</Titulo>
+      <Subtitulo>Elige una contraseña segura para activar tu cuenta.</Subtitulo>
+      <AvisoError error={error} />
+      <form onSubmit={enviar} className="bloque-campos">
+        <CampoPasswordAuth
+          label="Nueva contraseña"
+          autoComplete="new-password"
+          valor={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Mínimo 8 caracteres"
+          autoFocus
+        />
+        <CampoPasswordAuth
+          label="Confirmar contraseña"
+          autoComplete="new-password"
+          valor={confirmar}
+          onChange={(e) => setConfirmar(e.target.value)}
+          placeholder="Repite la contraseña"
+        />
+        <BotonPrincipal disabled={enviando}>
           {enviando ? 'Activando…' : 'Activar cuenta'}
-        </BotonNaranja>
+        </BotonPrincipal>
       </form>
-      <div className="text-center mt-4">
-        <Link to="/login" className="text-sm text-toro-naranja-hondo dark:text-toro-naranja-claro no-underline hover:underline">← Volver al login</Link>
-      </div>
+      <EnlaceAuth to="/login" className="volver">← Volver al login</EnlaceAuth>
     </AuthShell>
   );
 }

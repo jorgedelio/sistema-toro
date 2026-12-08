@@ -36,8 +36,9 @@ export default {
         titulo: ['Poppins', 'system-ui', '-apple-system', 'sans-serif'],
         cuerpo: ['Poppins', 'system-ui', '-apple-system', 'sans-serif'],
       },
-      // Poppins se carga solo en 400/500/600. Los pesos mayores se mapean a 600
-      // para que el navegador no sintetice negritas falsas en `font-bold` & cía.
+      // La UI del sistema usa Poppins 400/500/600: `font-bold` & cía. se mapean a 600
+      // a propósito (jerarquía sobria). 700/800 también se cargan, pero solo los usan
+      // las pantallas de auth (components/auth.css, con font-weight explícito).
       fontWeight: {
         bold: '600',
         extrabold: '600',

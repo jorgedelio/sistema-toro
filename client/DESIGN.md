@@ -142,7 +142,7 @@ Colores con significado fijo, idénticos en todo el sistema —badges de estado,
 
 ### Neutral
 Escala `neutral` de Tailwind; **700–950 están redefinidos** con un tinte vino y **500 depende del tema**:
-- **Fondo** (claro #fafafa `neutral-50` / oscuro #13090a `neutral-950`). Sidebar, header oscuro y pantallas de auth usan `neutral-950` (ya no negro puro).
+- **Fondo** (claro #fafafa `neutral-50` / oscuro #13090a `neutral-950`). Sidebar y header oscuro usan `neutral-950` (ya no negro puro). Las pantallas de auth son la excepción: fondo vino fijo (ver "Pantallas de autenticación").
 - **Superficie** (claro #ffffff / oscuro #1f1214 `neutral-900`): tarjetas, inputs, modales.
 - **Tinta** (claro `neutral-900` / oscuro #fafafa `neutral-50`).
 - **Tinta apagada** (`neutral-500`: #737373 en claro, #909090 en oscuro vía `--neutral-500`; `neutral-600` / `neutral-400` para etiquetas).
@@ -193,7 +193,7 @@ Sistema **lifted con tinte**: la profundidad se construye con sombras suaves y d
 
 ### Buttons
 - **Shape:** squircle (radio 1.25rem, `rounded-2xl`).
-- **Primary** (`.boton`): relleno `var(--accent-grad)` (naranja Toro), texto blanco, peso 600, padding 10px 16px, sombra `suave`. Igual en todos los módulos. `BotonNaranja` (pantallas de auth) usa el mismo degradado.
+- **Primary** (`.boton`): relleno `var(--accent-grad)` (naranja Toro), texto blanco, peso 600, padding 10px 16px, sombra `suave`. Igual en todos los módulos. Las pantallas de auth tienen su propio botón (naranja sólido, ver "Pantallas de autenticación").
 - **Hover / Focus:** `brightness-105` + `translateY(-1px)`; al `active` vuelve a 0. Deshabilitado: opacidad 40%, sin lift.
 - **Secondary** (`.boton-secundario`): borde neutro, fondo translúcido (`bg-white/70 dark:bg-neutral-900/70`), sin degradado.
 - **Toggles / segmentos:** el activo usa `var(--accent-grad)` + texto blanco; los inactivos, borde neutro.
@@ -265,3 +265,24 @@ Motion sobrio y físico, al servicio del carácter táctil del North Star:
 - **Don't** usar `border-left` / `border-right` > 1px como franja de acento en tarjetas, listas o alertas.
 - **Don't** anidar tarjetas ni usar glassmorphism por defecto (`.glass` es solo para headers/paneles flotantes).
 - **Don't** sumar una segunda familia tipográfica en la interfaz ni cargar pesos de Poppins fuera de 400/500/600.
+
+## Pantallas de autenticación
+
+Login, recuperar, restablecer y crear contraseña comparten `components/AuthShell.jsx` y
+`components/auth.css` (todo bajo `.toro-auth`, sin Tailwind). Son la **excepción
+consciente** al resto del sistema: pura marca, con el lenguaje de las presentaciones de
+ventas de Toro. Base visual: "pro-sign-in-animation" de 21st.dev (Floo), recreada.
+
+- **Fondo vino `#500711` fijo**, no sigue el tema claro/oscuro (no hay toggle). Portal de
+  anillos SVG (gradiente naranja → crema → oliva), ondas, glow naranja y parallax suave;
+  el portal se enciende con el puntero sobre el botón principal.
+- **Tipografía:** Poppins 600/700/800 (700/800 solo se usan aquí). Títulos 800 en
+  mayúsculas con sombra sólida naranja `5px 5px 0`.
+- **Logo:** solo `logoOscuro`; sin él, wordmark TORO (800, crema, sombra `6px 6px 0` naranja).
+- **Contraste sobre vino:** crema 10.8:1; crema 82 % para subtítulos/enlaces; placeholder
+  crema 70 % (5.8:1); error `#FFB4A8` (8.9:1). El naranja (3.3:1) solo en piezas gráficas
+  (anillos, foco, sombras) y en el botón, cuyo texto va a 19px/700 para contar como texto
+  grande.
+- **Movimiento:** solo `transform`/`opacity`; `prefers-reduced-motion` apaga parallax,
+  giro de anillos, ondas y entrada escalonada.
+

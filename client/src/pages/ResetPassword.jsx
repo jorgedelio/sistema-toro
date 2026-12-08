@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { api, mensajeError } from '../api/client';
-import { ErrorAviso } from '../components/ui/Basicos';
-import AuthShell, { BotonNaranja } from '../components/AuthShell';
-import CampoPassword from '../components/ui/CampoPassword';
+import AuthShell, {
+  Titulo, Subtitulo, IconoEstado, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
+} from '../components/AuthShell';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const token = params.get('token') || '';
   const [password, setPassword] = useState('');
   const [confirmar, setConfirmar] = useState('');
@@ -36,51 +35,52 @@ export default function ResetPassword() {
 
   if (exito) {
     return (
-      <AuthShell>
-        <div className="text-center">
-          <div className="text-5xl mb-3">✅</div>
-          <h1 className="!text-2xl mb-2">Contraseña actualizada</h1>
-          <p className="text-sm text-neutral-500 mb-6">Ya puedes iniciar sesión con tu nueva contraseña.</p>
-          <BotonNaranja type="button" onClick={() => navigate('/login')}>Ir al login</BotonNaranja>
-        </div>
+      <AuthShell centrado>
+        <IconoEstado nombre="check" />
+        <Titulo>Contraseña actualizada</Titulo>
+        <Subtitulo>Ya puedes iniciar sesión con tu nueva contraseña.</Subtitulo>
+        <BotonPrincipal to="/login">Ir al login</BotonPrincipal>
       </AuthShell>
     );
   }
 
   if (tokenInvalido || !token) {
     return (
-      <AuthShell>
-        <div className="text-center">
-          <div className="text-5xl mb-3">⚠️</div>
-          <h1 className="!text-2xl mb-2">Link no válido</h1>
-          <p className="text-sm text-neutral-500 mb-6">Este link expiró o ya fue usado. Solicita uno nuevo.</p>
-          <Link to="/forgot-password"><BotonNaranja type="button">Solicitar nuevo link</BotonNaranja></Link>
-        </div>
+      <AuthShell centrado>
+        <IconoEstado nombre="alert" />
+        <Titulo>Link no válido</Titulo>
+        <Subtitulo>Este link expiró o ya fue usado. Solicita uno nuevo.</Subtitulo>
+        <BotonPrincipal to="/forgot-password">Solicitar nuevo link</BotonPrincipal>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell>
-      <h1 className="!text-2xl mb-1 text-center">Nueva contraseña</h1>
-      <p className="text-sm text-neutral-500 mb-5 text-center">Elige una contraseña segura para tu cuenta.</p>
-      <ErrorAviso error={error} />
-      <form onSubmit={enviar} className="space-y-4">
-        <div>
-          <label className="etiqueta">Nueva contraseña</label>
-          <CampoPassword valor={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 8 caracteres" autoFocus />
-        </div>
-        <div>
-          <label className="etiqueta">Confirmar contraseña</label>
-          <CampoPassword valor={confirmar} onChange={(e) => setConfirmar(e.target.value)} placeholder="Repite la contraseña" />
-        </div>
-        <BotonNaranja disabled={enviando}>
+      <Titulo>Nueva contraseña</Titulo>
+      <Subtitulo>Elige una contraseña segura para tu cuenta.</Subtitulo>
+      <AvisoError error={error} />
+      <form onSubmit={enviar} className="bloque-campos">
+        <CampoPasswordAuth
+          label="Nueva contraseña"
+          autoComplete="new-password"
+          valor={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Mínimo 8 caracteres"
+          autoFocus
+        />
+        <CampoPasswordAuth
+          label="Confirmar contraseña"
+          autoComplete="new-password"
+          valor={confirmar}
+          onChange={(e) => setConfirmar(e.target.value)}
+          placeholder="Repite la contraseña"
+        />
+        <BotonPrincipal disabled={enviando}>
           {enviando ? 'Actualizando…' : 'Actualizar contraseña'}
-        </BotonNaranja>
+        </BotonPrincipal>
       </form>
-      <div className="text-center mt-4">
-        <Link to="/login" className="text-sm text-toro-naranja-hondo dark:text-toro-naranja-claro no-underline hover:underline">← Volver al login</Link>
-      </div>
+      <EnlaceAuth to="/login" className="volver">← Volver al login</EnlaceAuth>
     </AuthShell>
   );
 }

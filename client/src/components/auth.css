@@ -1,0 +1,443 @@
+/*
+ * Pantallas de autenticación (login, recuperar/restablecer/crear contraseña).
+ * Base visual: "pro-sign-in-animation" de 21st.dev (Floo), recreada con la paleta y
+ * la tipografía de las presentaciones de ventas de Toro. Todo vive bajo `.toro-auth`
+ * para no chocar con Tailwind ni con los estilos globales del sistema.
+ *
+ * Fondo vino SIEMPRE (no sigue el tema claro/oscuro): la pantalla de entrada es pura
+ * marca. Las animaciones usan solo transform y opacity.
+ *
+ * Contraste (WCAG AA) sobre vino #500711:
+ *   crema 10.8:1 · crema 82 % (subtítulos, enlaces) ≥ 7:1 · placeholder 70 % 5.8:1
+ *   error #FFB4A8 8.9:1 · naranja 3.3:1 → SOLO en piezas grandes o gráficas (anillos,
+ *   foco, sombras, el botón con texto ≥ 18.7 px bold = "texto grande").
+ */
+
+.toro-auth {
+  --vino: #500711;
+  --vino-hondo: #2b0308;
+  --crema: #f2d69d;
+  --crema-82: rgba(242, 214, 157, 0.82);
+  --crema-70: rgba(242, 214, 157, 0.7);
+  --naranja: #c84d19;
+  --oliva: #947c22;
+  --error: #ffb4a8;
+  --exito: #c5e6b4;
+  --tx: 0px;
+  --ty: 0px;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--vino);
+  color: var(--crema);
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+}
+
+.toro-auth *,
+.toro-auth *::before,
+.toro-auth *::after { box-sizing: border-box; }
+
+.toro-auth .toro-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ── Portal de fondo ─────────────────────────────────────────────────────── */
+
+.toro-auth .glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -2;
+  width: min(1100px, 150vmax);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 77, 25, 0.32) 0%, rgba(200, 77, 25, 0.12) 38%, transparent 68%);
+  opacity: 0.75;
+  transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5)) scale(1);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  pointer-events: none;
+}
+
+.toro-auth .rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: min(1600px, 165vmax);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) translate(var(--tx), var(--ty));
+  pointer-events: none;
+  overflow: visible;
+}
+
+.toro-auth .rings circle { fill: none; }
+
+.toro-auth .rings .base {
+  stroke: var(--crema);
+  stroke-width: 2;
+  opacity: 0.08;
+  transition: opacity 0.6s ease;
+}
+
+.toro-auth .rings .arc {
+  stroke: url(#toro-arc-gradient);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.55;
+  transform-origin: 1000px 1000px;
+  animation: toro-girar var(--duration, 40s) linear infinite;
+  transition: opacity 0.6s ease;
+}
+
+.toro-auth .rings .arc.reverse { animation-direction: reverse; }
+
+.toro-auth .rings .wave {
+  stroke: var(--naranja);
+  stroke-width: 3;
+  opacity: 0;
+  transform-origin: 1000px 1000px;
+  animation: toro-onda 9s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.toro-auth .rings .wave-b { animation-delay: -4.5s; }
+
+/* Puntero sobre el botón principal: el portal se enciende. */
+.toro-auth.is-hovering .glow {
+  opacity: 1;
+  transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5)) scale(1.06);
+}
+.toro-auth.is-hovering .rings .arc { opacity: 1; }
+.toro-auth.is-hovering .rings .base { opacity: 0.14; }
+
+@keyframes toro-girar { to { transform: rotate(360deg); } }
+
+@keyframes toro-onda {
+  0% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(3.35); opacity: 0; }
+}
+
+/* ── Header y footer ─────────────────────────────────────────────────────── */
+
+.toro-auth .top,
+.toro-auth .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px clamp(20px, 4vw, 44px);
+}
+
+.toro-auth .logo-img {
+  display: block;
+  height: 44px;
+  width: auto;
+  max-width: min(220px, 60vw);
+  object-fit: contain;
+}
+
+/* Fallback sin logo subido: la palabra TORO con la sombra sólida de las presentaciones. */
+.toro-auth .wordmark {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  color: var(--crema);
+  text-shadow: 6px 6px 0 var(--naranja);
+}
+
+.toro-auth .foot {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--crema-70);
+}
+
+/* ── Columna del formulario ──────────────────────────────────────────────── */
+
+.toro-auth .col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px 20px 24px;
+}
+
+.toro-auth .col > * + * { margin-top: 16px; }
+
+.toro-auth .titulo {
+  margin: 0;
+  font-size: clamp(2.1rem, 9vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--crema);
+  /* La sombra sobresale 5px: margen para que no se recorte ni pegue al subtítulo. */
+  padding-right: 5px;
+  text-shadow: 5px 5px 0 var(--naranja);
+}
+
+.toro-auth .sub {
+  margin-top: 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--crema-82);
+}
+
+.toro-auth .centrado { text-align: center; align-items: center; }
+.toro-auth .centrado .titulo { padding-left: 5px; }
+
+.toro-auth .bloque-campos { margin-top: 28px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Ícono grande de los estados (correo enviado, listo, enlace no válido). */
+.toro-auth .estado-icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  border: 2px solid var(--naranja);
+  color: var(--crema);
+}
+.toro-auth .estado-icono svg { width: 30px; height: 30px; }
+
+/* ── Campos ──────────────────────────────────────────────────────────────── */
+
+.toro-auth .campo-auth { display: flex; flex-direction: column; gap: 8px; }
+
+.toro-auth .campo-auth label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crema);
+}
+
+.toro-auth .caja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  border-radius: 14px;
+  background: rgba(242, 214, 157, 0.06);
+  border: 1px solid rgba(242, 214, 157, 0.2);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.toro-auth .caja:hover { border-color: rgba(242, 214, 157, 0.35); }
+
+/* Foco visible con teclado y mouse: anillo naranja (3.3:1 sobre vino, ≥ 3:1 gráfico). */
+.toro-auth .caja:focus-within {
+  border-color: var(--naranja);
+  outline: 2px solid var(--naranja);
+  outline-offset: 2px;
+}
+
+.toro-auth .caja .ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 16px;
+  color: var(--crema-70);
+}
+
+.toro-auth .caja input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--crema);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  caret-color: var(--naranja);
+}
+
+.toro-auth .caja input::placeholder { color: var(--crema-70); opacity: 1; }
+
+/* Autocompletado del navegador: sin el relleno celeste por defecto. */
+.toro-auth .caja input:-webkit-autofill,
+.toro-auth .caja input:-webkit-autofill:hover,
+.toro-auth .caja input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--crema);
+  -webkit-box-shadow: 0 0 0 100px #5a1319 inset;
+  caret-color: var(--naranja);
+}
+
+.toro-auth .ojo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--crema-70);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.toro-auth .ojo:hover { color: var(--crema); }
+.toro-auth .ojo:focus-visible { outline: 2px solid var(--naranja); outline-offset: -2px; color: var(--crema); }
+.toro-auth .ojo svg { width: 20px; height: 20px; }
+
+/* ── Avisos ──────────────────────────────────────────────────────────────── */
+
+.toro-auth .aviso {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.toro-auth .aviso-error {
+  color: var(--error);
+  background: rgba(255, 180, 168, 0.08);
+  border: 1px solid rgba(255, 180, 168, 0.35);
+}
+
+.toro-auth .aviso-exito {
+  color: var(--exito);
+  background: rgba(197, 230, 180, 0.08);
+  border: 1px solid rgba(197, 230, 180, 0.35);
+}
+
+/* ── Enlaces ─────────────────────────────────────────────────────────────── */
+
+.toro-auth .enlace {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--crema-82);
+  text-decoration: none;
+  text-underline-offset: 4px;
+  border-radius: 6px;
+}
+.toro-auth .enlace:hover { color: var(--crema); text-decoration: underline; }
+.toro-auth .enlace:focus-visible { outline: 2px solid var(--naranja); outline-offset: 3px; }
+
+.toro-auth .forgot { align-self: flex-end; margin-top: -4px; }
+.toro-auth .volver { align-self: center; margin-top: 22px; }
+
+/* ── Botón principal ─────────────────────────────────────────────────────── */
+
+/* El relleno naranja y la sombra sólida vino son pseudo-elementos: así el hover
+   anima solo transform y opacity (nada de transicionar box-shadow). */
+.toro-auth .primario {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 58px;
+  margin-top: 24px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--crema);
+  /* 19px/700 = "texto grande" WCAG: crema sobre naranja (3.3:1) cumple AA. */
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.toro-auth .bloque-campos .primario { margin-top: 8px; }
+
+.toro-auth .primario::before,
+.toro-auth .primario::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.toro-auth .primario::before { z-index: -1; background: var(--naranja); }
+.toro-auth .primario::after {
+  z-index: -2;
+  background: var(--vino-hondo);
+  opacity: 0;
+  transform: translate(0, 0);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.toro-auth .primario svg { width: 22px; height: 22px; transition: transform 0.2s ease; }
+
+.toro-auth .primario:hover:not(:disabled) { transform: translate(-2px, -2px); }
+.toro-auth .primario:hover:not(:disabled)::after { opacity: 1; transform: translate(6px, 6px); }
+.toro-auth .primario:hover:not(:disabled) svg { transform: translateX(3px); }
+.toro-auth .primario:active:not(:disabled) { transform: translate(0, 0); }
+.toro-auth .primario:active:not(:disabled)::after { transform: translate(2px, 2px); }
+
+.toro-auth .primario:focus-visible { outline: 3px solid var(--crema); outline-offset: 3px; }
+.toro-auth .primario:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Entrada escalonada ──────────────────────────────────────────────────── */
+
+/* backwards (no both): al terminar, la animación suelta el transform y el hover del
+   botón vuelve a funcionar. */
+.toro-auth .rise { animation: toro-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.toro-auth .col > .rise:nth-child(1) { animation-delay: 0.05s; }
+.toro-auth .col > .rise:nth-child(2) { animation-delay: 0.12s; }
+.toro-auth .col > .rise:nth-child(3) { animation-delay: 0.19s; }
+.toro-auth .col > .rise:nth-child(4) { animation-delay: 0.26s; }
+.toro-auth .col > .rise:nth-child(5) { animation-delay: 0.33s; }
+.toro-auth .col > .rise:nth-child(6) { animation-delay: 0.4s; }
+.toro-auth .col > .rise:nth-child(7) { animation-delay: 0.47s; }
+.toro-auth .col > .rise:nth-child(n + 8) { animation-delay: 0.54s; }
+/* Dentro del <form> la cuenta sigue desde el subtítulo. */
+.toro-auth .bloque-campos > .rise:nth-child(1) { animation-delay: 0.22s; }
+.toro-auth .bloque-campos > .rise:nth-child(2) { animation-delay: 0.29s; }
+.toro-auth .bloque-campos > .rise:nth-child(3) { animation-delay: 0.36s; }
+.toro-auth .bloque-campos > .rise:nth-child(n + 4) { animation-delay: 0.43s; }
+
+@keyframes toro-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Móvil ───────────────────────────────────────────────────────────────── */
+
+@media (max-width: 520px) {
+  .toro-auth .top, .toro-auth .foot { padding: 20px; }
+  .toro-auth .foot { letter-spacing: 2.5px; }
+  .toro-auth .wordmark { font-size: 28px; text-shadow: 5px 5px 0 var(--naranja); }
+  .toro-auth .logo-img { height: 36px; }
+  .toro-auth .rings { width: 190vmax; }
+}
+
+/* ── Movimiento reducido: portal quieto, sin entrada ni parallax ─────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .toro-auth .rings .arc,
+  .toro-auth .rings .wave,
+  .toro-auth .rise { animation: none; }
+  .toro-auth .rings .wave { opacity: 0; }
+  .toro-auth .glow,
+  .toro-auth .rings .arc,
+  .toro-auth .rings .base,
+  .toro-auth .primario,
+  .toro-auth .primario::after,
+  .toro-auth .primario svg { transition: none; }
+}
