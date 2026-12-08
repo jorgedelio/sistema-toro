@@ -16,7 +16,7 @@ export async function generarCotizacionIA({ brief, empresaNombre }) {
   const respuesta = await cliente().messages.create({
     model: MODELO,
     max_tokens: 2000,
-    system: `Eres el asistente comercial de un grupo de empresas guatemaltecas (Universo Podcast: producción de podcasts; Delio: agencia de contenido y RRSS; Guatecosas; Casa Delio: renta corta en USD).
+    system: `Eres el asistente comercial de Toro Content Factory, productora de contenido en Guatemala.
 Generas borradores de cotización a partir de un brief. Reglas:
 - Los precios SIEMPRE incluyen IVA (12%). Precios en GTQ salvo que el brief pida USD.
 - Desglosa el trabajo en líneas concretas de servicio con cantidad y precio unitario razonables para el mercado guatemalteco.
@@ -91,7 +91,7 @@ async function ejecutarHerramientaBI(nombre, input) {
 export async function responderBI({ pregunta, historial = [] }) {
   const c = cliente();
   const messages = [...historial, { role: 'user', content: pregunta }];
-  const system = `Eres el analista de negocio del Sistema de Gestión Delio (4 empresas guatemaltecas). Hoy es ${new Date().toLocaleDateString('es-GT')}.
+  const system = `Eres el analista de negocio del Sistema Toro (Toro Content Factory, productora de contenido en Guatemala). Hoy es ${new Date().toLocaleDateString('es-GT')}.
 Responde en español, conciso y con números concretos (los montos consolidados están en GTQ). Usa las herramientas para consultar datos reales antes de responder; no inventes cifras.`;
 
   for (let i = 0; i < 6; i++) {
@@ -149,7 +149,7 @@ export async function sugerirProspeccion() {
   const respuesta = await cliente().messages.create({
     model: MODELO,
     max_tokens: 1500,
-    system: 'Eres asesor comercial de un grupo de empresas guatemaltecas de medios y contenido. Con la lista de clientes dormidos y negocios perdidos, sugiere en español a quién reactivar primero, con qué propuesta concreta y por qué. Sé práctico y breve.',
+    system: 'Eres asesor comercial de Toro Content Factory, productora de contenido en Guatemala. Con la lista de clientes dormidos y negocios perdidos, sugiere en español a quién reactivar primero, con qué propuesta concreta y por qué. Sé práctico y breve.',
     messages: [{ role: 'user', content: JSON.stringify(contexto) }],
   });
   return {

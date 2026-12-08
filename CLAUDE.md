@@ -1,12 +1,12 @@
-# CLAUDE.md — Sistema de Gestión Delio
+# CLAUDE.md — Sistema Toro
 
 Guía para agentes (y humanos sin contexto) que trabajan en este repo. Documenta lo que ES, no lo que debería ser. Para diseño de UI leer también [client/DESIGN.md](client/DESIGN.md) y [client/PRODUCT.md](client/PRODUCT.md); para setup y despliegue, [README.md](README.md).
 
 ## Project Overview
 
-ERP + CRM + reportería **en español** para las 4 empresas del grupo (Universo Podcast, Delio, Guatecosas, Casa Delio). Operador único (Jorge, admin) + pocos colaboradores con accesos distintos por empresa. Todo el código, comentarios, commits y UI están en español.
+ERP + CRM + reportería **en español** de **Toro Content Factory** (una empresa, GTQ), servido en `https://dash.torocontentfactory.com`. Nació como clon de otro sistema multiempresa: la arquitectura multiempresa se conserva intacta (modelos, permisos por empresa, selector empresa/consolidado) aunque hoy haya una sola empresa. Un admin + pocos colaboradores con accesos distintos. Todo el código, comentarios, commits y UI están en español.
 
-**Stack:** monorepo npm workspaces — `client/` React 18 + Vite + Tailwind 3.4 + TanStack Query + recharts + dnd-kit · `server/` Node 20 ESM + Express + Prisma + PostgreSQL · Claude API (`claude-sonnet-4-6`) para IA · Resend (email) · Cloudflare R2 (archivos/backups). Producción en Railway (API+DB) y el frontend como estático.
+**Stack:** monorepo npm workspaces — `client/` React 18 + Vite + Tailwind 3.4 + TanStack Query + recharts + dnd-kit · `server/` Node 20 ESM + Express + Prisma + PostgreSQL · Claude API (`claude-sonnet-4-6`) para IA · Resend (email) · Cloudflare R2 (archivos/backups). Producción: API + Postgres en Railway, frontend estático en Cloudflare Pages.
 
 ## Key Commands
 
@@ -16,19 +16,28 @@ npm run dev:server          # solo API (node --watch)
 npm test                    # suite completa del server (vitest, único workspace con tests)
 npx vitest run src/tests/fiscal.test.js   # UN archivo (correr desde server/)
 npm run build               # prisma generate + build del frontend
-npm run db:seed             # 4 empresas + config + admin (hola@delio.co / delio2026 en dev)
-npm run cuotas:normalizar   # (server/) post-deploy: realinea vencimientos a medianoche GT
+SEED_ADMIN_PASSWORD=… npm run db:seed     # empresa Toro + config + admin hola@torocontentfactory.com
+npm run cuotas:normalizar   # (server/) realinea vencimientos a medianoche GT (mantenimiento)
 ```
+
+El seed es idempotente (upsert sin update: no duplica ni pisa ediciones) y **falla si no existe `SEED_ADMIN_PASSWORD`**. No hay contraseñas en el código.
 
 ### Migraciones — SIEMPRE el patrón manual
 
-`prisma migrate dev` tiene un bug de ordenamiento conocido en este repo. **No usarlo.** El patrón:
+`prisma migrate dev` tiene un bug de ordenamiento conocido en este repo. **No usarlo** (ojo: el script `npm run db:migrate` lo invoca; no correrlo). El patrón:
 
 1. Editar `server/prisma/schema.prisma` + `npx prisma validate`.
 2. Crear carpeta `server/prisma/migrations/<timestamp-ALTO>_<nombre>/migration.sql` a mano — el timestamp debe ser **mayor que la última migración existente** (`ls prisma/migrations | sort | tail`).
 3. `npx prisma migrate deploy` (aplica) + `npx prisma generate` (regenera el cliente).
 
-En producción `migrate deploy` corre solo (script `start`). Los seeds/backfills de datos van DENTRO del SQL de la migración cuando deben acompañar al schema (ver `20260716120000_automatizaciones` como ejemplo: seeds de reglas + backfill de flags).
+**Nunca modificar ni borrar una migración existente.** Las heredadas tienen un desorden: `20260617170628_pauta_quitar_precios_con_iva` borra una columna que crea una migración posterior, así que en una **base nueva** `migrate deploy` falla. Arranque de una base vacía (una sola vez, antes del primer deploy):
+
+```bash
+npx prisma migrate resolve --applied 20260617170628_pauta_quitar_precios_con_iva
+npx prisma migrate deploy
+```
+
+`20260801120000_toro_base` remata el caso (`DROP COLUMN IF EXISTS "preciosConIva"`) y fija los defaults de marca Toro. En producción `migrate deploy` corre solo (script `start`). Los seeds/backfills de datos van DENTRO del SQL de la migración cuando deben acompañar al schema (ver `20260716120000_automatizaciones`: seeds de reglas + backfill de flags).
 
 ## Architecture Overview
 
@@ -40,7 +49,7 @@ server/src/
   db.js               # PrismaClient EXTENDIDO: soft delete + row-level (leer antes de tocar queries)
   middleware/          # auth (JWT), errores (ah() wrapper + manejarErrores)
   routes/              # un router por recurso REST (plural, español): clientes.js, cuotas.js…
-  services/            # lógica de dominio: fiscal, reportes, recurrentes, pdf, email, log, claude
+  services/            # lógica de dominio: fiscal, reportes, recurrentes, pdf, email, emailTemplate, log, claude
   automatizaciones/    # motor de reglas: registry, motor, eventos, scheduler, acciones/, reglas/
   permisos/            # 3 capas: matriz (código), resolver, middleware, campos, empresas, contexto (ALS)
   mcp/                 # servidor MCP de solo lectura: transporte JSON-RPC, auth, registry, tools/
@@ -49,22 +58,24 @@ client/src/
   components/          # ui/Basicos.jsx (Tabla, Modal, Campo, Badge…), kanban/Tablero.jsx (COMPARTIDO
                        #   por Ventas, Contactos y Producción), charts/ (tokens+tooltips de gráficas)
   context/             # Auth, Tema, Empresa (selector global + filtro), Toast
-  api/client.js        # axios con token
-  utils/               # fiscal.js (espejo del server), formato.js (dinero, fechas)
+  theme/modulos.js     # nombre, ícono y par de colores (navegación) por ruta
+  api/client.js        # axios con token; baseURL = VITE_API_URL || '/api'
+  utils/               # fiscal.js (espejo del server), formato.js (dinero, fechas), estadosContacto.js
 ```
 
 ### Key Development Principles
 
 1. **Soft delete universal.** Los modelos en `MODELOS_SOFT_DELETE` (db.js) llevan `eliminado/fechaEliminacion/eliminadoPor`. La extensión de Prisma inyecta `eliminado: false` en las lecturas top-level **salvo que la query defina `eliminado` explícitamente** (así la Papelera pide `eliminado: true`). ⚠️ Bug recurrente histórico: queries nuevas que olvidan el filtro en contextos donde la extensión no llega (includes anidados, `findUnique`). En código nuevo de módulos sensibles se escribe `eliminado: false` explícito además de la extensión. **Excepción deliberada:** `AutomatizacionEjecucion` es un ledger inmutable append-only SIN soft delete (una fila soft-borrada rompería la idempotencia y su `@@unique`).
-2. **Fiscalidad Guatemala, una sola vez.** El precio incluye IVA: `Base = Precio/1.12`, `IVA = Precio×12/112`, `ISR = Base×5%`. Vive en `server/src/services/fiscal.js` (espejo `client/src/utils/fiscal.js`, tests en `src/tests/fiscal.test.js`). **Nunca recalcular impuestos fuera de ahí.** Dinero = `Decimal(14,2)` en DB, jamás float. Consolidados en GTQ vía `aGTQ(monto, moneda, tipoCambio)` con el tipo de cambio de `Configuracion`.
+2. **Fiscalidad Guatemala, una sola vez.** El precio incluye IVA: `Base = Precio/1.12`, `IVA = Precio×12/112`, `ISR = Base×5%` (régimen opcional simplificado). Vive en `server/src/services/fiscal.js` (espejo `client/src/utils/fiscal.js`, tests en `src/tests/fiscal.test.js`). **Nunca recalcular impuestos fuera de ahí.** Dinero = `Decimal(14,2)` en DB, jamás float. Consolidados en GTQ vía `aGTQ(monto, moneda, tipoCambio)` con el tipo de cambio de `Configuracion`.
 3. **Timezone UTC-6 (Guatemala, sin DST).** El server corre en UTC (Railway). Toda aritmética de calendario (vencimientos, "termina en 30 días", último día del mes) usa los helpers de `automatizaciones/types.js`: `ahoraGT()`, `ultimoDiaMesGT()`, `claveDiaGT/MesGT/SemanaGT`, `diasHasta/diasDesde`, `aReal()`. Convención: una "fecha GT" es un Date cuyos campos UTC representan la hora de pared de Guatemala. Los vencimientos de cuotas se guardan como medianoche GT (06:00Z).
 4. **Patrón registry (dos usos).** Automatizaciones: `Map<AccionTipo, handler>` + `Map<reglaKey, Regla>`; agregar una automatización = un archivo en `reglas/` + registrarla en `reglas/index.js` (y su acción si es nueva). MCP: mismo patrón en `mcp/registry.js`; una consulta nueva = una tool declarativa `{name, description, inputSchema, objeto, execute}` en `mcp/tools/`. Nada de if/switch dispersos.
 5. **Reglas en código, estado en DB.** La lógica (condiciones de automatizaciones, matriz de permisos) vive en código versionable. La DB solo guarda estado runtime: `Automatizacion` (activa/config por regla), `UsuarioEmpresa` (asignaciones), `Usuario.restriccionFinanciera`. Default-active: sin fila = regla activa.
 6. **Permisos en 3 capas** (detrás de `PERMISOS_GRANULARES_ENABLED`): object-level (matriz rol×objeto en `permisos/matriz.js`), field-level (blacklist financiera `limpiarFinanciero()` — es **estática**: campo financiero nuevo ⇒ agregarlo al Set), row-level (scope de empresas vía AsyncLocalStorage + extensión Prisma). El middleware resuelve permisos UNA vez por request → `req.permisos`; todo check lee de ahí. **ADMIN bypassa todo, hard-coded, antes de tocar la DB** (anti-lockout — no romper jamás). Fail-closed en todo lo demás. El MCP pasa por las mismas capas.
 7. **Idempotencia por ledger.** Los efectos one-shot de automatizaciones dedupean contra `AutomatizacionEjecucion` (`@@unique [reglaKey, entidadId, periodo]`); `periodo` es una clave semántica que define cada regla. El ledger se escribe DESPUÉS de que el efecto resuelve; FAILED permite reintento; nunca pisar un SUCCESS.
 8. **Eventos de dominio.** Los flujos existentes emiten `emitirEvento('cuota.pagada' | 'proyecto.creado' | 'cotizacion.enviada', payload)` fire-and-forget (nunca lanzan). Encadenar automatizaciones = eventos, no grafos de pasos.
-9. **Gates de deploy.** Flags de env con default OFF para cambios de comportamiento riesgosos: `PERMISOS_GRANULARES_ENABLED` (permisos granulares), `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED` (emails de barrido masivo; los transaccionales 1-a-1 NO se gatean). Revertir = flipear el flag. Cambios nuevos de este estilo siguen el mismo patrón.
+9. **Gates de deploy.** Flags de env con default OFF para cambios de comportamiento riesgosos: `PERMISOS_GRANULARES_ENABLED` (permisos granulares), `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED` (emails de barrido masivo; los transaccionales 1-a-1 NO se gatean). Se encienden con `true` o `1`. Revertir = flipear el flag. Cambios nuevos de este estilo siguen el mismo patrón.
 10. **Enforcement en backend.** El frontend oculta (UX); el server impone (validaciones, strip de campos, scoping). Un curl directo debe recibir el mismo rechazo que la UI. Rechazos explícitos con mensaje, nunca ignorar en silencio.
+11. **Lógica heredada inerte.** `services/reportes.js` trata a una empresa llamada exactamente "Guatecosas" como ingreso "Variable" (comisión de Pautas × 1.12). En Toro esa empresa no existe: `contextoGuatecosas` devuelve `guateId: null` y todos los llamadores caen en `GUATE_VACIO`. Se conserva a propósito; cualquier cambio en reportes debe seguir funcionando sin esa empresa.
 
 ### Naming Conventions
 
@@ -83,20 +94,24 @@ En español, explican **por qué** y limitaciones — no narran el código. Deci
 
 TanStack Query con `retry: 1` y `refetchOnWindowFocus: false` (main.jsx). Contexts: `AuthContext` (usuario/rol/esAdmin), `TemaContext` (claro/oscuro persistente), `EmpresaContext` (selector global empresa/consolidado — `filtro` se pasa como params a la API), `ToastContext`. Filtros de páginas persisten con `usePersistedState` (localStorage).
 
+### Marca y estilos (client)
+
+Paleta Toro en `tailwind.config.js` (`toro.vino/crema/naranja/naranja-hondo/naranja-claro/oliva`) y como CSS vars en `index.css`. **Naranja = acción** (`--accent-grad`: `.boton`, toggles activos; foco de `.campo`; ítem activo del sidebar), **color del módulo = navegación** (`--accent-from/to`, inyectados por `Layout` desde `theme/modulos.js`). Neutros 700–950 teñidos de vino; `neutral-500` depende del tema (`--neutral-500`). Poppins 400/500/600 (los pesos mayores mapeados a 600). Todo texto nuevo debe pasar AA en ambos temas — ver DESIGN.md.
+
 ## Development Workflow
 
 ### Before Making Changes
 
 - Cambios de UI: leer antes `client/DESIGN.md` (tokens, Named Rules, anti-patterns) y `client/PRODUCT.md`. Reusar `.boton`, `.campo`, `.tarjeta`, `Tabla`, `Modal`, `Badge`, `KpiCard`, `EstadoDropdown` antes de inventar.
 - `Tablero.jsx` (kanban) es compartido por **tres** páginas (Ventas, Contactos, Producción): cualquier cambio impacta a las tres.
-- Verificación con datos de prueba: **staging, no producción** — sembrar/borrar en prod deja rastro permanente en `LogActividad`.
-- Commits: uno por fase lógica, descriptivos, en español. **Nunca `git push`** — eso lo decide Jorge.
-- El backup nocturno, los emails y la limpieza de logs se agendan SOLO en `automatizaciones/scheduler.js` (node-cron). No agregar `cron.schedule` fuera de ahí.
+- Verificación con datos de prueba: **staging o una base local desechable, no producción** — sembrar/borrar en prod deja rastro permanente en `LogActividad`.
+- Commits: uno por fase lógica, descriptivos, en español. **Nunca `git push`** — eso lo decide el dueño del repo.
+- El backup nocturno, los emails y la limpieza de logs se agendan SOLO en `automatizaciones/scheduler.js` (node-cron, a partir del `cron` de cada regla). No agregar `cron.schedule` fuera de ahí.
 
 ### Testing Strategy
 
 - Unit: vitest en `server/` (fiscal, automatizaciones, permisos, mcp — patrón `__tests__/` junto al módulo, con `fakeDb`/deps inyectables; cero emails/DB reales). El client no tiene tests.
-- Verificación real: levantar server de prueba en un puerto alterno (`PORT=4999 node src/index.js`) + curl con login real; UI por browser preview. Siempre restaurar el estado (borrar usuarios/datos de prueba).
+- Verificación real: levantar server de prueba en un puerto alterno (`PORT=4999 CORS_ORIGINS=http://localhost:5174 node src/index.js`) contra una base desechable + client con `VITE_API_URL=http://localhost:4999/api`; curl con login real; UI por browser preview. Siempre restaurar el estado (borrar usuarios/datos/bases de prueba).
 - Antes de commitear: `npm test` (server) y `npm run build` (client) verdes.
 
 ### Code Style
@@ -114,13 +129,22 @@ ESM puro, **sin TypeScript** — tipos vía JSDoc donde aporta (ver `automatizac
 | `server/src/permisos/campos.js` | Blacklist financiera ESTÁTICA (campo sensible nuevo → agregarlo) |
 | `server/src/automatizaciones/reglas/index.js` | Registro de las reglas activas |
 | `server/src/mcp/tools/index.js` | Registro de tools del MCP |
+| `server/src/services/email.js` · `emailTemplate.js` | Remitentes (Resend) y plantilla HTML de marca de los correos |
+| `server/src/index.js` | Orígenes CORS permitidos |
+| `server/prisma/seed.js` | Seed idempotente (requiere `SEED_ADMIN_PASSWORD`) |
+| `client/tailwind.config.js` · `client/src/index.css` | Paleta Toro, neutros teñidos, tipografía, tokens de acción/foco |
+| `client/src/theme/modulos.js` | Colores de navegación por módulo |
 | `client/src/components/kanban/Tablero.jsx` | Kanban compartido ×3 páginas |
 | `client/src/components/charts/index.jsx` | Tokens/tooltips de gráficas (los consume Gráficas; Dashboard tiene copia propia — deuda aceptada) |
 | `server/prisma/schema.prisma` | Fuente de verdad del modelo; migraciones SOLO con el patrón manual |
 
 ## Env vars y flags
 
-`DATABASE_URL`, `JWT_SECRET` (obligatorias) · `ANTHROPIC_API_KEY` (IA; sin ella el resto funciona) · `RESEND_API_KEY`, `SMTP_FROM*` (email; sin key solo loguea) · `R2_*` (archivos/backups) · `CORS_ORIGINS` · **Flags default OFF:** `PERMISOS_GRANULARES_ENABLED`, `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED`. Las claves viven SOLO en variables de Railway — nunca hardcodeadas.
+Server (`.env.example`): `DATABASE_URL`, `JWT_SECRET` (obligatorias) · `SEED_ADMIN_PASSWORD` (solo para el seed) · `ANTHROPIC_API_KEY` (IA; sin ella el resto funciona) · `RESEND_API_KEY`, `SMTP_FROM`, `SMTP_FROM_ADMIN` (email; sin key solo loguea; ambos remitentes por defecto `Sistema Toro <hola@torocontentfactory.com>`) · `DASHBOARD_URL` (enlaces de los correos; por defecto `https://dash.torocontentfactory.com`) · `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` (sin default en código), `R2_PUBLIC_URL` (archivos/backups) · `CORS_ORIGINS` (orígenes extra; los de producción y `localhost:5173` están en `index.js`) · `RAILWAY_TOKEN`, `RAILWAY_PROJECT_ID` (opcional, verificación de backups) · **Flags default OFF:** `PERMISOS_GRANULARES_ENABLED`, `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED`.
+
+Client (`client/.env.example`): `VITE_API_URL` — URL pública del API con `/api`. Es la única fuente de la URL del backend; sin ella el frontend usa `/api` (proxy de Vite en desarrollo).
+
+Las claves viven SOLO en las variables de Railway / Cloudflare Pages — nunca hardcodeadas.
 
 ## MCP (BI de solo lectura)
 
@@ -129,11 +153,14 @@ ESM puro, **sin TypeScript** — tipos vía JSDoc donde aporta (ver `automatizac
 ## Deuda y decisiones conocidas (no "arreglar" sin preguntar)
 
 - Íconos de KPI del Dashboard con color = **excepción consciente** a la Regla del Color con Trabajo (documentada en DESIGN.md). No re-flaggear.
+- Textos en color de módulo (`text-[color:var(--accent-from)]`, ~80 usos) no pasan AA en todos los módulos/temas (ej. Clientes 2.5:1 en claro, Reportes 3.2:1 en oscuro). Pendiente de decidir un token de texto por tema.
 - `avisoVencidaEnviado` / `avisoSeguimiento` (schema): columnas congeladas, dedupe migrado al ledger. TODO drop futuro.
 - Dashboard duplica tokens/tooltip de `components/charts/` — deuda aceptada para no re-verificar el Dashboard.
 - Hitos de fin-proyecto: bell ≤30/≤60 días y email 7/30 conviven a propósito (paridad). TODO(v2) consolidar.
 - Nota/LogActividad quedan NEGADOS a usuarios restringidos por empresa (polimórficos, TODO v2 del row-level).
-- Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión de Jorge; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).
+- Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión del dueño; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).
+- Lógica "Guatecosas" en `reportes.js`: heredada e inerte en Toro (ver principio 11). No borrarla sin decisión del dueño.
+- Los PDF del servidor usan Inter (TTF embebida), no Poppins.
 
 ## graphify
 

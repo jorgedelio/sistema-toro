@@ -43,7 +43,7 @@ export default function CrearContrasena() {
           <p className="text-sm text-neutral-500 mb-6">
             Este enlace de activación expiró o ya fue usado. Escríbele al administrador para que te envíe uno nuevo.
           </p>
-          <a href="mailto:admin@delio.co"><BotonNaranja type="button">Contactar al administrador</BotonNaranja></a>
+          <a href="mailto:hola@torocontentfactory.com"><BotonNaranja type="button">Contactar al administrador</BotonNaranja></a>
         </div>
       </AuthShell>
     );

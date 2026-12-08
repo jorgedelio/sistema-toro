@@ -39,9 +39,9 @@ export async function verificarBackup() {
     );
 
     const partes = [
-      '-- Backup Sistema Delio',
+      '-- Backup Sistema Toro',
       `-- Fecha: ${fechaHoraGuatemala()} (Guatemala UTC-6)`,
-      '-- Generado por: sistema-delio backup service',
+      '-- Generado por: sistema-toro backup service',
       '',
       "SET client_encoding = 'UTF8';",
       '',

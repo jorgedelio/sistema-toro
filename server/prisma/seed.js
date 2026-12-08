@@ -1,3 +1,6 @@
+// Carga server/.env (el script corre con cwd = server/). Las variables ya definidas en
+// el entorno tienen prioridad, así se puede apuntar a otra base desde la línea de comandos.
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 

@@ -47,7 +47,7 @@ r.post('/forgot-password', ah(async (req, res) => {
     data: { resetToken: hashToken(token), resetTokenExpira: new Date(Date.now() + 60 * 60 * 1000) },
   });
 
-  const dash = process.env.DASHBOARD_URL || 'https://dash.delio.co';
+  const dash = process.env.DASHBOARD_URL || 'https://dash.torocontentfactory.com';
   const html = buildEmailTemplate({
     titulo: 'Recupera tu contraseña',
     subtitulo: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Sistema Toro.',

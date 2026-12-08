@@ -74,7 +74,7 @@ export default function Clientes() {
     const res = await api.get('/clientes/exportar', { params: filtro, responseType: 'blob' });
     const url = URL.createObjectURL(res.data);
     const a = document.createElement('a');
-    a.href = url; a.download = 'clientes-delio.csv';
+    a.href = url; a.download = 'clientes-toro.csv';
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   };
 

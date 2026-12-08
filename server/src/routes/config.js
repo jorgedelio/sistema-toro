@@ -15,7 +15,7 @@ const r = Router();
 
 const ROL_LEGIBLE = { ADMIN: 'Administrador', EDITOR: 'Editor', LECTOR: 'Lector' };
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
-const URL_DASH = () => process.env.DASHBOARD_URL || 'https://dash.delio.co';
+const URL_DASH = () => process.env.DASHBOARD_URL || 'https://dash.torocontentfactory.com';
 
 // Genera un token (uuid), guarda su hash en invitacionToken con expiración y envía el correo.
 async function enviarTokenContrasena(usuario, { horas, asunto, titulo, subtitulo, cta }) {

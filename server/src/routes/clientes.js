@@ -42,7 +42,7 @@ r.get('/exportar', ah(async (req, res) => {
   const filas = clientes.map((c) => [c.nombre, c.empresa?.nombre || '', c.contacto || c.email || '', String(c.proyectos.length), c.activo ? 'Activo' : 'Inactivo']);
   const csv = [cab, ...filas].map((f) => f.map(csvEscape).join(',')).join('\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="clientes-delio.csv"');
+  res.setHeader('Content-Disposition', 'attachment; filename="clientes-toro.csv"');
   res.send('﻿' + csv); // BOM para Excel
 }));
 

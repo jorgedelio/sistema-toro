@@ -9,7 +9,7 @@ import { buildEmailTemplate } from './emailTemplate.js';
 // Preferencias por defecto (se guardan en Configuracion bajo la clave "notificaciones").
 const DEFAULTS = {
   activo: true,
-  correo: 'hola@delio.co',
+  correo: 'hola@torocontentfactory.com',
   eventos: {
     proyectoPorTerminar: true,
     facturaVencida: true,

@@ -13,7 +13,7 @@ export const kpisFinancieros = {
     properties: {
       desde: { type: 'string', description: 'Fecha inicial YYYY-MM-DD (opcional)' },
       hasta: { type: 'string', description: 'Fecha final YYYY-MM-DD (opcional)' },
-      empresaId: { type: 'number', description: 'Limitar a una empresa (opcional; 1=Universo Podcast, 2=Delio, 3=Guatecosas, 4=Casa Delio)' },
+      empresaId: { type: 'number', description: 'Limitar a una empresa por su id (opcional; sin él, consolidado de todas)' },
     },
   },
   execute: ({ desde, hasta, empresaId }) => kpis({ desde, hasta, empresaId }),

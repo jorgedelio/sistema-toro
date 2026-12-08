@@ -90,6 +90,9 @@ function categoriaIngreso(proyecto) {
 // ── Guatecosas: ventas vía módulo de Pautas (comisión) ──
 // Identifica la empresa Guatecosas y si sus datos aplican al filtro actual
 // (empresa Guatecosas o consolidado; cliente que pertenezca a Guatecosas).
+// Lógica heredada de Delio, conservada a propósito: en Toro no existe una empresa
+// llamada "Guatecosas", así que devuelve guateId null y todo el bloque queda inerte
+// (los llamadores caen en GUATE_VACIO). Se activa sola si algún día se crea.
 async function contextoGuatecosas(empresaId, clienteId) {
   const guate = await prisma.empresa.findFirst({ where: { nombre: 'Guatecosas' }, select: { id: true } });
   if (!guate) return { guateId: null, incluir: false };

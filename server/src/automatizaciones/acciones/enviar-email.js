@@ -1,4 +1,4 @@
-// Acción: enviar email de notificación vía Resend (remitente notificaciones@delio.co).
+// Acción: enviar email de notificación vía Resend (remitente SMTP_FROM, por defecto hola@torocontentfactory.com).
 // Reusa notificar() de services/notificaciones.js, que respeta los toggles por evento
 // de Configuracion['notificaciones'] (paridad exacta con el comportamiento previo).
 import { notificar } from '../../services/notificaciones.js';

@@ -1,8 +1,8 @@
 {
-  "name": "sistema-delio",
+  "name": "sistema-toro",
   "private": true,
   "version": "1.0.0",
-  "description": "Sistema de Gestión Delio — ERP, CRM y reportería para Universo Podcast, Delio, Guatecosas y Casa Delio",
+  "description": "Sistema Toro — ERP, CRM y reportería de Toro Content Factory",
   "workspaces": [
     "server",
     "client"

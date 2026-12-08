@@ -291,7 +291,7 @@ export default function Contactos() {
             <p className="text-sm text-neutral-500">Pega un arreglo JSON o un CSV con cabecera. Columnas: nombre, correo, telefono, estado, empresa.</p>
             <textarea
               className="campo font-mono text-xs" rows={8}
-              placeholder={'[{"nombre":"Ana","correo":"ana@x.com","empresa":"Delio"}]\n— o —\nnombre,correo,telefono,estado,empresa'}
+              placeholder={'[{"nombre":"Ana","correo":"ana@x.com","empresa":"Toro Content Factory"}]\n— o —\nnombre,correo,telefono,estado,empresa'}
               value={importar.texto}
               onChange={(e) => setImportar({ texto: e.target.value })}
             />

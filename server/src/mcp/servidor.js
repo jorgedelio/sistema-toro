@@ -40,9 +40,9 @@ export function validarArgs(schema, args = {}) {
 async function initialize() {
   return {
     protocolVersion: PROTOCOL_VERSION,
-    serverInfo: { name: 'sistema-delio-mcp', version: '1.0.0' },
+    serverInfo: { name: 'sistema-toro-mcp', version: '1.0.0' },
     capabilities: { tools: {} }, // solo tools; sin resources/prompts en v1
-    instructions: 'BI de solo lectura sobre el Sistema Delio: consultas financieras, comerciales y operativas. Los montos consolidados están en GTQ (fiscalidad guatemalteca ya aplicada).',
+    instructions: 'BI de solo lectura sobre el Sistema Toro (Toro Content Factory): consultas financieras, comerciales y operativas. Los montos consolidados están en GTQ (fiscalidad guatemalteca ya aplicada).',
   };
 }
 

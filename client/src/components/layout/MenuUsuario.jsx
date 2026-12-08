@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useFotoPerfil } from '../../hooks/useFotoPerfil';
 
-// Iniciales para el avatar (ej. "Jorge Delio" → "JD")
+// Iniciales para el avatar (ej. "Ana López" → "AL")
 const iniciales = (nombre = '') =>
   nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
 

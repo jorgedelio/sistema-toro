@@ -39,11 +39,12 @@ import { iniciarScheduler } from './automatizaciones/scheduler.js';
 
 const app = express();
 
-// Orígenes permitidos: producción + desarrollo local. Se pueden agregar más
-// con la variable CORS_ORIGINS (lista separada por comas) sin tocar código.
+// Orígenes permitidos: producción (dominio propio + el de Cloudflare Pages) y
+// desarrollo local. Se pueden agregar más con la variable CORS_ORIGINS (lista
+// separada por comas) sin tocar código.
 const ORIGENES_PERMITIDOS = [
-  'https://dash.delio.co',
-  'https://sistema-delio.pages.dev',
+  'https://dash.torocontentfactory.com',
+  'https://sistema-toro.pages.dev',
   'http://localhost:5173',
   ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()) : []),
 ];
