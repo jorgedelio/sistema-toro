@@ -274,20 +274,30 @@ Login, recuperar, restablecer y crear contraseña comparten `components/AuthShel
 21st.dev con una tecla bajo un haz de luz, reconstruido por completo con la marca Toro.
 
 - **Escena:** piso vino (`#6B0F1A` → `#500711` → `#2B0308`, sin negro), haz de luz crema,
-  anillos que se expanden en el piso, polvo crema en canvas (≤ 60 partículas, se pausa con la
-  pestaña oculta), cono de sombra `#2B0308` detrás del formulario, viñeta y grano. Fondo fijo:
-  no sigue el tema claro/oscuro (no hay toggle).
-- **La tecla:** gradiente vino con highlights crema, el toro (`assets/toro-icon-crema.svg`,
-  path inline) relleno crema `#F2D69D` → `#D9B97A`, una línea de luz naranja que recorre el
-  contorno y el punto "en vivo" naranja. Se inclina con el puntero (`--lx`/`--ly`, lerp 0.08).
-- **Tipografía:** Poppins 400/600/700/800 (700/800 solo se usan aquí). Título 800 en
-  mayúsculas, tracking -1px, sombra sólida naranja `5px 5px 0`, entra letra por letra.
+  polvo crema en canvas (≤ 60 partículas, se pausa con la pestaña oculta), cono de sombra
+  `#2B0308` detrás del formulario, viñeta y grano. Fondo fijo: no sigue el tema claro/oscuro
+  (no hay toggle). Sin ondas en el piso.
+- **La tecla:** gradiente vino con highlights crema, brillo (sheen) y caída de entrada. Adentro,
+  el toro animado (`assets/toro-animado.svg`, inline, relleno crema `#F2D69D` → `#D9B97A`):
+  rasca con la pezuña, baja la cabeza y la mece. Sus keyframes, clip-paths y
+  transform-origins (prefijo `tb-`, clase `.toro-bull`) viven dentro del SVG y están
+  verificados cuadro por cuadro para que no se abran las uniones: no editarlos. Sin línea de
+  luz ni punto naranja. La tecla se inclina con el puntero (`--lx`/`--ly`, lerp 0.08). El toro
+  es decorativo (`aria-hidden`).
+- **Encabezado:** el logo TORO + CONTENT FACTORY (`assets/toro-logo-crema.svg`, inline) en un
+  `<h1 aria-label="Toro Content Factory">`, 280 px de ancho (230 px en pantallas bajas, 220 px
+  en móvil). Debajo, un `<h2>` con la pantalla ("Iniciar sesión en Toro", "Recuperar
+  contraseña"…) y, si hace falta, un párrafo de apoyo.
+- **Tipografía:** Poppins 400/600/700 (700 solo en el botón de auth).
 - **Botón:** píldora crema con texto vino 700 (10.8:1), destello en loop y spinner al cargar.
 - **Campos:** rectangulares, fondo vino translúcido, borde crema 20 %, foco `#EA8458`.
+  "¿Olvidaste tu contraseña?" va centrado respecto al ancho de los campos.
 - **Contraste**, medido sobre el fondo más claro donde puede caer cada texto (el centro del
-  piso, sin sombra): título/labels 8.7:1, subtítulo y enlaces (crema 82 %) 6.3:1, placeholder
-  (crema 78 %) 6.4:1, error `#FFB4A8` 6.2:1, foco 4.7:1. Si se aclara el piso, re-medir.
-- **Movimiento:** transform/opacity/filter; la única excepción es la línea de luz del toro
-  (stroke-dashoffset en un SVG pequeño). `prefers-reduced-motion`: escena estática, sin
-  canvas animado, sin inclinación y sin intro. El contenedor usa `overflow: clip` (con
+  piso, sin sombra): subtítulo (h2) y labels 8.7:1, texto de apoyo y enlaces (crema 82 %)
+  6.3:1, placeholder (crema 78 %) 6.4:1, error `#FFB4A8` 6.2:1, foco 4.7:1. El "CONTENT
+  FACTORY" naranja del logo da 2.7:1 en el peor caso: es parte del logotipo (exento de AA) y
+  el nombre lo lleva el `aria-label`. Si se aclara el piso, re-medir.
+- **Movimiento:** transform/opacity/filter, incluidas las animaciones internas del toro.
+  `prefers-reduced-motion`: escena estática (el toro queda quieto), sin canvas animado, sin
+  inclinación y sin intro. El contenedor usa `overflow: clip` (con
   `hidden`, el foco o `scrollIntoView` desplazaban la escena).

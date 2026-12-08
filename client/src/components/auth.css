@@ -5,13 +5,13 @@
  * dentro del cono de sombra. Todo vive bajo `.toro-auth` (nada global, nada externo).
  *
  * Fondo vino fijo: no sigue el tema claro/oscuro del sistema.
- * Animaciones: transform, opacity y filter. Única excepción consciente: la línea de luz
- * del contorno del toro (`.trace`) anima stroke-dashoffset en un SVG de ~140 px.
+ * Animaciones: transform, opacity y filter. El toro de la tecla trae sus propios keyframes
+ * (prefijo `tb-`, clase `.toro-bull`) dentro de assets/toro-animado.svg: no se editan aquí.
  * El puntero mueve --lx/--ly (-1…1); el piso y el brillo se desplazan con transform,
  * no repintando gradientes.
  *
  * Contraste (WCAG AA), medido sobre el peor fondo donde cae cada texto (ver DESIGN.md):
- * crema sobre vino ≥ 10:1 · subtítulo/enlaces crema 82 % · placeholder crema 78 % ·
+ * crema sobre vino ≥ 8.7:1 · descripción/enlaces crema 82 % · placeholder crema 78 % ·
  * error #FFB4A8 · botón vino sobre crema 10.8:1 · foco #EA8458 (≥ 3:1).
  */
 
@@ -92,27 +92,6 @@
   clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
 }
 
-.toro-auth .rings {
-  z-index: 1;
-  left: 50%;
-  top: calc(var(--piso) + 4px);
-  width: 0;
-  height: 0;
-}
-.toro-auth .rings i {
-  position: absolute;
-  left: -150px;
-  top: -26px;
-  width: 300px;
-  height: 52px;
-  border-radius: 50%;
-  border: 1px solid rgba(242, 214, 157, 0.32);
-  opacity: 0;
-  animation: toro-ring 6s cubic-bezier(0.15, 0.6, 0.3, 1) infinite;
-}
-.toro-auth .rings i:nth-child(2) { animation-delay: 2s; }
-.toro-auth .rings i:nth-child(3) { animation-delay: 4s; }
-
 .toro-auth .dust { z-index: 2; inset: 0; width: 100%; height: 100%; }
 
 /* Cono de sombra detrás del formulario. */
@@ -181,45 +160,16 @@
     0 34px 60px -22px rgba(31, 2, 6, 0.95);
 }
 
-/* El toro es horizontal (974×641): ~64 % del ancho de la tecla, centrado y algo bajado
-   para compensar el peso visual de los cuernos. */
+/* El toro es horizontal: la silueta ocupa ~64 % del ancho de la tecla (el viewBox del
+   SVG animado suma 20 u de margen por lado: 1014 vs 974 → 66.6 %), centrado y algo
+   bajado para compensar el peso visual de los cuernos. overflow visible: la cabeza y la
+   pata se salen un poco del viewBox al moverse. */
 .toro-auth .key .toro {
-  width: 64%;
-  height: auto;
+  display: block;
+  width: 66.6%;
   margin-top: 6%;
-  overflow: visible;
 }
-
-.toro-auth .trace {
-  fill: none;
-  stroke: var(--naranja);
-  /* En unidades del viewBox (974 de ancho): 22 ≈ 3 px con la tecla de escritorio. */
-  stroke-width: 22;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 60 440;
-  animation: toro-trace 5.5s linear infinite;
-  filter: drop-shadow(0 0 24px rgba(200, 77, 25, 0.95)) drop-shadow(0 0 8px rgba(234, 132, 88, 0.9));
-}
-
-.toro-auth .live {
-  position: absolute;
-  top: 13%;
-  right: 13%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--naranja);
-  box-shadow: 0 0 10px 1px rgba(200, 77, 25, 0.9);
-}
-.toro-auth .live::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px solid rgba(200, 77, 25, 0.85);
-  animation: toro-ping 2s ease-out infinite;
-}
+.toro-auth .key .toro svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* Brillo: una franja más ancha que la tecla que se corre con transform. */
 .toro-auth .sheen {
@@ -243,28 +193,28 @@
   text-align: center;
 }
 
-.toro-auth .titulo {
-  margin: 0;
-  font-size: clamp(36px, 5.4vh, 46px);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -1px;
-  text-transform: uppercase;
-  text-wrap: balance;
-  color: var(--crema);
-  text-shadow: 5px 5px 0 var(--naranja);
+/* Logo TORO + CONTENT FACTORY (dos capas: crema y naranja). */
+.toro-auth .logo {
+  width: 280px;
+  max-width: 100%;
+  margin: 0 auto;
+  line-height: 0;
 }
-.toro-auth .titulo .palabra { display: inline-block; white-space: nowrap; }
-.toro-auth .titulo .c {
-  display: inline-block;
-  animation: toro-char 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(0.45s + var(--i) * 0.035s);
+.toro-auth .logo svg { display: block; width: 100%; height: auto; }
+
+/* Qué pantalla es. */
+.toro-auth .sub {
+  margin: 20px 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--crema);
 }
 
-.toro-auth .sub {
-  margin: 14px 0 0;
-  font-size: 1rem;
-  font-weight: 600;
+.toro-auth .texto {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 400;
   line-height: 1.5;
   color: var(--crema-82);
 }
@@ -379,7 +329,7 @@
 .toro-auth .enlace:hover { color: var(--crema); text-decoration: underline; }
 .toro-auth .enlace:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
 
-.toro-auth .forgot { align-self: flex-end; margin-top: -4px; }
+.toro-auth .forgot { align-self: center; margin-top: -2px; }
 .toro-auth .volver { display: inline-block; margin-top: 22px; }
 
 /* ── Botón principal: píldora crema con destello ─────────────────────────── */
@@ -444,10 +394,11 @@
   animation: toro-spin 0.8s linear infinite;
 }
 
-/* ── Entrada escalonada (después de la tecla y del título) ───────────────── */
+/* ── Entrada escalonada (el logo cuando la tecla aterriza; luego el resto) ── */
 
 /* backwards (no both): al terminar, la animación suelta el transform. */
 .toro-auth .rise { animation: toro-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.toro-auth .stage > .rise:nth-child(1) { animation-delay: 0.55s; }
 .toro-auth .stage > .rise:nth-child(2) { animation-delay: 0.85s; }
 .toro-auth .stage > .rise:nth-child(3) { animation-delay: 0.93s; }
 .toro-auth .stage > .rise:nth-child(4) { animation-delay: 1.01s; }
@@ -459,11 +410,7 @@
 
 @keyframes toro-fade { from { opacity: 0; } }
 @keyframes toro-land { from { opacity: 0; transform: translateY(-44px) scale(0.94); filter: blur(12px); } }
-@keyframes toro-char { from { opacity: 0; transform: translateY(16px); filter: blur(10px); } }
 @keyframes toro-rise { from { opacity: 0; transform: translateY(16px); } }
-@keyframes toro-trace { to { stroke-dashoffset: -1000; } }
-@keyframes toro-ping { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes toro-ring { 0% { transform: scale(1); opacity: 0; } 8% { opacity: 0.9; } 100% { transform: scale(4.8); opacity: 0; } }
 @keyframes toro-shine { 0%, 55% { transform: translateX(-160%) skewX(-20deg); } 100% { transform: translateX(330%) skewX(-20deg); } }
 @keyframes toro-spin { to { transform: rotate(360deg); } }
 
@@ -471,6 +418,8 @@
 
 @media (max-height: 760px) {
   .toro-auth { --tecla: clamp(120px, 20vh, 160px); }
+  .toro-auth .logo { width: 230px; }
+  .toro-auth .sub { margin-top: 14px; }
   .toro-auth .bloque-campos { margin-top: 20px; gap: 12px; }
 }
 
@@ -478,8 +427,7 @@
   .toro-auth { --tecla: 124px; --tecla-top: 32px; }
   .toro-auth .shadow { width: 150vw; margin-left: -75vw; }
   .toro-auth .beam { width: 440px; margin-left: -220px; }
-  .toro-auth .rings i { left: -100px; top: -18px; width: 200px; height: 36px; }
-  .toro-auth .titulo { font-size: 36px; }
+  .toro-auth .logo { width: 220px; }
   .toro-auth .contenido { padding-bottom: 32px; }
 }
 
@@ -492,6 +440,4 @@
     animation: none !important;
     transition: none !important;
   }
-  .toro-auth .rings i { opacity: 0; }
-  .toro-auth .trace { stroke-dashoffset: 0; }
 }

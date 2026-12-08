@@ -37,8 +37,8 @@ export default {
         cuerpo: ['Poppins', 'system-ui', '-apple-system', 'sans-serif'],
       },
       // La UI del sistema usa Poppins 400/500/600: `font-bold` & cía. se mapean a 600
-      // a propósito (jerarquía sobria). 700/800 también se cargan, pero solo los usan
-      // las pantallas de auth (components/auth.css, con font-weight explícito).
+      // a propósito (jerarquía sobria). 700 también se carga, pero solo lo usa el botón
+      // de las pantallas de auth (components/auth.css, con font-weight explícito).
       fontWeight: {
         bold: '600',
         extrabold: '600',

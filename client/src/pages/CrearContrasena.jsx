@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
+  Logo, Subtitulo, Descripcion, AvisoError, BotonPrincipal, EnlaceAuth, CampoPasswordAuth,
 } from '../components/AuthShell';
 
 // Activación de cuenta / creación de contraseña por invitación o reinicio de admin.
@@ -37,10 +37,11 @@ export default function CrearContrasena() {
   if (tokenInvalido || !token) {
     return (
       <AuthShell>
-        <Titulo>Enlace no válido</Titulo>
-        <Subtitulo>
+        <Logo />
+        <Subtitulo>Enlace no válido</Subtitulo>
+        <Descripcion>
           Este enlace de activación expiró o ya fue usado. Escríbele al administrador para que te envíe uno nuevo.
-        </Subtitulo>
+        </Descripcion>
         <BotonPrincipal href="mailto:hola@torocontentfactory.com">Contactar al administrador</BotonPrincipal>
       </AuthShell>
     );
@@ -48,8 +49,9 @@ export default function CrearContrasena() {
 
   return (
     <AuthShell>
-      <Titulo>Crea tu contraseña</Titulo>
-      <Subtitulo>Elige una contraseña segura para activar tu cuenta.</Subtitulo>
+      <Logo />
+      <Subtitulo>Crea tu contraseña</Subtitulo>
+      <Descripcion>Elige una contraseña segura para activar tu cuenta.</Descripcion>
       <AvisoError error={error} />
       <form onSubmit={enviar} className="bloque-campos">
         <CampoPasswordAuth

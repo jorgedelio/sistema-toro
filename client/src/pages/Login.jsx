@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, AvisoError, AvisoExito, BotonPrincipal, EnlaceAuth, CampoAuth, CampoPasswordAuth,
+  Logo, Subtitulo, AvisoError, AvisoExito, BotonPrincipal, EnlaceAuth, CampoAuth, CampoPasswordAuth,
 } from '../components/AuthShell';
 
 export default function Login() {
@@ -32,8 +32,8 @@ export default function Login() {
 
   return (
     <AuthShell>
-      <Titulo>Bienvenido</Titulo>
-      <Subtitulo>Entra a la fábrica.</Subtitulo>
+      <Logo />
+      <Subtitulo>Iniciar sesión en Toro</Subtitulo>
       {cuentaActivada && <AvisoExito>Cuenta activada. Ya puedes iniciar sesión.</AvisoExito>}
       <AvisoError error={error} />
       <form onSubmit={enviar} className="bloque-campos">

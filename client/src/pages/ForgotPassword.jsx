@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, mensajeError } from '../api/client';
 import AuthShell, {
-  Titulo, Subtitulo, AvisoError, BotonPrincipal, EnlaceAuth, CampoAuth,
+  Logo, Subtitulo, Descripcion, AvisoError, BotonPrincipal, EnlaceAuth, CampoAuth,
 } from '../components/AuthShell';
 
 export default function ForgotPassword() {
@@ -27,10 +27,11 @@ export default function ForgotPassword() {
   if (enviado) {
     return (
       <AuthShell>
-        <Titulo>Correo enviado</Titulo>
-        <Subtitulo>
+        <Logo />
+        <Subtitulo>Correo enviado</Subtitulo>
+        <Descripcion>
           Si tu correo tiene una cuenta registrada, recibirás las instrucciones en breve. Revisa también tu carpeta de spam.
-        </Subtitulo>
+        </Descripcion>
         <BotonPrincipal to="/login">Volver al login</BotonPrincipal>
       </AuthShell>
     );
@@ -38,8 +39,9 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell>
-      <Titulo>Recuperar contraseña</Titulo>
-      <Subtitulo>Ingresa tu correo y te enviaremos instrucciones para restablecer tu contraseña.</Subtitulo>
+      <Logo />
+      <Subtitulo>Recuperar contraseña</Subtitulo>
+      <Descripcion>Ingresa tu correo y te enviaremos instrucciones para restablecer tu contraseña.</Descripcion>
       <AvisoError error={error} />
       <form onSubmit={enviar} className="bloque-campos">
         <CampoAuth
