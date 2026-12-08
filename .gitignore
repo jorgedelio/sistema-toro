@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+server/generated/
+
+# Impeccable: artefactos por-corrida (regenerables). El design system
+# (PRODUCT.md, DESIGN.md, .impeccable/design.json) sí se versiona.
+client/.impeccable/critique/
+client/.impeccable/live/
+graphify-out/
+graphify-out/

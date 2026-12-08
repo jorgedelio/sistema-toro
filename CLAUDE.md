@@ -1,0 +1,146 @@
+# CLAUDE.md — Sistema de Gestión Delio
+
+Guía para agentes (y humanos sin contexto) que trabajan en este repo. Documenta lo que ES, no lo que debería ser. Para diseño de UI leer también [client/DESIGN.md](client/DESIGN.md) y [client/PRODUCT.md](client/PRODUCT.md); para setup y despliegue, [README.md](README.md).
+
+## Project Overview
+
+ERP + CRM + reportería **en español** para las 4 empresas del grupo (Universo Podcast, Delio, Guatecosas, Casa Delio). Operador único (Jorge, admin) + pocos colaboradores con accesos distintos por empresa. Todo el código, comentarios, commits y UI están en español.
+
+**Stack:** monorepo npm workspaces — `client/` React 18 + Vite + Tailwind 3.4 + TanStack Query + recharts + dnd-kit · `server/` Node 20 ESM + Express + Prisma + PostgreSQL · Claude API (`claude-sonnet-4-6`) para IA · Resend (email) · Cloudflare R2 (archivos/backups). Producción en Railway (API+DB) y el frontend como estático.
+
+## Key Commands
+
+```bash
+npm run dev                 # API :4000 + web :5173 (ambos workspaces)
+npm run dev:server          # solo API (node --watch)
+npm test                    # suite completa del server (vitest, único workspace con tests)
+npx vitest run src/tests/fiscal.test.js   # UN archivo (correr desde server/)
+npm run build               # prisma generate + build del frontend
+npm run db:seed             # 4 empresas + config + admin (hola@delio.co / delio2026 en dev)
+npm run cuotas:normalizar   # (server/) post-deploy: realinea vencimientos a medianoche GT
+```
+
+### Migraciones — SIEMPRE el patrón manual
+
+`prisma migrate dev` tiene un bug de ordenamiento conocido en este repo. **No usarlo.** El patrón:
+
+1. Editar `server/prisma/schema.prisma` + `npx prisma validate`.
+2. Crear carpeta `server/prisma/migrations/<timestamp-ALTO>_<nombre>/migration.sql` a mano — el timestamp debe ser **mayor que la última migración existente** (`ls prisma/migrations | sort | tail`).
+3. `npx prisma migrate deploy` (aplica) + `npx prisma generate` (regenera el cliente).
+
+En producción `migrate deploy` corre solo (script `start`). Los seeds/backfills de datos van DENTRO del SQL de la migración cuando deben acompañar al schema (ver `20260716120000_automatizaciones` como ejemplo: seeds de reglas + backfill de flags).
+
+## Architecture Overview
+
+### Estructura
+
+```
+server/src/
+  index.js            # Express, CORS, montaje de rutas, arranque (scheduler + cuotas)
+  db.js               # PrismaClient EXTENDIDO: soft delete + row-level (leer antes de tocar queries)
+  middleware/          # auth (JWT), errores (ah() wrapper + manejarErrores)
+  routes/              # un router por recurso REST (plural, español): clientes.js, cuotas.js…
+  services/            # lógica de dominio: fiscal, reportes, recurrentes, pdf, email, log, claude
+  automatizaciones/    # motor de reglas: registry, motor, eventos, scheduler, acciones/, reglas/
+  permisos/            # 3 capas: matriz (código), resolver, middleware, campos, empresas, contexto (ALS)
+  mcp/                 # servidor MCP de solo lectura: transporte JSON-RPC, auth, registry, tools/
+client/src/
+  pages/               # una página por módulo (Dashboard, Clientes, Proyectos, Facturas…)
+  components/          # ui/Basicos.jsx (Tabla, Modal, Campo, Badge…), kanban/Tablero.jsx (COMPARTIDO
+                       #   por Ventas, Contactos y Producción), charts/ (tokens+tooltips de gráficas)
+  context/             # Auth, Tema, Empresa (selector global + filtro), Toast
+  api/client.js        # axios con token
+  utils/               # fiscal.js (espejo del server), formato.js (dinero, fechas)
+```
+
+### Key Development Principles
+
+1. **Soft delete universal.** Los modelos en `MODELOS_SOFT_DELETE` (db.js) llevan `eliminado/fechaEliminacion/eliminadoPor`. La extensión de Prisma inyecta `eliminado: false` en las lecturas top-level **salvo que la query defina `eliminado` explícitamente** (así la Papelera pide `eliminado: true`). ⚠️ Bug recurrente histórico: queries nuevas que olvidan el filtro en contextos donde la extensión no llega (includes anidados, `findUnique`). En código nuevo de módulos sensibles se escribe `eliminado: false` explícito además de la extensión. **Excepción deliberada:** `AutomatizacionEjecucion` es un ledger inmutable append-only SIN soft delete (una fila soft-borrada rompería la idempotencia y su `@@unique`).
+2. **Fiscalidad Guatemala, una sola vez.** El precio incluye IVA: `Base = Precio/1.12`, `IVA = Precio×12/112`, `ISR = Base×5%`. Vive en `server/src/services/fiscal.js` (espejo `client/src/utils/fiscal.js`, tests en `src/tests/fiscal.test.js`). **Nunca recalcular impuestos fuera de ahí.** Dinero = `Decimal(14,2)` en DB, jamás float. Consolidados en GTQ vía `aGTQ(monto, moneda, tipoCambio)` con el tipo de cambio de `Configuracion`.
+3. **Timezone UTC-6 (Guatemala, sin DST).** El server corre en UTC (Railway). Toda aritmética de calendario (vencimientos, "termina en 30 días", último día del mes) usa los helpers de `automatizaciones/types.js`: `ahoraGT()`, `ultimoDiaMesGT()`, `claveDiaGT/MesGT/SemanaGT`, `diasHasta/diasDesde`, `aReal()`. Convención: una "fecha GT" es un Date cuyos campos UTC representan la hora de pared de Guatemala. Los vencimientos de cuotas se guardan como medianoche GT (06:00Z).
+4. **Patrón registry (dos usos).** Automatizaciones: `Map<AccionTipo, handler>` + `Map<reglaKey, Regla>`; agregar una automatización = un archivo en `reglas/` + registrarla en `reglas/index.js` (y su acción si es nueva). MCP: mismo patrón en `mcp/registry.js`; una consulta nueva = una tool declarativa `{name, description, inputSchema, objeto, execute}` en `mcp/tools/`. Nada de if/switch dispersos.
+5. **Reglas en código, estado en DB.** La lógica (condiciones de automatizaciones, matriz de permisos) vive en código versionable. La DB solo guarda estado runtime: `Automatizacion` (activa/config por regla), `UsuarioEmpresa` (asignaciones), `Usuario.restriccionFinanciera`. Default-active: sin fila = regla activa.
+6. **Permisos en 3 capas** (detrás de `PERMISOS_GRANULARES_ENABLED`): object-level (matriz rol×objeto en `permisos/matriz.js`), field-level (blacklist financiera `limpiarFinanciero()` — es **estática**: campo financiero nuevo ⇒ agregarlo al Set), row-level (scope de empresas vía AsyncLocalStorage + extensión Prisma). El middleware resuelve permisos UNA vez por request → `req.permisos`; todo check lee de ahí. **ADMIN bypassa todo, hard-coded, antes de tocar la DB** (anti-lockout — no romper jamás). Fail-closed en todo lo demás. El MCP pasa por las mismas capas.
+7. **Idempotencia por ledger.** Los efectos one-shot de automatizaciones dedupean contra `AutomatizacionEjecucion` (`@@unique [reglaKey, entidadId, periodo]`); `periodo` es una clave semántica que define cada regla. El ledger se escribe DESPUÉS de que el efecto resuelve; FAILED permite reintento; nunca pisar un SUCCESS.
+8. **Eventos de dominio.** Los flujos existentes emiten `emitirEvento('cuota.pagada' | 'proyecto.creado' | 'cotizacion.enviada', payload)` fire-and-forget (nunca lanzan). Encadenar automatizaciones = eventos, no grafos de pasos.
+9. **Gates de deploy.** Flags de env con default OFF para cambios de comportamiento riesgosos: `PERMISOS_GRANULARES_ENABLED` (permisos granulares), `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED` (emails de barrido masivo; los transaccionales 1-a-1 NO se gatean). Revertir = flipear el flag. Cambios nuevos de este estilo siguen el mismo patrón.
+10. **Enforcement en backend.** El frontend oculta (UX); el server impone (validaciones, strip de campos, scoping). Un curl directo debe recibir el mismo rechazo que la UI. Rechazos explícitos con mensaje, nunca ignorar en silencio.
+
+### Naming Conventions
+
+- **Todo en español**: variables, funciones, rutas, comentarios, mensajes de error, commits. Los términos de Prisma/librerías quedan en inglés (`findMany`, `where`).
+- Modelos Prisma en PascalCase singular (`CuotaPago`, `UsuarioEmpresa`); columnas camelCase; enums en MAYÚSCULAS (`ADMIN`, `PENDIENTE`, `RECURRENTE`).
+- Rutas REST: `/api/<recurso-plural>` (`/api/cuotas`); un archivo por recurso en `routes/`.
+- Archivos de reglas/acciones/tools en kebab-case (`recordatorio-cotizacion.js`); componentes React en PascalCase (`KpiCard.jsx`); páginas = nombre del módulo.
+- "Facturas" en la UI = modelo `CuotaPago` (las cuotas del plan de pagos SON las facturas; no existe un modelo Factura).
+- Estados derivados no se almacenan: `VENCIDA` = `PENDIENTE` con vencimiento pasado (se deriva al leer, en server y client por igual).
+
+### Comments
+
+En español, explican **por qué** y limitaciones — no narran el código. Decisiones no obvias llevan su comentario en el punto exacto (ver `db.js`, `motor.js` como referencia de estilo). Deuda deliberada se marca con `TODO(contexto):`.
+
+### State Management (client)
+
+TanStack Query con `retry: 1` y `refetchOnWindowFocus: false` (main.jsx). Contexts: `AuthContext` (usuario/rol/esAdmin), `TemaContext` (claro/oscuro persistente), `EmpresaContext` (selector global empresa/consolidado — `filtro` se pasa como params a la API), `ToastContext`. Filtros de páginas persisten con `usePersistedState` (localStorage).
+
+## Development Workflow
+
+### Before Making Changes
+
+- Cambios de UI: leer antes `client/DESIGN.md` (tokens, Named Rules, anti-patterns) y `client/PRODUCT.md`. Reusar `.boton`, `.campo`, `.tarjeta`, `Tabla`, `Modal`, `Badge`, `KpiCard`, `EstadoDropdown` antes de inventar.
+- `Tablero.jsx` (kanban) es compartido por **tres** páginas (Ventas, Contactos, Producción): cualquier cambio impacta a las tres.
+- Verificación con datos de prueba: **staging, no producción** — sembrar/borrar en prod deja rastro permanente en `LogActividad`.
+- Commits: uno por fase lógica, descriptivos, en español. **Nunca `git push`** — eso lo decide Jorge.
+- El backup nocturno, los emails y la limpieza de logs se agendan SOLO en `automatizaciones/scheduler.js` (node-cron). No agregar `cron.schedule` fuera de ahí.
+
+### Testing Strategy
+
+- Unit: vitest en `server/` (fiscal, automatizaciones, permisos, mcp — patrón `__tests__/` junto al módulo, con `fakeDb`/deps inyectables; cero emails/DB reales). El client no tiene tests.
+- Verificación real: levantar server de prueba en un puerto alterno (`PORT=4999 node src/index.js`) + curl con login real; UI por browser preview. Siempre restaurar el estado (borrar usuarios/datos de prueba).
+- Antes de commitear: `npm test` (server) y `npm run build` (client) verdes.
+
+### Code Style
+
+ESM puro, **sin TypeScript** — tipos vía JSDoc donde aporta (ver `automatizaciones/types.js`). Handlers async envueltos en `ah()` (middleware/errores.js); los errores con `e.status` llegan al cliente con ese código. Efectos externos inyectables (`deps`) para testear sin mocks pesados.
+
+## Important Files
+
+| Archivo | Por qué importa |
+|---|---|
+| `server/src/db.js` | Extensión Prisma: soft delete + row-level. Leerlo antes de tocar cualquier query |
+| `server/src/services/fiscal.js` | LA fuente de la lógica fiscal GT |
+| `server/src/automatizaciones/types.js` | Helpers de timezone GT + contratos del motor |
+| `server/src/permisos/matriz.js` | Quién puede qué; objeto nuevo/endurecimiento se declara acá |
+| `server/src/permisos/campos.js` | Blacklist financiera ESTÁTICA (campo sensible nuevo → agregarlo) |
+| `server/src/automatizaciones/reglas/index.js` | Registro de las reglas activas |
+| `server/src/mcp/tools/index.js` | Registro de tools del MCP |
+| `client/src/components/kanban/Tablero.jsx` | Kanban compartido ×3 páginas |
+| `client/src/components/charts/index.jsx` | Tokens/tooltips de gráficas (los consume Gráficas; Dashboard tiene copia propia — deuda aceptada) |
+| `server/prisma/schema.prisma` | Fuente de verdad del modelo; migraciones SOLO con el patrón manual |
+
+## Env vars y flags
+
+`DATABASE_URL`, `JWT_SECRET` (obligatorias) · `ANTHROPIC_API_KEY` (IA; sin ella el resto funciona) · `RESEND_API_KEY`, `SMTP_FROM*` (email; sin key solo loguea) · `R2_*` (archivos/backups) · `CORS_ORIGINS` · **Flags default OFF:** `PERMISOS_GRANULARES_ENABLED`, `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED`. Las claves viven SOLO en variables de Railway — nunca hardcodeadas.
+
+## MCP (BI de solo lectura)
+
+`POST /mcp` (JSON-RPC 2.0: initialize / tools/list / tools/call), fuera de la sesión de browser. Auth por API key: se emite en Configuración vía `POST /api/config/mcp-keys {usuarioId, nombre}` (admin-only; el token `mcp_…` se muestra UNA sola vez) y se usa con `Authorization: Bearer mcp_…`. Las tools pasan por las mismas 3 capas de permisos del usuario dueño de la key; las financieras cuelgan del objeto `bi` de la matriz (Admin-only por default). Solo lectura estructural: las tools reciben `dbLectura` (sin operaciones de escritura).
+
+## Deuda y decisiones conocidas (no "arreglar" sin preguntar)
+
+- Íconos de KPI del Dashboard con color = **excepción consciente** a la Regla del Color con Trabajo (documentada en DESIGN.md). No re-flaggear.
+- `avisoVencidaEnviado` / `avisoSeguimiento` (schema): columnas congeladas, dedupe migrado al ledger. TODO drop futuro.
+- Dashboard duplica tokens/tooltip de `components/charts/` — deuda aceptada para no re-verificar el Dashboard.
+- Hitos de fin-proyecto: bell ≤30/≤60 días y email 7/30 conviven a propósito (paridad). TODO(v2) consolidar.
+- Nota/LogActividad quedan NEGADOS a usuarios restringidos por empresa (polimórficos, TODO v2 del row-level).
+- Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión de Jorge; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

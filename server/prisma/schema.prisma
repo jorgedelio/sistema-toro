@@ -1,0 +1,629 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN
+  EDITOR
+  LECTOR
+}
+
+enum Moneda {
+  GTQ
+  USD
+}
+
+enum TipoIngreso {
+  RECURRENTE
+  PROYECTO
+}
+
+enum EtapaOportunidad {
+  CONTACTO_ESTABLECIDO
+  REUNION_AGENDADA
+  HACIENDO_COTIZACION
+  COTIZACION_ENVIADA
+  NEGOCIO_COMENZADO
+  CIERRE_GANADO
+  CIERRE_PERDIDO
+}
+
+enum EstadoCotizacion {
+  BORRADOR
+  ENVIADA
+  ACEPTADA
+  RECHAZADA
+}
+
+enum EstadoCuota {
+  PENDIENTE
+  ENVIADA
+  PAGADA
+}
+
+enum TipoCosto {
+  DIRECTO
+  FIJO
+}
+
+enum Periodicidad {
+  UNICA
+  MENSUAL
+  ANUAL
+}
+
+enum EtapaProduccion {
+  GRABACION
+  EDICION_AUDIO
+  DISENO_PORTADA
+  EDICION_VIDEO
+  PUBLICACION
+}
+
+enum EstadoProyecto {
+  ACTIVO
+  PAUSADO
+  TERMINADO
+}
+
+enum TipoTarifa {
+  HORA
+  EPISODIO
+  PROYECTO
+}
+
+enum TipoPersona {
+  COLABORADOR
+  PROVEEDOR
+}
+
+model Usuario {
+  id           Int           @id @default(autoincrement())
+  nombre       String
+  email        String        @unique
+  passwordHash String
+  rol          Rol           @default(EDITOR)
+  temaOscuro   Boolean       @default(true)
+  fotoPerfil   String?       // clave del objeto en R2 (foto de perfil cuadrada)
+  activo       Boolean       @default(true)
+  creadoEn     DateTime      @default(now())
+  resetToken       String?
+  resetTokenExpira DateTime?
+  estado           String    @default("activo") // "activo" | "pendiente"
+  invitacionToken  String?
+  invitacionExpira DateTime?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  // Permisos granulares: restricción de visibilidad financiera (eje ortogonal al
+  // rol, aplicable a EDITOR o LECTOR; ADMIN nunca se restringe) y overrides
+  // puntuales (reservado, sin uso en v1).
+  restriccionFinanciera Boolean @default(false)
+  permisosOverride      Json?
+  empresasAsignadas     UsuarioEmpresa[]
+  apiKeysMcp            ApiKeyMcp[]
+  oportunidades Oportunidad[]
+  notas        Nota[]
+  logs         LogActividad[]
+}
+
+// Notas/comentarios internos sobre cualquier entidad (proyecto, cliente, factura, cotización).
+model Nota {
+  id          Int       @id @default(autoincrement())
+  contenido   String
+  autorId     Int?
+  autor       Usuario?  @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  autorNombre String
+  entidadTipo String    // PROYECTO | CLIENTE | FACTURA | COTIZACION
+  entidadId   Int
+  creadoEn    DateTime  @default(now())
+  editadoEn   DateTime?
+  eliminado   Boolean   @default(false)
+  fijada      Boolean   @default(false)
+
+  @@index([entidadTipo, entidadId])
+}
+
+model Empresa {
+  id              Int           @id @default(autoincrement())
+  nombre          String        @unique
+  monedaBase      Moneda        @default(GTQ)
+  nit             String?
+  regimenFiscal   String?
+  direccion       String?
+  notas           String?
+  activa          Boolean       @default(true)
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  clientes        Cliente[]
+  proyectos       Proyecto[]
+  oportunidades   Oportunidad[]
+  cotizaciones    Cotizacion[]
+  costos          Costo[]
+  plantillas      PlantillaCotizacion[]
+  pautas          Pauta[]
+  contactos       Contacto[]
+  usuariosAsignados UsuarioEmpresa[]
+}
+
+model Cliente {
+  id            Int           @id @default(autoincrement())
+  empresaId     Int
+  empresa       Empresa       @relation(fields: [empresaId], references: [id])
+  nombre        String
+  contacto      String?
+  email         String?
+  telefono      String?
+  nit           String?
+  activo        Boolean       @default(true)
+  notas         String?
+  creadoEn      DateTime      @default(now())
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  proyectos     Proyecto[]
+  oportunidades Oportunidad[]
+  cotizaciones  Cotizacion[]
+  contactos     ContactoCliente[]
+}
+
+// Miembros del equipo de un cliente (listado de contactos)
+model ContactoCliente {
+  id        Int     @id @default(autoincrement())
+  clienteId Int
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  nombre    String
+  correo    String?
+  telefono  String?
+  rol       String?
+}
+
+model Colaborador {
+  id           Int                     @id @default(autoincrement())
+  nombre       String
+  tipo         TipoPersona             @default(COLABORADOR)
+  rol          String?
+  email        String?
+  telefono     String?
+  activo       Boolean                 @default(true)
+  // Campos heredados (tarifa por trabajo): ya no se editan en la UI, se mantienen
+  // como opcionales para no perder datos históricos.
+  tarifa       Decimal?                @db.Decimal(14, 2)
+  tipoTarifa   TipoTarifa?
+  moneda       Moneda?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  asignaciones AsignacionColaborador[]
+  costos       Costo[]
+}
+
+model Oportunidad {
+  id                  Int              @id @default(autoincrement())
+  empresaId           Int
+  empresa             Empresa          @relation(fields: [empresaId], references: [id])
+  clienteId           Int
+  cliente             Cliente          @relation(fields: [clienteId], references: [id])
+  responsableId       Int?
+  responsable         Usuario?         @relation(fields: [responsableId], references: [id])
+  nombre              String
+  etapa               EtapaOportunidad @default(CONTACTO_ESTABLECIDO)
+  posicion            Int              @default(0)
+  tipo                TipoIngreso      @default(PROYECTO)
+  valorEstimado       Decimal          @default(0) @db.Decimal(14, 2)
+  moneda              Moneda           @default(GTQ)
+  probabilidad        Int              @default(50)
+  fechaCreacion       DateTime         @default(now())
+  fechaEtapa          DateTime         @default(now())
+  fechaCierreEstimada DateTime?
+  fechaCierre         DateTime?
+  fechaRecordatorio   DateTime?
+  motivoPerdida       String?
+  enReactivacion      Boolean          @default(false)
+  notas               String?
+  descripcion         String?
+  archivos            Json             @default("[]")
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  cotizaciones        Cotizacion[]
+  proyectos           Proyecto[]
+  actividades         ActividadOportunidad[]
+  contactos           ContactoOportunidad[]
+}
+
+// Registro de interacciones (llamadas, reuniones, etc.) y eventos automáticos de una oportunidad.
+model ActividadOportunidad {
+  id            Int         @id @default(autoincrement())
+  oportunidadId Int
+  oportunidad   Oportunidad @relation(fields: [oportunidadId], references: [id], onDelete: Cascade)
+  tipo          String      // LLAMADA | REUNION | CORREO | WHATSAPP | OTRO | SISTEMA
+  descripcion   String
+  fecha         DateTime    @default(now())
+  autorId       Int?
+  autorNombre   String
+  eliminado     Boolean     @default(false)
+
+  @@index([oportunidadId])
+}
+
+model Cotizacion {
+  id            Int              @id @default(autoincrement())
+  numero        String           @unique
+  empresaId     Int
+  empresa       Empresa          @relation(fields: [empresaId], references: [id])
+  clienteId     Int
+  cliente       Cliente          @relation(fields: [clienteId], references: [id])
+  oportunidadId Int?
+  oportunidad   Oportunidad?     @relation(fields: [oportunidadId], references: [id])
+  estado        EstadoCotizacion @default(BORRADOR)
+  avisoSeguimiento Int           @default(0) // CONGELADO: dedupe migrado a AutomatizacionEjecucion. TODO: drop en migración futura
+  tipo          TipoIngreso      @default(PROYECTO)
+  moneda        Moneda           @default(GTQ)
+  plantilla     String           @default("delio")
+  plantillaId   Int?
+  plantillaRef  PlantillaCotizacion? @relation(fields: [plantillaId], references: [id])
+  proyectoNombre String?
+  descripcion   String?
+  incluye       String?
+  noIncluye     String?
+  fecha         DateTime         @default(now())
+  validezDias   Int              @default(30)
+  notas         String?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  lineas        LineaCotizacion[]
+  proyectos     Proyecto[]
+}
+
+// Plantilla reutilizable para generar el PDF de cotizaciones (identidad de marca)
+model PlantillaCotizacion {
+  id                Int      @id @default(autoincrement())
+  nombre            String
+  empresaEmisoraId  Int?
+  empresaEmisora    Empresa? @relation(fields: [empresaEmisoraId], references: [id])
+  colorPrimario     String   @default("#ff6410")
+  colorPrimario2    String   @default("#c2410c")
+  colorSecundario   String   @default("#1f2937")
+  colorSecundario2  String   @default("#0a0a0a")
+  colorAcento       String   @default("#22c55e")
+  colorAcento2      String   @default("#15803d")
+  logoUrl           String?
+  textoTerminos     String?
+  // Datos bancarios
+  bancoNombre       String?
+  bancoCuentaNombre String?
+  bancoCuentaNumero String?
+  bancoMoneda       String?
+  // Datos de contacto
+  contactoTelefono  String?
+  contactoEmail     String?
+  contactoWeb       String?
+  porDefecto        Boolean  @default(false)
+  creadaEn          DateTime @default(now())
+  cotizaciones      Cotizacion[]
+}
+
+model LineaCotizacion {
+  id             Int        @id @default(autoincrement())
+  cotizacionId   Int
+  cotizacion     Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  descripcion    String
+  detalle        String?
+  cantidad       Decimal    @default(1) @db.Decimal(10, 2)
+  precioUnitario Decimal    @default(0) @db.Decimal(14, 2)
+  orden          Int        @default(0)
+}
+
+model Proyecto {
+  id            Int               @id @default(autoincrement())
+  empresaId     Int
+  empresa       Empresa           @relation(fields: [empresaId], references: [id])
+  clienteId     Int
+  cliente       Cliente           @relation(fields: [clienteId], references: [id])
+  cotizacionId  Int?
+  cotizacion    Cotizacion?       @relation(fields: [cotizacionId], references: [id])
+  oportunidadId Int?
+  oportunidad   Oportunidad?      @relation(fields: [oportunidadId], references: [id])
+  nombre        String
+  tipo          TipoIngreso       @default(PROYECTO)
+  valorTotal    Decimal           @default(0) @db.Decimal(14, 2)
+  moneda        Moneda            @default(GTQ)
+  fechaInicio   DateTime          @default(now())
+  fechaFin      DateTime?
+  margenObjetivo Decimal?         @db.Decimal(5, 2)
+  numEpisodios  Int?
+  estado        EstadoProyecto    @default(ACTIVO)
+  notas         String?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  cuotas        CuotaPago[]
+  costos        Costo[]
+  unidades      UnidadProduccion[]
+}
+
+model CuotaPago {
+  id               Int         @id @default(autoincrement())
+  proyectoId       Int
+  proyecto         Proyecto    @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  numero           Int         @default(1)
+  descripcion      String?
+  monto            Decimal     @db.Decimal(14, 2)
+  moneda           Moneda      @default(GTQ)
+  fechaVencimiento DateTime
+  fechaEnvio       DateTime?
+  estado           EstadoCuota @default(PENDIENTE)
+  fechaPago        DateTime?
+  numeroFactura    String?
+  periodo          String?
+  avisoVencidaEnviado Boolean @default(false) // CONGELADO: dedupe migrado a AutomatizacionEjecucion. TODO: drop en migración futura
+  // Archivos guardados como data URL base64 (PDF de la factura y comprobante de pago)
+  archivoFactura     String?
+  archivoComprobante String?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@unique([proyectoId, periodo])
+}
+
+model Costo {
+  id            Int          @id @default(autoincrement())
+  empresaId     Int
+  empresa       Empresa      @relation(fields: [empresaId], references: [id])
+  proyectoId    Int?
+  proyecto      Proyecto?    @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  pautaId       Int?
+  pauta         Pauta?       @relation(fields: [pautaId], references: [id], onDelete: SetNull)
+  colaboradorId Int?
+  colaborador   Colaborador? @relation(fields: [colaboradorId], references: [id])
+  descripcion   String
+  monto         Decimal      @db.Decimal(14, 2)
+  moneda        Moneda       @default(GTQ)
+  tipo          TipoCosto    @default(DIRECTO)
+  periodicidad  Periodicidad @default(UNICA)
+  fecha         DateTime     @default(now())
+  // Comprobantes adjuntos (R2): [{ clave, nombre, tam }] — mismo modelo que Oportunidad.archivos
+  comprobantes  Json         @default("[]")
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  asignaciones  AsignacionColaborador[]
+}
+
+model UnidadProduccion {
+  id           Int                     @id @default(autoincrement())
+  proyectoId   Int
+  proyecto     Proyecto                @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  nombre       String
+  etapa        EtapaProduccion         @default(GRABACION)
+  posicion     Int                     @default(0)
+  completada   Boolean                 @default(false)
+  fechaEntrega DateTime?
+  notas        String?
+  asignaciones AsignacionColaborador[]
+}
+
+model AsignacionColaborador {
+  id            Int              @id @default(autoincrement())
+  unidadId      Int
+  unidad        UnidadProduccion @relation(fields: [unidadId], references: [id], onDelete: Cascade)
+  colaboradorId Int
+  colaborador   Colaborador      @relation(fields: [colaboradorId], references: [id])
+  costoId       Int?
+  costo         Costo?           @relation(fields: [costoId], references: [id], onDelete: SetNull)
+
+  @@unique([unidadId, colaboradorId])
+}
+
+// ── Módulo de Marketing ──
+model Pauta {
+  id            Int        @id @default(autoincrement())
+  nombre        String
+  empresaId     Int
+  empresa       Empresa    @relation(fields: [empresaId], references: [id])
+  mes           Int        // 1-12
+  anio          Int
+  leads         Int        @default(0)
+  pedidos       Int        @default(0)
+  ventas        Decimal    @default(0) @db.Decimal(14, 2)
+  comision      Decimal    @default(0) @db.Decimal(14, 2)
+  meta          Decimal    @default(0) @db.Decimal(14, 2)
+  moneda        String     @default("GTQ")
+  creadoEn      DateTime   @default(now())
+  actualizadoEn DateTime   @updatedAt
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  campanias     Campania[]
+  costos        Costo[]
+}
+
+model Campania {
+  id            Int            @id @default(autoincrement())
+  nombre        String
+  pautaId       Int
+  pauta         Pauta          @relation(fields: [pautaId], references: [id])
+  presupuesto   Decimal        @default(0) @db.Decimal(14, 2)
+  moneda        String         @default("GTQ")
+  leads         Int            @default(0)
+  fechaInicio   DateTime       @default(now())
+  fechaFin      DateTime?
+  estado        String         @default("ACTIVA") // ACTIVA | PAUSADA | FINALIZADA
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+  costos        CostoCampania[]
+}
+
+model CostoCampania {
+  id           Int      @id @default(autoincrement())
+  campaniaId   Int
+  campania     Campania @relation(fields: [campaniaId], references: [id], onDelete: Cascade)
+  descripcion  String
+  tipo         String?
+  monto        Decimal  @default(0) @db.Decimal(14, 2)
+  moneda       String   @default("GTQ")
+  periodicidad String   @default("Única") // Única | Mensual
+}
+
+model Configuracion {
+  clave String @id
+  valor String
+}
+
+// Bitácora de verificaciones de backup (salud del sistema). Se purga a 90 días.
+model RegistroBackup {
+  id                     String    @id @default(cuid())
+  fecha                  DateTime  @default(now())
+  ok                     Boolean
+  horasDesdeUltimoBackup Float?
+  ultimoBackup           DateTime?
+  mensaje                String
+}
+
+// Log de actividad: registro permanente de acciones importantes (quién, qué, cuándo,
+// sobre qué). Sin soft delete; se purga automáticamente a los 6 meses.
+model LogActividad {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int?
+  usuario       Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  usuarioNombre String
+  accion        String
+  entidadTipo   String
+  entidadId     Int?
+  entidadNombre String?
+  valorAntes    Json?
+  valorDespues  Json?
+  ip            String?
+  creadoEn      DateTime @default(now())
+
+  @@index([entidadTipo, entidadId])
+  @@index([usuarioId])
+  @@index([creadoEn])
+}
+
+// Alertas del sistema (centro de notificaciones). `clave` es un identificador estable
+// por condición (p. ej. "proyecto_por_terminar:42") para no duplicar al regenerar.
+model Alerta {
+  id            Int      @id @default(autoincrement())
+  clave         String   @unique
+  tipo          String
+  nivel         String   @default("aviso")
+  mensaje       String
+  proyectoId    Int?
+  clienteId     Int?
+  oportunidadId Int?
+  empresaId     Int?
+  leida         Boolean  @default(false)
+  fechaCreacion DateTime @default(now())
+  actualizada   DateTime @updatedAt
+}
+
+// Contactos (CRM): personas que pueden asociarse a oportunidades (Ventas).
+// id propio cuid; empresaId/oportunidadId son Int para coincidir con los PK existentes.
+model Contacto {
+  id               String                @id @default(cuid())
+  nombre           String
+  correo           String?
+  telefono         String?
+  estado           String                @default("Nuevo")
+  empresaId        Int?
+  empresa          Empresa?              @relation(fields: [empresaId], references: [id])
+  oportunidades    ContactoOportunidad[]
+  notas            String?
+  creadoEn         DateTime              @default(now())
+  eliminado        Boolean               @default(false)
+  fechaEliminacion DateTime?
+
+  @@index([empresaId])
+}
+
+// Relación N:M entre Contacto y Oportunidad.
+model ContactoOportunidad {
+  id            String      @id @default(cuid())
+  contactoId    String
+  contacto      Contacto    @relation(fields: [contactoId], references: [id], onDelete: Cascade)
+  oportunidadId Int
+  oportunidad   Oportunidad @relation(fields: [oportunidadId], references: [id], onDelete: Cascade)
+
+  @@unique([contactoId, oportunidadId])
+  @@index([oportunidadId])
+}
+
+// ── Automatizaciones ──
+// Estado runtime de una regla definida en código (server/src/automatizaciones/reglas/).
+// La DB NO almacena lógica ejecutable: solo activa/inactiva y config tuneable.
+// Default-active: si no existe fila para una reglaKey, la regla se considera ACTIVA.
+model Automatizacion {
+  id               String    @id @default(cuid())
+  reglaKey         String
+  empresaId        Int? // null = global; si no, aplica solo a esa empresa
+  activa           Boolean   @default(true)
+  config           Json? // overrides aditivos sobre Configuracion (umbralCaja, dias, ...)
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@unique([reglaKey, empresaId])
+}
+
+// Ledger inmutable de ejecuciones (idempotencia de efectos one-shot).
+// APPEND-ONLY: sin soft delete a propósito — una fila soft-borrada rompería el
+// chequeo de idempotencia y colisionaría con el @@unique de forma irrecuperable.
+// Limpieza futura = hard-delete por antigüedad.
+model AutomatizacionEjecucion {
+  id        String   @id @default(cuid())
+  reglaKey  String
+  entidadId String // id de la factura/proyecto/cotización/cliente afectado
+  periodo   String // clave semántica de dedupe definida por la regla
+  status    String // "SUCCESS" | "FAILED"
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@unique([reglaKey, entidadId, periodo])
+  @@index([createdAt])
+}
+
+// ── Permisos granulares (row-level por empresa) ──
+// Asignación usuario→empresa: con PERMISOS_GRANULARES_ENABLED activo, un usuario
+// no-Admin solo ve/opera registros de sus empresas asignadas. La matriz de
+// capacidades por rol vive en código (src/permisos/matriz.js); acá solo estado.
+model UsuarioEmpresa {
+  id               String    @id @default(cuid())
+  usuarioId        Int
+  usuario          Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  empresaId        Int
+  empresa          Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@unique([usuarioId, empresaId])
+  @@index([usuarioId])
+}
+
+// API keys del servidor MCP (BI conversacional de solo lectura). Cada key
+// mapea a un usuario real: de ahí salen sus permisos (row/field-level). El
+// token solo se muestra al crearlo; acá queda su hash sha256.
+model ApiKeyMcp {
+  id               String    @id @default(cuid())
+  usuarioId        Int
+  usuario          Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  nombre           String
+  tokenHash        String    @unique
+  activa           Boolean   @default(true)
+  ultimoUso        DateTime?
+  creadoEn         DateTime  @default(now())
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+}

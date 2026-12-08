@@ -1,0 +1,35 @@
+// Registro central de reglas activas. Agregar una automatización nueva =
+// crear su archivo acá y sumarla a la lista (y registrar su acción si es nueva).
+import '../acciones/index.js'; // asegura el registry de acciones poblado primero
+import { registrarRegla } from '../registry.js';
+import recordatorioCotizacion from './recordatorio-cotizacion.js';
+import programarRecordatorioCotizacion from './programar-recordatorio-cotizacion.js';
+import finProyecto from './fin-proyecto.js';
+import cajaUmbral from './caja-umbral.js';
+import facturaVencida from './factura-vencida.js';
+import recurrenteCero from './recurrente-cero.js';
+import clientesDormidos from './clientes-dormidos.js';
+import facturaPagada from './factura-pagada.js';
+import proyectoCreado from './proyecto-creado.js';
+import resumenSemanal from './resumen-semanal.js';
+import backupDiario from './backup-diario.js';
+import cuotasRecurrentes from './cuotas-recurrentes.js';
+import limpiarLogs from './limpiar-logs.js';
+
+export const REGLAS = [
+  recordatorioCotizacion,
+  programarRecordatorioCotizacion,
+  finProyecto,
+  cajaUmbral,
+  facturaVencida,
+  recurrenteCero,
+  clientesDormidos,
+  facturaPagada,
+  proyectoCreado,
+  resumenSemanal,
+  backupDiario,
+  cuotasRecurrentes,
+  limpiarLogs,
+];
+
+for (const regla of REGLAS) registrarRegla(regla);
