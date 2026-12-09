@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { dinero, ETAPAS_VENTA } from '../utils/formato';
 import { X } from 'lucide-react';
 import { ESTADOS, ESTADO_TONO } from '../utils/estadosContacto';
 import { Campo, Badge, Cajon } from './ui/Basicos';
+import { Flotante, enfocarItem } from './ui/Capas';
 
 const ETAPA_NOMBRE = Object.fromEntries(ETAPAS_VENTA.map((e) => [e.id, e.nombre]));
 
@@ -16,6 +17,9 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
     empresaId: c.empresaId ?? '', notas: c.notas || '', estado: c.estado,
   });
   const [buscaOport, setBuscaOport] = useState('');
+  const anclaOport = useRef(null);
+  const entradaOport = useRef(null);
+  const idOport = useId();
   const recargar = () => qc.invalidateQueries({ queryKey: ['contactos'] });
 
   const { data: oportunidades = [] } = useQuery({ queryKey: ['oportunidades'], queryFn: () => api.get('/oportunidades').then((r) => r.data) });
@@ -91,19 +95,25 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
               ))}
             </div>
           )}
-          <div className="relative">
-            <input className="campo" aria-label="Buscar oportunidad para asociar" placeholder="Buscar oportunidad para asociar…" value={buscaOport} onChange={(e) => setBuscaOport(e.target.value)} />
+          <div className="relative" ref={anclaOport}>
+            <input
+              ref={entradaOport} className="campo" role="combobox" aria-autocomplete="list"
+              aria-expanded={!!buscaOport} aria-controls={buscaOport ? idOport : undefined}
+              aria-label="Buscar oportunidad para asociar" placeholder="Buscar oportunidad para asociar…"
+              value={buscaOport} onChange={(e) => setBuscaOport(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'ArrowDown' && buscaOport) { e.preventDefault(); enfocarItem(document.getElementById(idOport)); } }}
+            />
             {buscaOport && (
-              <div className="tg-menu absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto p-1.5">
+              <Flotante ancla={anclaOport} id={idOport} role="listbox" etiqueta="Oportunidades" ancho="ancla" enfocar={false} entrada={entradaOport} onCerrar={() => setBuscaOport('')} className="max-h-52 p-1.5">
                 {candidatas.length === 0 ? (
                   <div className="px-3 py-2 text-sm text-tg-muted">Sin resultados.</div>
                 ) : candidatas.map((o) => (
-                  <button key={o.id} type="button" onClick={() => asociar.mutate(o.id)} className="tg-menu-item justify-between">
+                  <button key={o.id} type="button" role="option" aria-selected="false" onClick={() => asociar.mutate(o.id)} className="tg-menu-item justify-between">
                     <span className="truncate">{o.nombre}</span>
                     <span className="text-xs text-tg-muted shrink-0">{ETAPA_NOMBRE[o.etapa] || o.etapa}</span>
                   </button>
                 ))}
-              </div>
+              </Flotante>
             )}
           </div>
         </section>

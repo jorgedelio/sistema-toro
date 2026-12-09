@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
@@ -6,6 +6,7 @@ import { dinero, fechaInput, ESTADOS_COTIZACION } from '../utils/formato';
 import { CalendarCheck, FileText, Mail, MessageCircle, NotebookPen, Paperclip, Phone, Plus, Settings2, X } from 'lucide-react';
 import { Campo, Badge, Cajon, ErrorAviso, Aviso } from './ui/Basicos';
 import PanelNotas from './PanelNotas';
+import { Flotante, enfocarItem } from './ui/Capas';
 import { ESTADO_TONO } from '../utils/estadosContacto';
 
 const ETAPA_NOMBRE = {
@@ -109,6 +110,9 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
 
   // Contactos asociados (N:M con la oportunidad)
   const [buscaContacto, setBuscaContacto] = useState('');
+  const anclaContacto = useRef(null);
+  const entradaContacto = useRef(null);
+  const idContacto = useId();
   const { data: contactosBusqueda = [] } = useQuery({
     queryKey: ['contactos-buscar', buscaContacto],
     queryFn: () => api.get('/contactos', { params: buscaContacto ? { search: buscaContacto } : {} }).then((r) => r.data),
@@ -220,21 +224,27 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
                   ))}
                 </div>
               )}
-              <div className="relative mt-2">
-                <input className="campo" aria-label="Buscar contacto para asociar" placeholder="Buscar contacto para asociar…" value={buscaContacto} onChange={(e) => setBuscaContacto(e.target.value)} />
+              <div className="relative mt-2" ref={anclaContacto}>
+                <input
+                  ref={entradaContacto} className="campo" role="combobox" aria-autocomplete="list"
+                  aria-expanded={!!buscaContacto} aria-controls={buscaContacto ? idContacto : undefined}
+                  aria-label="Buscar contacto para asociar" placeholder="Buscar contacto para asociar…"
+                  value={buscaContacto} onChange={(e) => setBuscaContacto(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'ArrowDown' && buscaContacto) { e.preventDefault(); enfocarItem(document.getElementById(idContacto)); } }}
+                />
                 {buscaContacto && (
-                  <div className="tg-menu absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto p-1.5">
+                  <Flotante ancla={anclaContacto} id={idContacto} role="listbox" etiqueta="Contactos" ancho="ancla" enfocar={false} entrada={entradaContacto} onCerrar={() => setBuscaContacto('')} className="max-h-52 p-1.5">
                     {contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).length === 0 ? (
                       <div className="px-3 py-2 text-sm text-tg-muted">Sin resultados.</div>
                     ) : (
                       contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).map((c) => (
-                        <button key={c.id} type="button" onClick={() => asociarContacto.mutate(c.id)} className="tg-menu-item justify-between">
+                        <button key={c.id} type="button" role="option" aria-selected="false" onClick={() => asociarContacto.mutate(c.id)} className="tg-menu-item justify-between">
                           <span className="truncate">{c.nombre}</span>
                           <Badge tono={ESTADO_TONO[c.estado]}>{c.estado}</Badge>
                         </button>
                       ))
                     )}
-                  </div>
+                  </Flotante>
                 )}
               </div>
             </section>

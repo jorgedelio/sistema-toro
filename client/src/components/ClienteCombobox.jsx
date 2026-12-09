@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useId, useState, useRef } from 'react';
 import { X } from 'lucide-react';
+import { Flotante, enfocarItem } from './ui/Capas';
 
 const IconoLupa = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -14,33 +15,44 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
   const ref = useRef(null);
+  const entrada = useRef(null);
+  const silencio = useRef(false); // al devolver el foco al input tras cerrar, no reabrir
+  const id = useId();
 
   // Cerrado → muestra el cliente seleccionado; abierto → lo que escribe el usuario.
   const mostrado = abierto ? texto : (seleccionado ? seleccionado.nombre : '');
 
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
-    window.addEventListener('mousedown', fuera);
-    return () => window.removeEventListener('mousedown', fuera);
-  }, [abierto]);
-
   const q = texto.trim().toLowerCase();
   const resultados = (q ? clientes.filter((c) => c.nombre.toLowerCase().includes(q)) : clientes).slice(0, 8);
 
-  const elegir = (id) => { onChange(id); setTexto(''); setAbierto(false); };
+  const cerrar = () => {
+    setAbierto(false);
+    silencio.current = true;
+    setTimeout(() => { silencio.current = false; }, 100);
+  };
+  const elegir = (valor) => { onChange(valor); setTexto(''); cerrar(); };
 
   return (
     <div className="relative w-56" ref={ref}>
       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-tg-muted pointer-events-none"><IconoLupa /></span>
       <input
+        ref={entrada}
+        role="combobox"
+        aria-expanded={abierto}
+        aria-controls={abierto ? id : undefined}
+        aria-autocomplete="list"
         aria-label="Cliente"
         className={`campo !rounded-full text-sm pl-9 ${seleccionado && !abierto ? 'pr-8' : ''}`}
         placeholder="Buscar cliente…"
         value={mostrado}
         onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
-        onFocus={() => { setTexto(''); setAbierto(true); }}
-        onKeyDown={(e) => { if (e.key === 'Escape') { setAbierto(false); e.currentTarget.blur(); } }}
+        onFocus={() => { if (silencio.current) return; setTexto(''); setAbierto(true); }}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          if (!abierto) setAbierto(true);
+          else enfocarItem(document.getElementById(id));
+        }}
       />
       {seleccionado && !abierto && (
         <button
@@ -52,22 +64,28 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
       )}
 
       {abierto && (
-        <div className="tg-menu absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto p-1">
+        <Flotante ancla={ref} id={id} role="listbox" etiqueta="Clientes" ancho="ancla" enfocar={false} entrada={entrada} onCerrar={cerrar} className="max-h-64 p-1">
           <button
             type="button"
+            role="option"
+            aria-selected={!value}
             onMouseDown={(e) => { e.preventDefault(); elegir(''); }}
+            onClick={(e) => { if (e.detail === 0) elegir(''); }}
             className={`tg-menu-item !min-h-[36px] ${!value ? 'font-semibold text-tg-accent-text' : ''}`}
           >Consolidado (todos)</button>
           {resultados.map((c) => (
             <button
               key={c.id}
               type="button"
+              role="option"
+              aria-selected={String(c.id) === String(value)}
               onMouseDown={(e) => { e.preventDefault(); elegir(String(c.id)); }}
+              onClick={(e) => { if (e.detail === 0) elegir(String(c.id)); }}
               className={`tg-menu-item !min-h-[36px] ${String(c.id) === String(value) ? 'font-semibold text-tg-accent-text' : ''}`}
             >{c.nombre}</button>
           ))}
           {q && resultados.length === 0 && <div className="px-3 py-1.5 text-sm text-tg-muted">Sin resultados.</div>}
-        </div>
+        </Flotante>
       )}
     </div>
   );

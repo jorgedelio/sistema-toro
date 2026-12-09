@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useId, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ComposedChart, Area, Line, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { useEmpresa } from '../context/EmpresaContext';
 import { dinero, dineroCorto, MESES } from '../utils/formato';
 import { Titulo, Panel, Segmentado } from '../components/ui/Basicos';
+import { Flotante } from '../components/ui/Capas';
 import KpiCard, { Conteo } from '../components/ui/KpiCard';
 import { useChartTheme, TooltipCard, Swatch } from '../components/charts';
 import ClienteCombobox from '../components/ClienteCombobox';
@@ -110,17 +111,10 @@ function RangoPersonalizado({ desde, hasta, onAplicar, onLimpiar }) {
   const [d, setD] = useState(desde);
   const [h, setH] = useState(hasta);
   const ref = useRef(null);
+  const id = useId();
   const activo = !!(desde || hasta);
 
   useEffect(() => { setD(desde); setH(hasta); }, [desde, hasta]);
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
-    const esc = (e) => e.key === 'Escape' && setAbierto(false);
-    window.addEventListener('mousedown', fuera);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('mousedown', fuera); window.removeEventListener('keydown', esc); };
-  }, [abierto]);
 
   // Formato compacto sin desfase de timezone (parsea el string YYYY-MM-DD directo)
   const fmt = (s) => { if (!s) return '…'; const [y, m, dd] = s.split('-').map(Number); return `${dd} ${MESES[m - 1]} ${y}`; };
@@ -129,19 +123,19 @@ function RangoPersonalizado({ desde, hasta, onAplicar, onLimpiar }) {
     <div className="relative inline-block" ref={ref}>
       {activo ? (
         <span className="inline-flex items-center gap-1 min-h-[40px] rounded-full border border-tg-accent/50 bg-tg-raised pl-4 pr-1 text-sm">
-          <button type="button" className="font-medium hover:opacity-80" onClick={() => setAbierto((v) => !v)}>{fmt(desde)} – {fmt(hasta)}</button>
+          <button type="button" className="font-medium hover:opacity-80" aria-haspopup="dialog" aria-expanded={abierto} aria-controls={abierto ? id : undefined} onClick={() => setAbierto((v) => !v)}>{fmt(desde)} – {fmt(hasta)}</button>
           <button type="button" title="Limpiar rango" aria-label="Limpiar rango" className="tg-icono-boton chico !w-8 !h-8" onClick={onLimpiar}><X className="!w-4 !h-4" /></button>
         </span>
       ) : (
-        <button type="button" className="boton-secundario" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}>
+        <button type="button" className="boton-secundario" onClick={() => setAbierto((v) => !v)} aria-haspopup="dialog" aria-expanded={abierto} aria-controls={abierto ? id : undefined}>
           <Calendar aria-hidden="true" /> Rango
         </button>
       )}
       {abierto && (
-        <div className="tg-menu absolute right-0 z-20 mt-2 w-64 p-3 space-y-2">
+        <Flotante ancla={ref} id={id} role="dialog" etiqueta="Rango de fechas" alinear="fin" enfocar={false} onCerrar={() => setAbierto(false)} className="w-64 p-3 space-y-2">
           <div>
             <label className="etiqueta" htmlFor="rango-desde">Desde</label>
-            <input id="rango-desde" type="date" className="campo text-sm" value={d} onChange={(e) => setD(e.target.value)} />
+            <input id="rango-desde" autoFocus type="date" className="campo text-sm" value={d} onChange={(e) => setD(e.target.value)} />
           </div>
           <div>
             <label className="etiqueta" htmlFor="rango-hasta">Hasta</label>
@@ -151,7 +145,7 @@ function RangoPersonalizado({ desde, hasta, onAplicar, onLimpiar }) {
             <button type="button" className="boton-secundario" onClick={() => { setD(''); setH(''); onLimpiar(); setAbierto(false); }}>Limpiar</button>
             <button type="button" className="boton" onClick={() => { onAplicar(d, h); setAbierto(false); }}>Aplicar</button>
           </div>
-        </div>
+        </Flotante>
       )}
     </div>
   );

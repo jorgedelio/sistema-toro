@@ -15,6 +15,21 @@
 
 @layer base {
   :root {
+    /* --- Capas (z-index) ----------------------------------------------------
+       Única escala del sistema. Barra, sidebar y escenario viven dentro de
+       .tg-marco (z-index 1), así que sus valores solo ordenan entre ellos; todo lo
+       que flota va en <Portal> (document.body) y usa los valores de 1000 para arriba. */
+    --tg-z-base: 0;
+    --tg-z-sidebar: 20;
+    --tg-z-topbar: 30;
+    --tg-z-dropdown: 1000;          /* menús, popovers, comboboxes, hojas inferiores */
+    --tg-z-drawer: 1100;            /* cajones (pipeline, contactos) y sidebar móvil */
+    --tg-z-modal: 1200;             /* modales, búsqueda ⌘K, confirmaciones */
+    --tg-z-dropdown-en-capa: 1250;  /* menú abierto desde dentro de un modal o cajón */
+    --tg-z-toast: 1300;
+    --tg-z-tooltip: 1400;
+    --tg-z-carga: 2000;             /* pantalla de carga inicial */
+
     /* --- Texto ---------------------------------------------------------- */
     --tg-ink: #2B0308;            /* ≥ 12.7:1 en el peor escenario */
     --tg-ink-rgb: 43 3 8;
@@ -158,11 +173,11 @@
   }
 
   /* Foco visible y consistente en todo el interior */
-  .tg-app :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  :is(.tg-app, .tg-capas) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--tg-focus);
     outline-offset: 2px;
   }
-  .tg-app ::selection { background: rgb(var(--tg-accent-rgb) / 28%); }
+  :is(.tg-app, .tg-capas) ::selection { background: rgb(var(--tg-accent-rgb) / 28%); }
 }
 
 @layer components {
@@ -202,6 +217,7 @@
   /* Flex (no grid de tercios): las acciones ocupan lo que necesitan y la búsqueda
      se encoge primero, así nada se encima en anchos intermedios. */
   .tg-top {
+    position: relative; z-index: var(--tg-z-topbar);
     flex: none; display: flex; align-items: center; gap: 12px;
     min-height: 62px; padding: 6px 8px 6px 10px; border-radius: 999px;
   }
@@ -234,6 +250,7 @@
   .tg-cuerpo { display: flex; gap: 12px; flex: 1; min-height: 0; }
 
   .tg-sidebar {
+    z-index: var(--tg-z-sidebar);
     flex: none; width: 236px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
     transition: width 240ms cubic-bezier(.24, .89, .26, 1), transform 260ms cubic-bezier(.24, .89, .26, 1);
   }
@@ -280,13 +297,13 @@
   @keyframes tg-pop { 0% { transform: scale(.74); } 60% { transform: scale(1.16); } 100% { transform: scale(1.06); } }
   .tg-sidebar-pie { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--tg-line); }
   .tg-tip {
-    position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
+    position: fixed; z-index: var(--tg-z-tooltip); transform: translateY(-50%); pointer-events: none;
     padding: 6px 11px; border-radius: 10px; border: 1px solid var(--tg-rim);
     background: var(--tg-surface); color: var(--tg-ink); font-size: 0.8125rem; font-weight: 500;
     box-shadow: 0 6px 16px rgb(var(--tg-shadow-rgb) / 20%); white-space: nowrap;
   }
 
-  .tg-escenario { flex: 1; min-width: 0; display: flex; border-radius: 32px; }
+  .tg-escenario { position: relative; z-index: var(--tg-z-base); flex: 1; min-width: 0; display: flex; border-radius: 32px; }
   .tg-escenario-scroll {
     flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; border-radius: inherit;
     padding: clamp(18px, 2.2vw, 34px) clamp(18px, 2.8vw, 44px) 40px;
@@ -308,7 +325,7 @@
   /* Tablet y móvil: la sidebar es un panel deslizable */
   @media (max-width: 1023px) {
     .tg-sidebar {
-      position: fixed; z-index: 45; top: 10px; bottom: 10px; left: 10px;
+      position: fixed; z-index: var(--tg-z-drawer); top: 10px; bottom: 10px; left: 10px;
       width: min(300px, calc(100vw - 20px)); transform: translateX(calc(-100% - 20px));
     }
     .tg-sidebar[data-abierta] { transform: none; }
@@ -365,9 +382,33 @@
   }
   .tg-menu-item:hover, .tg-menu-item:focus-visible { background: var(--tg-inner); }
 
-  /* Modales y drawers */
+  /* Paneles en portal (components/ui/Capas.jsx: Flotante). La posición la escribe
+     el componente; acá solo la capa, el scroll interno y la hoja inferior móvil. */
+  .tg-capas { display: contents; color: var(--tg-ink); font-variant-numeric: tabular-nums; }
+  .tg-flotante {
+    position: fixed; top: 0; left: 0; z-index: var(--tg-z-dropdown);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .tg-flotante[data-en-capa], .tg-hoja[data-en-capa] { z-index: var(--tg-z-dropdown-en-capa); }
+  .tg-hoja {
+    position: fixed; z-index: var(--tg-z-dropdown); left: 8px; right: 8px; bottom: 8px;
+    max-height: min(80svh, 560px); overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 24px; padding-bottom: max(6px, env(safe-area-inset-bottom));
+    animation: tg-hoja-entra 220ms cubic-bezier(.23, 1, .32, 1);
+  }
+  .tg-hoja { width: auto !important; max-width: none !important; }
+  @keyframes tg-hoja-entra { from { transform: translateY(24px); opacity: 0; } }
+  .tg-capa.tg-hoja-capa { z-index: var(--tg-z-dropdown); }
+  .tg-capa[data-capa="cajon"] { z-index: var(--tg-z-drawer); }
+  .tg-capa.tg-capa-menu { z-index: calc(var(--tg-z-drawer) - 1); } /* tras la sidebar móvil */
+  .tg-toasts {
+    position: fixed; right: 16px; bottom: 16px; z-index: var(--tg-z-toast);
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+
+  /* Modales y drawers (en portal). La capa de un cajón va a su altura, debajo de los modales. */
   .tg-capa {
-    position: fixed; inset: 0; z-index: 50;
+    position: fixed; inset: 0; z-index: var(--tg-z-modal);
     background: rgb(var(--tg-shadow-rgb) / 42%);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
@@ -691,7 +732,7 @@
   .tg-switch:disabled { opacity: .45; cursor: not-allowed; }
 
   /* Casillas nativas con el color primario (las que quedan en formularios) */
-  .tg-app input[type="checkbox"], .tg-app input[type="radio"] { accent-color: var(--tg-primary); width: 16px; height: 16px; }
+  :is(.tg-app, .tg-capas) :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--tg-primary); width: 16px; height: 16px; }
 
   /* Aviso en línea (éxito de importación, advertencias, errores) */
   .tg-aviso {
@@ -752,7 +793,7 @@
   /* Cajón lateral (oportunidad, contacto). Superficie grande: lleva blur. En móvil
      ocupa toda la pantalla; desde sm flota separado del borde como el marco. */
   .tg-cajon {
-    position: fixed; z-index: 51; inset: 0 0 0 auto; width: 100%;
+    position: fixed; z-index: var(--tg-z-drawer); inset: 0 0 0 auto; width: 100%;
     display: flex; flex-direction: column;
     background: rgb(var(--tg-surface-rgb) / 95%); color: var(--tg-ink);
     border-left: 1px solid var(--tg-rim);
@@ -836,7 +877,7 @@
    vino con resplandores naranja y oliva. Sale con un fundido de 300 ms.
    --------------------------------------------------------------------------- */
 .tg-carga {
-  position: fixed; inset: 0; z-index: 100; cursor: pointer;
+  position: fixed; inset: 0; z-index: var(--tg-z-carga); cursor: pointer;
   background:
     radial-gradient(40% 50% at 20% 25%, rgb(200 77 25 / 0.35), transparent 70%),
     radial-gradient(45% 55% at 85% 30%, rgb(148 124 34 / 0.25), transparent 70%),
@@ -873,8 +914,8 @@
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .tg-fondo::before, .tg-carga { animation: none; }
-  .tg-entra, .tg-crece-x, .tg-cajon, .tg-chip-icono[data-pop] svg { animation: none; }
-  .tg-app *, .tg-app *::before, .tg-app *::after { transition-duration: .01ms !important; }
+  .tg-entra, .tg-crece-x, .tg-cajon, .tg-hoja, .tg-chip-icono[data-pop] svg { animation: none; }
+  :is(.tg-app, .tg-capas) :is(*, *::before, *::after) { transition-duration: .01ms !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa, .tg-cajon,
@@ -894,7 +935,7 @@
   :root, .dark { --tg-muted: var(--tg-ink); --tg-line: rgb(var(--tg-ink-rgb) / 45%); --tg-rim: rgb(var(--tg-ink-rgb) / 45%); }
 }
 @media (forced-colors: active) {
-  .tg-app :is(.tarjeta, .tg-panel, .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, button) { border: 1px solid CanvasText; }
+  :is(.tg-app, .tg-capas) :is(.tarjeta, .tg-panel, .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, button) { border: 1px solid CanvasText; }
   .tg-nav a[aria-current="page"] { outline: 2px solid Highlight; }
   .tg-agua-gota { display: none !important; }
 }

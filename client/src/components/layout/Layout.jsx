@@ -132,7 +132,7 @@ export default function Layout({ children }) {
               <BotonTema />
             </div>
           </AguaSidebar>
-          {menuAbierto && <div className="tg-capa lg:hidden !z-40" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
+          {menuAbierto && <div className="tg-capa tg-capa-menu lg:hidden" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
           <main className="tg-escenario" id="contenido">
             <div className="tg-escenario-scroll" ref={escenario}>{children}</div>
           </main>

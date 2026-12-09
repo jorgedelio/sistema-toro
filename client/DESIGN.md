@@ -150,6 +150,38 @@ Los PDF del servidor (pdfkit) siguen en **Inter** embebida.
 
 **Fondo (`.tg-fondo`):** fijo, 4 radiales de marca + grano SVG (feTurbulence). Deriva lenta de 70s; apagada con reduced-motion.
 
+### 4.1 Capas (z-index) y la regla del Portal
+
+**La Regla del Portal: toda capa flotante va en `<Portal>` (`document.body`).** Barra superior, sidebar y escenario llevan `backdrop-filter`, que crea un contexto de apilamiento propio y un bloque contenedor para los `fixed`: un menú que viva dentro queda recortado o tapado por lo que viene después en el DOM (así se escondían la búsqueda y el menú de usuario detrás del escenario). Nada flotante se monta dentro de `.tg-app`.
+
+Escala única, en `theme/toro-glass.css` (`:root`). Nunca un `z-[…]` ni un número suelto:
+
+| Token | Valor | Qué |
+|---|---|---|
+| `--tg-z-base` | 0 | escenario |
+| `--tg-z-sidebar` | 20 | sidebar de escritorio |
+| `--tg-z-topbar` | 30 | barra superior |
+| `--tg-z-dropdown` | 1000 | menús, popovers, comboboxes, hojas inferiores (`Flotante`) |
+| `--tg-z-drawer` | 1100 | cajones (`Cajon`) y sidebar móvil (su capa va en 1099) |
+| `--tg-z-modal` | 1200 | `Modal`, búsqueda ⌘K, confirmaciones |
+| `--tg-z-dropdown-en-capa` | 1250 | menú abierto desde dentro de un modal o cajón (se detecta solo) |
+| `--tg-z-toast` | 1300 | toasts |
+| `--tg-z-tooltip` | 1400 | tooltip de la sidebar colapsada |
+| `--tg-z-carga` | 2000 | pantalla de carga inicial |
+
+Barra, sidebar y escenario viven dentro de `.tg-marco` (z-index 1): sus valores solo los ordenan entre ellos; todo lo que está en portal queda por encima.
+
+**Piezas** (`components/ui/Capas.jsx`):
+- `Portal`: `createPortal` a `document.body` envuelto en `.tg-capas` (`display: contents`, hereda tinta, foco y casillas del sistema).
+- `Flotante`: panel posicionado respecto de su disparador con `getBoundingClientRect()`, recalculado en scroll (captura), resize y ResizeObserver. Abre abajo y, si no cabe y arriba hay más espacio, arriba; limita su alto al espacio disponible. `alinear="inicio|fin"`; si no cabe a la derecha se alinea a la izquierda. `ancho="ancla"` para comboboxes. Si el disparador sale de la zona visible de un contenedor con scroll, el panel se oculta. `hoja`: en < 640px se abre como hoja inferior de ancho completo con capa (menú de usuario y notificaciones).
+- Comportamiento común: Esc (en captura: dentro de un modal cierra solo el menú) y clic afuera cierran; el foco vuelve al disparador si estaba en el panel; los menús enfocan su primer ítem al abrir y se recorren con ↑/↓/Inicio/Fin; los comboboxes dejan el foco en el input y ↓ entra a la lista (↑ en el primero vuelve al input). El disparador lleva `aria-expanded` y `aria-controls` (solo abierto) y `aria-haspopup`.
+- Usan `Flotante`: menú de usuario, notificaciones, `EstadoDropdown`, `CalcDropdown`, menú de notas, comprobantes de costos, rango del Dashboard, `ClienteCombobox`, `ClienteAutocomplete` y los buscadores de asociar en los cajones. En `Portal` directo: `Modal`, `Cajon`, búsqueda ⌘K, toasts (`.tg-toasts`), tooltip de la sidebar.
+- El vidrio se mantiene (`.tg-menu`, `.tg-dialogo`, `.tg-cajon` con `backdrop-filter`): en el body el desenfoque toma la página real de atrás.
+- El selector de empresa es un `<select>` nativo: su lista la dibuja el sistema, nunca queda tapada.
+- Gráficas: el tooltip de recharts se queda dentro de la gráfica y se voltea solo junto al borde; no necesita portal.
+
+**Overflow del layout (revisado):** `.tg-app` (`overflow: hidden`, alto 100svh), `.tg-sidebar` (`hidden`: recorta canvas y radio), `.tg-escenario-scroll` y `.tg-cajon-cuerpo` (`auto`: son las zonas con scroll) y `.tg-cajon` en sm+ (`hidden`: radio). Ninguno tiene que dejar sobresalir nada: lo que sobresale va en portal.
+
 ## 5. Components
 
 Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna página duplica estilos de vidrio.
@@ -186,7 +218,7 @@ Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna
   - `.tg-linea` + `.tg-linea-punto`: línea de tiempo (historial de la ficha de cliente); el punto interior es `--tg-muted` (el módulo lo dice el badge).
 - **Piezas comerciales** (Fase 3):
   - `Cajon` → `.tg-capa` + `.tg-cajon` (`role="dialog"`): panel lateral de oportunidad y contacto. En móvil ocupa la pantalla; desde `sm` flota a 10px del borde (`clamp(420px, 40vw, 640px)`). Cabecera con título, subtítulo, `acciones`, `extra` (etapa, valor) y `pestanas` opcionales (`.tg-pestanas`, `role="tablist"`, flechas ←/→, subrayado primario). Esc y clic en la capa cierran.
-  - **Capas en la raíz:** `Modal` y `Cajon` se montan con portal en `.tg-app`. Dentro del escenario, su `backdrop-filter` hace de bloque contenedor de los `fixed` y la capa no cubriría barra superior ni sidebar.
+  - **Capas en portal:** `Modal` y `Cajon` se montan en `document.body` con `<Portal>` (ver §4.1).
   - `.tg-item`: fila de lista sobre superficie hundida (contactos asociados, archivos, notas); `button.tg-item` con hover; `[data-fijada]` = borde de acento a la izquierda.
   - `.tg-rotulo`: rótulo de sección dentro de paneles y cajones (12px/600 muted, sin mayúsculas).
   - `.tg-soltar[data-activa]`: zona de soltar archivos (borde punteado de acento).
@@ -260,6 +292,7 @@ html2canvas 1.4 no dibuja `backdrop-filter` ni entiende `color-mix()`. Reglas:
 
 ### Don't:
 - **Don't** poner `backdrop-filter` en tarjetas, filas o tarjetas de kanban.
+- **Don't** montar un menú, popover o diálogo con `absolute`/`fixed` dentro del layout, ni usar `z-[…]` o números de z-index sueltos: `Flotante`/`Portal` y los tokens `--tg-z-*`.
 - **Don't** usar naranja (`--tg-accent`) como texto pequeño ni volver a teñir los íconos de módulo.
 - **Don't** usar `color-mix()` en superficies exportables.
 - **Don't** duplicar estilos de vidrio en una página: van en `toro-glass.css`.

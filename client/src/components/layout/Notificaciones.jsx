@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, TriangleAlert, Info, Check, Trash2, ArrowRight } from 'lucide-react';
 import { api } from '../../api/client';
+import { Flotante } from '../ui/Capas';
 
 // Destino de navegación del enlace "Ver" según el tipo/entidad de la alerta
 function destino(a) {
@@ -18,6 +19,7 @@ export default function Notificaciones() {
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
   const ref = useRef(null);
+  const id = useId();
 
   const { data: alertas = [] } = useQuery({
     queryKey: ['alertas'],
@@ -30,13 +32,6 @@ export default function Notificaciones() {
   const marcarLeida = useMutation({ mutationFn: (id) => api.patch(`/alertas/${id}/leer`), onSuccess: recargar });
   const eliminar = useMutation({ mutationFn: (id) => api.delete(`/alertas/${id}`), onSuccess: recargar });
 
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
-    window.addEventListener('mousedown', fuera);
-    return () => window.removeEventListener('mousedown', fuera);
-  }, [abierto]);
-
   const irA = (a) => {
     const url = destino(a);
     if (!a.leida) marcarLeida.mutate(a.id);
@@ -45,14 +40,17 @@ export default function Notificaciones() {
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative">
       <button
+        ref={ref}
         type="button"
         onClick={() => setAbierto((v) => !v)}
         className="tg-icono-boton"
         title="Notificaciones"
         aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : 'Notificaciones'}
+        aria-haspopup="dialog"
         aria-expanded={abierto}
+        aria-controls={abierto ? id : undefined}
       >
         <Bell aria-hidden="true" />
         {noLeidas > 0 && (
@@ -63,12 +61,12 @@ export default function Notificaciones() {
       </button>
 
       {abierto && (
-        <div className="tg-menu absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] z-50 overflow-hidden">
+        <Flotante ancla={ref} id={id} role="dialog" etiqueta="Notificaciones" alinear="fin" hoja onCerrar={() => setAbierto(false)} className="w-[360px] max-w-[calc(100vw-1rem)] flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b border-tg-line">
             <span className="font-semibold text-sm">Notificaciones</span>
             <span className="text-xs text-tg-muted">{noLeidas} sin leer</span>
           </div>
-          <div className="max-h-[60vh] overflow-y-auto p-1.5">
+          <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
             {alertas.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-tg-muted">Sin alertas. Todo en orden.</div>
             ) : (
@@ -102,7 +100,7 @@ export default function Notificaciones() {
               ))
             )}
           </div>
-        </div>
+        </Flotante>
       )}
     </div>
   );

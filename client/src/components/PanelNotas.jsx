@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { MoreHorizontal, Pin } from 'lucide-react';
 import { Avatar } from './layout/MenuUsuario';
+import { Flotante } from './ui/Capas';
 
 const MAX = 2000;
 const NOMBRE_ENTIDAD = { PROYECTO: 'proyecto', CLIENTE: 'cliente', FACTURA: 'factura', COTIZACION: 'cotización' };
@@ -37,6 +38,8 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
   const { usuario, esAdmin } = useAuth();
   const [texto, setTexto] = useState('');
   const [menuAbierto, setMenuAbierto] = useState(null);
+  const anclaMenu = useRef(null); // botón de la nota con el menú abierto
+  const idMenu = useId();
   const [editandoId, setEditandoId] = useState(null);
   const [textoEdit, setTextoEdit] = useState('');
 
@@ -123,6 +126,8 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
                 {/* Menú de 3 puntos */}
                 <div className="relative">
                   <button
+                    ref={menuAbierto === n.id ? anclaMenu : undefined}
+                    aria-controls={menuAbierto === n.id ? idMenu : undefined}
                     className="tg-icono-boton chico tg-revelar -my-1"
                     onClick={() => setMenuAbierto(menuAbierto === n.id ? null : n.id)}
                     aria-label="Opciones de la nota"
@@ -130,24 +135,21 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
                     aria-expanded={menuAbierto === n.id}
                   ><MoreHorizontal /></button>
                   {menuAbierto === n.id && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setMenuAbierto(null)} />
-                      <div className="tg-menu absolute right-0 mt-1 z-20 min-w-[170px] p-1.5" role="menu">
-                        <button role="menuitem" className="tg-menu-item" onClick={() => actualizar.mutate({ id: n.id, fijada: !n.fijada })}>
-                          {n.fijada ? 'Desfijar nota' : 'Fijar nota'}
+                    <Flotante ancla={anclaMenu} id={idMenu} role="menu" etiqueta="Opciones de la nota" alinear="fin" onCerrar={() => setMenuAbierto(null)} className="min-w-[170px] p-1.5">
+                      <button role="menuitem" className="tg-menu-item" onClick={() => actualizar.mutate({ id: n.id, fijada: !n.fijada })}>
+                        {n.fijada ? 'Desfijar nota' : 'Fijar nota'}
+                      </button>
+                      {puede(n) && (
+                        <button role="menuitem" className="tg-menu-item" onClick={() => { setEditandoId(n.id); setTextoEdit(n.contenido); setMenuAbierto(null); }}>
+                          Editar
                         </button>
-                        {puede(n) && (
-                          <button role="menuitem" className="tg-menu-item" onClick={() => { setEditandoId(n.id); setTextoEdit(n.contenido); setMenuAbierto(null); }}>
-                            Editar
-                          </button>
+                      )}
+                      {puede(n) && (
+                        <button role="menuitem" className="tg-menu-item text-tg-danger" onClick={() => borrar.mutate(n.id)}>
+                          Eliminar
+                        </button>
                         )}
-                        {puede(n) && (
-                          <button role="menuitem" className="tg-menu-item text-tg-danger" onClick={() => borrar.mutate(n.id)}>
-                            Eliminar
-                          </button>
-                        )}
-                      </div>
-                    </>
+                    </Flotante>
                   )}
                 </div>
               </div>

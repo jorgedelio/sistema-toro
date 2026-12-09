@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Paperclip, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
@@ -8,6 +8,7 @@ import { useTema } from '../context/TemaContext';
 import { useToast } from '../context/ToastContext';
 import { dinero, fechaCorta, fechaDia, fechaInput, ETAPAS_PRODUCCION } from '../utils/formato';
 import { calcularImpuestos } from '../utils/fiscal';
+import { Flotante } from '../components/ui/Capas';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Cargando, ErrorAviso, BotonesFila, Confirmar, Volver, Panel, Segmentado, Badge } from '../components/ui/Basicos';
 import KpiCard from '../components/ui/KpiCard';
 import DuplicarProyectoModal from '../components/DuplicarProyectoModal';
@@ -559,6 +560,8 @@ export default function ProyectoDetalle() {
 function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onEliminar }) {
   const [abierto, setAbierto] = useState(false);
   const inputRef = useRef(null);
+  const ancla = useRef(null);
+  const id = useId();
   const lista = Array.isArray(costo.comprobantes) ? costo.comprobantes : [];
   const elegir = (e) => {
     const files = [...(e.target.files || [])];
@@ -583,15 +586,17 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
         <>
           <button
             type="button"
+            ref={ancla}
             className="tg-boton-texto chico whitespace-nowrap"
             aria-haspopup="menu"
             aria-expanded={abierto}
+            aria-controls={abierto ? id : undefined}
             onClick={() => setAbierto(!abierto)}
           >
             <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {lista.length} {lista.length === 1 ? 'archivo' : 'archivos'}
           </button>
           {abierto && (
-            <div className="tg-menu absolute right-0 z-20 mt-1 w-64 p-1.5" role="menu">
+            <Flotante ancla={ancla} id={id} role="menu" etiqueta="Comprobantes" alinear="fin" onCerrar={() => setAbierto(false)} className="w-64 p-1.5">
               {lista.map((a, idx) => (
                 <div key={idx} className="flex items-center gap-1">
                   <button type="button" role="menuitem" className="tg-menu-item flex-1 min-w-0" title={a.nombre} onClick={() => onAbrir(idx)}>
@@ -615,7 +620,7 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
                   <Plus className="w-4 h-4" aria-hidden="true" /> {subiendo ? 'Subiendo…' : 'Agregar más'}
                 </button>
               )}
-            </div>
+            </Flotante>
           )}
         </>
       )}

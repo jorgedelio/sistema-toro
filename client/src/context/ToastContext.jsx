@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useState } from 'react';
+import { Portal } from '../components/ui/Capas';
 
 const ToastContext = createContext(() => {});
 export const useToast = () => useContext(ToastContext);
 
 // Toasts en la esquina inferior derecha (Toro Glass: superficie sólida + punto de
-// estado); desaparecen solos a los 3s.
+// estado); desaparecen solos a los 3s. En <Portal>, sobre modales y cajones (--tg-z-toast).
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -17,7 +18,8 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
+      <Portal>
+      <div className="tg-toasts" role="status" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className="tg-toast tg-entra pointer-events-auto" data-tipo={t.tipo}>
             <i aria-hidden="true" />
@@ -25,6 +27,7 @@ export function ToastProvider({ children }) {
           </div>
         ))}
       </div>
+      </Portal>
     </ToastContext.Provider>
   );
 }

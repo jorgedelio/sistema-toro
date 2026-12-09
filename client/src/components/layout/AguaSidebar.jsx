@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import { NavLink, useLocation } from 'react-router-dom';
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useTema } from '../../context/TemaContext';
+import { Portal } from '../ui/Capas';
 
 /*
  * Sidebar "Waterline": adaptación vertical del Liquid Navbar de Nimbus UI
@@ -541,7 +542,8 @@ export default function AguaSidebar({ secciones, colapsada, abierta, onCerrar, o
           {colapsada ? <PanelLeftOpen /> : <PanelLeftClose />}
         </button>
       </div>
-      {tip && <span className="tg-tip" style={{ top: tip.top, left: tip.left }} aria-hidden="true">{tip.texto}</span>}
+      {/* En portal: el aside recorta (overflow + backdrop-filter) */}
+      {tip && <Portal><span className="tg-tip" style={{ top: tip.top, left: tip.left }} aria-hidden="true">{tip.texto}</span></Portal>}
     </aside>
   );
 }

@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Info, Pencil, Trash2, TriangleAlert, X } from 'lucide-react';
 import { moduloDePath } from '../../theme/modulos';
+import { Flotante, Portal } from './Capas';
 
 // Operaciones de la celda de resumen (patrón Notion), reutilizadas por las tablas
 export const CALCULOS = {
@@ -18,23 +18,19 @@ export const CALCULOS = {
 export function CalcDropdown({ calculo, setCalculo, children, valor, sufijo }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useRef(null);
-
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
-    window.addEventListener('mousedown', fuera);
-    return () => window.removeEventListener('mousedown', fuera);
-  }, [abierto]);
+  const id = useId();
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative">
       <button
+        ref={ref}
         type="button"
         onClick={() => setAbierto((a) => !a)}
         className="block text-left rounded-xl px-2 py-1 -mx-2 hover:bg-tg-inner transition"
         title="Cambiar cálculo"
         aria-haspopup="menu"
         aria-expanded={abierto}
+        aria-controls={abierto ? id : undefined}
       >
         {children ?? (
           <>
@@ -44,18 +40,19 @@ export function CalcDropdown({ calculo, setCalculo, children, valor, sufijo }) {
         )}
       </button>
       {abierto && (
-        <div className="tg-menu absolute bottom-full left-0 mb-1 z-20 min-w-[150px] p-1">
+        <Flotante ancla={ref} id={id} role="menu" onCerrar={() => setAbierto(false)} className="min-w-[150px] p-1">
           {Object.entries(CALCULOS).map(([clave, { etiqueta }]) => (
             <button
               key={clave}
               type="button"
+              role="menuitem"
               onClick={() => { setCalculo(clave); setAbierto(false); }}
               className={`tg-menu-item !min-h-[36px] ${clave === calculo ? 'font-semibold text-tg-accent-text' : ''}`}
             >
               {etiqueta}
             </button>
           ))}
-        </div>
+        </Flotante>
       )}
     </div>
   );
@@ -121,13 +118,10 @@ export function Segmentado({ opciones, valor, onCambiar, etiqueta, deshabilitado
   );
 }
 
-// Capas (modal, cajón) se montan en la raíz .tg-app: dentro del escenario, su
+// Modal y cajón van en <Portal> (document.body): dentro del escenario, su
 // backdrop-filter haría de bloque contenedor de los `fixed` y la capa no cubriría
-// barra superior ni sidebar.
-function enRaiz(nodo) {
-  const raiz = typeof document !== 'undefined' && (document.querySelector('.tg-app') || document.body);
-  return raiz ? createPortal(nodo, raiz) : nodo;
-}
+// barra superior ni sidebar. Ver components/ui/Capas.jsx.
+const enRaiz = (nodo) => <Portal>{nodo}</Portal>;
 
 export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' }) {
   useEffect(() => {
@@ -178,7 +172,7 @@ export function Cajon({ titulo, subtitulo, onCerrar, acciones, extra, pestanas, 
 
   return enRaiz(
     <>
-      <div className="tg-capa" onClick={onCerrar} aria-hidden="true" />
+      <div className="tg-capa" data-capa="cajon" onClick={onCerrar} aria-hidden="true" />
       <aside className="tg-cajon" role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : undefined}>
         <header className="tg-cajon-cabeza" data-pestanas={pestanas ? '' : undefined}>
           <div className="flex items-start justify-between gap-3">
