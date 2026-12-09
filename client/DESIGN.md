@@ -243,7 +243,7 @@ Motion sobrio y físico, al servicio del carácter táctil del North Star:
 ## 7. Iconography
 
 - **lucide-react** exclusivamente para íconos de UI (line icons, stroke 2). Tamaños: 14px (acciones de fila), 16px (utilitarios), 18px (sidebar), 20px (KPI), 26px (encabezado de vista).
-- Favicon: placeholder, círculo `#C84D19` (`client/public/favicon.svg` + ico/png). Los logos reales se suben desde Configuración (versión clara y oscura).
+- Favicon: silueta del toro crema `#F2D69D` sobre cuadro redondeado vino `#500711` (`client/public/favicon.svg` + ico, PNG 16/32, apple-touch-icon y los íconos Android del `site.webmanifest`, `theme_color` `#500711`). La pestaña dice "Toro CRM" (`<title>` de `index.html`; ninguna página cambia `document.title`). Dentro de la app el nombre sigue siendo "Sistema Toro". Los logos de la app se suben desde Configuración (versión clara y oscura).
 - Emojis solo en contenido (emails de notificación, chips puntuales), nunca como íconos de UI funcional.
 
 ## 8. Do's and Don'ts
