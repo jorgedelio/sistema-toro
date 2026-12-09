@@ -12,13 +12,14 @@ import { Portal } from '../ui/Capas';
  * - El MARCADOR (gota de vidrio crema) marca la ruta actual. Solo se mueve al
  *   navegar: viaja en vertical con una transición de translate/alto y se aplasta
  *   en el eje Y al llegar. Colapsada, es un cuadrado redondeado alrededor del ícono.
- * - La LUZ es una barra en el borde izquierdo que sigue la Y del puntero (o del
- *   foco de teclado) y proyecta un cono hacia la derecha; los ítems cercanos se
- *   encienden (--lgs-lit) según su distancia en Y. Al salir vuelve al marcador y
- *   se atenúa. Todo se recorta a la sidebar; en táctil no hay luz de puntero.
+ * - La LUZ es solo una franja en el borde izquierdo que sigue la Y del puntero
+ *   (o del foco de teclado); los ítems cercanos se aclaran (--lgs-lit: texto e
+ *   ícono) según su distancia en Y, sin halo. Al salir vuelve al marcador y se
+ *   atenúa. Se recorta a la sidebar; en táctil no hay luz de puntero.
  *
  * Diferencias con el original, a propósito:
  * - Vertical, con los grupos de Toro (sus títulos no se encienden).
+ * - Sin cono, resplandor ni reflejo especular en el marcador: solo la franja.
  * - Vidrio crema en claro y vino en oscuro (tokens en toro-glass.css), no ahumado.
  * - Colapsada, la etiqueta (.lgs-chip) viaja a la DERECHA de la luz, en <Portal>:
  *   el aside recorta lo que vive adentro.
@@ -184,7 +185,6 @@ export default function SidebarSpotlight({ secciones, colapsada, abierta, onCerr
   const dibujar = useCallback((l) => {
     const aside = asideRef.current;
     if (!aside) return;
-    aside.style.setProperty('--lgs-x', `${l.x.toFixed(1)}px`);
     aside.style.setProperty('--lgs-y', `${l.y.toFixed(1)}px`);
     aside.style.setProperty('--lgs-power', l.p.toFixed(3));
     const g = geo.current;
@@ -424,8 +424,6 @@ export default function SidebarSpotlight({ secciones, colapsada, abierta, onCerr
       <svg ref={svgRef} width="0" height="0" className="absolute" aria-hidden="true" focusable="false" />
       <div ref={superficieRef} className="lgs-surface" aria-hidden="true" />
       <div className="lgs-fx" aria-hidden="true">
-        <span className="lgs-cono" />
-        <span className="lgs-brillo" />
         <span className="lgs-fuente" />
       </div>
 
