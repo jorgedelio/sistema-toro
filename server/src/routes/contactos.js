@@ -1,26 +1,23 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
+import { idEmpresaUnica } from '../services/empresa.js';
 
 const r = Router();
 
 const ESTADOS = ['Nuevo', 'Abierto', 'En curso', 'Negocio abierto', 'Sin calificar', 'Intento de contacto', 'Conectado', 'Mal momento'];
-const num = (v) => (v === '' || v == null ? null : Number(v));
-
 const datos = (b) => ({
   nombre: String(b.nombre || '').trim(),
   correo: b.correo ? String(b.correo).trim() : null,
   telefono: b.telefono ? String(b.telefono).trim() : null,
   estado: ESTADOS.includes(b.estado) ? b.estado : 'Nuevo',
-  empresaId: num(b.empresaId),
   notas: b.notas ? String(b.notas) : null,
 });
 
-// GET /api/contactos — lista filtrable (search / estado / empresaId).
+// GET /api/contactos — lista filtrable (search / estado).
 r.get('/', ah(async (req, res) => {
   const where = {};
   if (req.query.estado) where.estado = req.query.estado;
-  if (req.query.empresaId) where.empresaId = Number(req.query.empresaId);
   if (req.query.search) {
     const s = String(req.query.search);
     where.OR = [
@@ -31,7 +28,6 @@ r.get('/', ah(async (req, res) => {
   }
   const contactos = await prisma.contacto.findMany({
     where,
-    include: { empresa: { select: { id: true, nombre: true } } },
     orderBy: { creadoEn: 'desc' },
   });
   res.json(contactos);
@@ -45,7 +41,6 @@ const csvEscape = (v) => {
 r.get('/exportar', ah(async (req, res) => {
   const where = {};
   if (req.query.estado) where.estado = req.query.estado;
-  if (req.query.empresaId) where.empresaId = Number(req.query.empresaId);
   if (req.query.search) {
     const s = String(req.query.search);
     where.OR = [
@@ -54,10 +49,10 @@ r.get('/exportar', ah(async (req, res) => {
       { telefono: { contains: s, mode: 'insensitive' } },
     ];
   }
-  const contactos = await prisma.contacto.findMany({ where, include: { empresa: { select: { nombre: true } } }, orderBy: { creadoEn: 'desc' } });
-  const cab = ['Nombre', 'Correo', 'Teléfono', 'Estado', 'Empresa', 'Fecha creación'];
+  const contactos = await prisma.contacto.findMany({ where, orderBy: { creadoEn: 'desc' } });
+  const cab = ['Nombre', 'Correo', 'Teléfono', 'Estado', 'Fecha creación'];
   const filas = contactos.map((c) => [
-    c.nombre, c.correo || '', c.telefono || '', c.estado, c.empresa?.nombre || '',
+    c.nombre, c.correo || '', c.telefono || '', c.estado,
     new Date(c.creadoEn).toLocaleDateString('es-GT', { timeZone: 'America/Guatemala' }),
   ]);
   const csv = [cab, ...filas].map((f) => f.map(csvEscape).join(',')).join('\n');
@@ -69,7 +64,7 @@ r.get('/exportar', ah(async (req, res) => {
 r.post('/', ah(async (req, res) => {
   const d = datos(req.body);
   if (!d.nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
-  const contacto = await prisma.contacto.create({ data: d, include: { empresa: { select: { id: true, nombre: true } } } });
+  const contacto = await prisma.contacto.create({ data: { ...d, empresaId: await idEmpresaUnica() } });
   res.status(201).json(contacto);
 }));
 
@@ -77,7 +72,6 @@ r.put('/:id', ah(async (req, res) => {
   const contacto = await prisma.contacto.update({
     where: { id: req.params.id },
     data: datos(req.body),
-    include: { empresa: { select: { id: true, nombre: true } } },
   });
   res.json(contacto);
 }));
@@ -92,9 +86,8 @@ r.post('/importar', ah(async (req, res) => {
   const lista = Array.isArray(req.body) ? req.body : Array.isArray(req.body?.contactos) ? req.body.contactos : [];
   if (!lista.length) return res.status(400).json({ error: 'No se recibieron contactos' });
 
-  // Mapa de empresas por nombre (para resolver la columna "empresa")
-  const empresas = await prisma.empresa.findMany({ select: { id: true, nombre: true } });
-  const empresaPorNombre = new Map(empresas.map((e) => [e.nombre.toLowerCase(), e.id]));
+  // Todos los contactos quedan en la empresa única (columnas empresa/empresaId del CSV se ignoran)
+  const empresaId = await idEmpresaUnica();
 
   // Correos ya existentes (no eliminados) para omitir duplicados
   const existentes = await prisma.contacto.findMany({ where: { correo: { not: null } }, select: { correo: true } });
@@ -114,8 +107,6 @@ r.post('/importar', ah(async (req, res) => {
       correo: get('correo') || null,
       telefono: get('telefono', 'número de teléfono', 'numero de telefono') || null,
       estado: get('estado del lead', 'estado') || 'Nuevo',
-      empresa: get('empresa') || null,
-      empresaId: lower.empresaid != null && String(lower.empresaid).trim() !== '' ? Number(lower.empresaid) : null,
     };
   };
 
@@ -124,9 +115,6 @@ r.post('/importar', ah(async (req, res) => {
     const item = normalizar(crudo);
     if (!item.nombre) { omitidos++; continue; }
     if (item.correo && correosVistos.has(item.correo.toLowerCase())) { omitidos++; continue; }
-    const empresaId = item.empresaId != null
-      ? item.empresaId
-      : (item.empresa ? empresaPorNombre.get(item.empresa.toLowerCase()) ?? null : null);
     await prisma.contacto.create({
       data: {
         nombre: item.nombre,

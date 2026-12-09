@@ -34,19 +34,16 @@ function recurrenteVigente(p, inicioMes, finMes) {
   return ini <= finMes && (!fin || fin >= inicioMes);
 }
 
-// Filtros reutilizables por empresa y/o cliente para las distintas entidades
-function filtroProyecto(empresaId, clienteId) {
+// Filtros reutilizables por cliente para las distintas entidades. Sin filtro de
+// empresa: Toro es la empresa única (ver services/empresa.js).
+function filtroProyecto(clienteId) {
   // eliminado:false también excluye cuotas de proyectos en la papelera (se usa como relación)
   const f = { eliminado: false };
-  if (empresaId) f.empresaId = empresaId;
   if (clienteId) f.clienteId = clienteId;
   return f;
 }
-function filtroCosto(empresaId, clienteId) {
-  return {
-    ...(empresaId ? { empresaId } : {}),
-    ...(clienteId ? { proyecto: { clienteId } } : {}),
-  };
+function filtroCosto(clienteId) {
+  return clienteId ? { proyecto: { clienteId } } : {};
 }
 
 // Meses que un costo periódico está activo dentro del rango [desde, hasta]
@@ -81,65 +78,13 @@ function mesesEnRango(dDesde, dHasta) {
   return meses;
 }
 
-// Categoría de ingreso de un proyecto: Guatecosas = Variable (comisión); luego por tipo.
-function categoriaIngreso(proyecto) {
-  if (proyecto.empresa?.nombre === 'Guatecosas') return 'variable';
-  return proyecto.tipo === 'RECURRENTE' ? 'recurrente' : 'proyecto';
-}
-
-// ── Guatecosas: ventas vía módulo de Pautas (comisión) ──
-// Identifica la empresa Guatecosas y si sus datos aplican al filtro actual
-// (empresa Guatecosas o consolidado; cliente que pertenezca a Guatecosas).
-// Lógica heredada de Delio, conservada a propósito: en Toro no existe una empresa
-// llamada "Guatecosas", así que devuelve guateId null y todo el bloque queda inerte
-// (los llamadores caen en GUATE_VACIO). Se activa sola si algún día se crea.
-async function contextoGuatecosas(empresaId, clienteId) {
-  const guate = await prisma.empresa.findFirst({ where: { nombre: 'Guatecosas' }, select: { id: true } });
-  if (!guate) return { guateId: null, incluir: false };
-  let incluir = !empresaId || empresaId === guate.id;
-  if (incluir && clienteId) {
-    const cli = await prisma.cliente.findUnique({ where: { id: clienteId }, select: { empresaId: true } });
-    incluir = !!cli && cli.empresaId === guate.id;
-  }
-  return { guateId: guate.id, incluir };
-}
-
-// Totales de Guatecosas a partir de las pautas. Período = pautas cuyo (anio, mes)
-// cae en el rango; histórico = todas. Comisión sin IVA es el valor ingresado.
-async function metricasGuatecosas({ guateId, dDesde, dHasta, tipoCambio }) {
-  const claves = new Set(mesesEnRango(dDesde, dHasta).map(({ anio, mes }) => `${anio}-${mes + 1}`));
-  const pautas = await prisma.pauta.findMany({
-    where: { empresaId: guateId },
-    include: { costos: { where: { eliminado: false } } },
-  });
-  let facturacion = 0, ganancia = 0, costos = 0, historicoFacturacion = 0, historicoGanancia = 0;
-  for (const p of pautas) {
-    const com = Number(p.comision || 0);
-    if (!com) continue; // comisión 0/null no aporta
-    const conIva = com * 1.12;
-    const iva = com * 0.12;
-    const isr = com * 0.05;
-    const costoPauta = p.costos.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);
-    const neto = conIva - iva - isr - costoPauta;
-    historicoFacturacion += conIva;
-    historicoGanancia += neto;
-    if (claves.has(`${p.anio}-${p.mes}`)) { facturacion += conIva; ganancia += neto; costos += costoPauta; }
-  }
-  return {
-    facturacion: redondear(facturacion), ganancia: redondear(ganancia), costos: redondear(costos),
-    historicoFacturacion: redondear(historicoFacturacion), historicoGanancia: redondear(historicoGanancia),
-  };
-}
-
-const GUATE_VACIO = { facturacion: 0, ganancia: 0, costos: 0, historicoFacturacion: 0, historicoGanancia: 0 };
-
 // ── Trayectoria mensual: ingreso y utilidad proyectados para los 12 meses ──
 // El ingreso por proyecto sale de las cuotas (fecha de vencimiento); el recurrente
 // se proyecta analíticamente desde fechaInicio/fechaFin, por eso la curva CAE
 // cuando los proyectos terminan y muestra el "piso firme" recurrente.
-export async function trayectoriaMensual({ anio, empresaId, clienteId }) {
+export async function trayectoriaMensual({ anio, clienteId }) {
   const { tipoCambio } = await obtenerConfig();
-  const fProy = filtroProyecto(empresaId, clienteId);
+  const fProy = filtroProyecto(clienteId);
   const [cuotasProyecto, recurrentes, costos] = await Promise.all([
     prisma.cuotaPago.findMany({
       where: {
@@ -148,14 +93,13 @@ export async function trayectoriaMensual({ anio, empresaId, clienteId }) {
       },
     }),
     prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', ...fProy } }),
-    prisma.costo.findMany({ where: filtroCosto(empresaId, clienteId) }),
+    prisma.costo.findMany({ where: filtroCosto(clienteId) }),
   ]);
 
   const meses = Array.from({ length: 12 }, (_, i) => ({
     mes: i + 1,
     ingresoProyecto: 0,
     ingresoRecurrente: 0,
-    ingresoVariable: 0, // Guatecosas (comisión con IVA)
     ingreso: 0,
     costosDirectos: 0,
     costosFijos: 0,
@@ -163,17 +107,6 @@ export async function trayectoriaMensual({ anio, empresaId, clienteId }) {
     isr: 0,
     utilidad: 0,
   }));
-
-  // Guatecosas: ingreso variable = comisión con IVA de las pautas del año.
-  const { guateId, incluir: incluirGuate } = await contextoGuatecosas(empresaId, clienteId);
-  if (incluirGuate && guateId) {
-    const pautas = await prisma.pauta.findMany({ where: { empresaId: guateId, anio } });
-    for (const p of pautas) {
-      const com = Number(p.comision || 0);
-      const idx = (p.mes || 0) - 1;
-      if (com && idx >= 0 && idx < 12) meses[idx].ingresoVariable += com * 1.12;
-    }
-  }
 
   for (const c of cuotasProyecto) {
     const m = new Date(c.fechaVencimiento).getMonth();
@@ -213,7 +146,6 @@ export async function trayectoriaMensual({ anio, empresaId, clienteId }) {
     mes.isr = isr;
     mes.ingresoProyecto = redondear(mes.ingresoProyecto);
     mes.ingresoRecurrente = redondear(mes.ingresoRecurrente);
-    mes.ingresoVariable = redondear(mes.ingresoVariable);
     mes.costosDirectos = redondear(mes.costosDirectos);
     mes.costosFijos = redondear(mes.costosFijos);
     mes.utilidad = redondear(mes.ingreso - iva - isr - mes.costosDirectos - mes.costosFijos);
@@ -267,11 +199,9 @@ export async function utilidadDeProyecto(proyecto) {
 }
 
 // ── Utilidad por proyecto (tabla del reporte) ──
-export async function utilidadPorProyecto({ empresaId }) {
-  const whereEmp = empresaId ? { empresaId } : {};
+export async function utilidadPorProyecto() {
   const proyectos = await prisma.proyecto.findMany({
-    where: whereEmp,
-    include: { cliente: true, empresa: true, cuotas: true, costos: true },
+    include: { cliente: true, cuotas: true, costos: true },
     orderBy: { fechaInicio: 'desc' },
   });
   const filas = [];
@@ -281,7 +211,6 @@ export async function utilidadPorProyecto({ empresaId }) {
       id: p.id,
       nombre: p.nombre,
       cliente: p.cliente.nombre,
-      empresa: p.empresa.nombre,
       tipo: p.tipo,
       estado: p.estado,
       margenObjetivo: p.margenObjetivo ? Number(p.margenObjetivo) : null,
@@ -291,68 +220,56 @@ export async function utilidadPorProyecto({ empresaId }) {
   return filas;
 }
 
-// ── Composición del ingreso del período: Recurrente vs. Proyecto vs. Variable ──
-// Recurrente y Variable(recurrente) se proyectan analíticamente por mes; el ingreso
-// por proyecto y Variable(proyecto) sale de las cuotas (vencimiento) dentro del período.
-export async function composicionIngreso({ empresaId, clienteId, desde, hasta } = {}) {
+// ── Composición del ingreso del período: Recurrente vs. Proyecto ──
+// El recurrente se proyecta analíticamente por mes; el ingreso por proyecto sale
+// de las cuotas (vencimiento) dentro del período.
+export async function composicionIngreso({ clienteId, desde, hasta } = {}) {
   const { tipoCambio } = await obtenerConfig();
   const { dDesde, dHasta } = resolverPeriodo(desde, hasta);
   const meses = mesesEnRango(dDesde, dHasta);
-  const fProy = filtroProyecto(empresaId, clienteId);
+  const fProy = filtroProyecto(clienteId);
 
   const [proyectos, cuotas] = await Promise.all([
-    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', ...fProy }, include: { empresa: true } }),
+    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', ...fProy } }),
     prisma.cuotaPago.findMany({
       where: { fechaVencimiento: { gte: dDesde, lte: dHasta }, proyecto: { tipo: 'PROYECTO', ...fProy } },
-      include: { proyecto: { include: { empresa: true } } },
     }),
   ]);
 
-  const totales = { recurrente: 0, proyecto: 0, variable: 0 };
+  let totalRecurrente = 0;
+  let totalProyecto = 0;
 
   for (const p of proyectos) {
     const mensual = aGTQ(p.valorTotal, p.moneda, tipoCambio);
-    const cat = categoriaIngreso(p); // recurrente o variable (si es Guatecosas)
     for (const { anio, mes } of meses) {
       if (recurrenteVigente(p, new Date(anio, mes, 1), new Date(anio, mes + 1, 0))) {
-        totales[cat] += mensual;
+        totalRecurrente += mensual;
       }
     }
   }
 
-  for (const c of cuotas) {
-    const cat = categoriaIngreso(c.proyecto); // proyecto o variable (si es Guatecosas)
-    totales[cat] += aGTQ(c.monto, c.moneda, tipoCambio);
-  }
+  for (const c of cuotas) totalProyecto += aGTQ(c.monto, c.moneda, tipoCambio);
 
-  // Variable también incluye las ventas de Guatecosas (comisión con IVA de pautas del período).
-  const { guateId, incluir: incluirGuate } = await contextoGuatecosas(empresaId, clienteId);
-  if (incluirGuate && guateId) {
-    const g = await metricasGuatecosas({ guateId, dDesde, dHasta, tipoCambio });
-    totales.variable += g.facturacion;
-  }
-
-  const recurrente = redondear(totales.recurrente);
-  const proyecto = redondear(totales.proyecto);
-  const variable = redondear(totales.variable);
-  return { recurrente, proyecto, variable, total: redondear(recurrente + proyecto + variable) };
+  const recurrente = redondear(totalRecurrente);
+  const proyecto = redondear(totalProyecto);
+  return { recurrente, proyecto, total: redondear(recurrente + proyecto) };
 }
 
 // ── Utilidad neta por proyecto en el período (ordenada de mayor a menor) ──
 // Ingreso del período (cuotas o proyección recurrente), menos costos directos del período,
 // IVA, ISR y overhead (costos fijos del período prorrateados por peso del ingreso).
-export async function utilidadProyectosPeriodo({ empresaId, clienteId, desde, hasta } = {}) {
+export async function utilidadProyectosPeriodo({ clienteId, desde, hasta } = {}) {
   const { tipoCambio } = await obtenerConfig();
   const { dDesde, dHasta } = resolverPeriodo(desde, hasta);
   const meses = mesesEnRango(dDesde, dHasta);
-  const fProy = filtroProyecto(empresaId, clienteId);
+  const fProy = filtroProyecto(clienteId);
 
   const [proyectos, costosFijos] = await Promise.all([
     prisma.proyecto.findMany({
       where: fProy,
-      include: { cliente: true, empresa: true, cuotas: true, costos: true },
+      include: { cliente: true, cuotas: true, costos: true },
     }),
-    prisma.costo.findMany({ where: { tipo: 'FIJO', ...filtroCosto(empresaId, clienteId) } }),
+    prisma.costo.findMany({ where: { tipo: 'FIJO', ...filtroCosto(clienteId) } }),
   ]);
 
   const datos = proyectos.map((p) => {
@@ -398,7 +315,6 @@ export async function utilidadProyectosPeriodo({ empresaId, clienteId, desde, ha
         id: d.p.id,
         nombre: d.p.nombre,
         cliente: d.p.cliente.nombre,
-        empresa: d.p.empresa.nombre,
         tipo: d.p.tipo,
         ingreso: redondear(d.ingreso),
         costosDirectos: redondear(d.costosDirectos),
@@ -412,10 +328,10 @@ export async function utilidadProyectosPeriodo({ empresaId, clienteId, desde, ha
 }
 
 // ── KPIs del dashboard ──
-// Filtros: empresaId, clienteId y período [desde, hasta] (strings YYYY-MM-DD opcionales;
+// Filtros: clienteId y período [desde, hasta] (strings YYYY-MM-DD opcionales;
 // por defecto, todo el año en curso). Las métricas de flujo y conteo respetan el período;
-// las de "punto en el tiempo" (MRR, clientes activos, meses de colchón) respetan empresa/cliente.
-export async function kpis({ empresaId, clienteId, desde, hasta } = {}) {
+// las de "punto en el tiempo" (MRR, clientes activos, meses de colchón) respetan el cliente.
+export async function kpis({ clienteId, desde, hasta } = {}) {
   const { tipoCambio, umbralCaja } = await obtenerConfig();
   const ahora = new Date();
   const dDesde = desde ? new Date(desde) : new Date(ahora.getFullYear(), 0, 1);
@@ -424,9 +340,9 @@ export async function kpis({ empresaId, clienteId, desde, hasta } = {}) {
     : new Date(ahora.getFullYear(), 11, 31, 23, 59, 59);
   const anioRef = dHasta.getFullYear();
 
-  const fProy = filtroProyecto(empresaId, clienteId);
+  const fProy = filtroProyecto(clienteId);
   const fRelProy = Object.keys(fProy).length ? { proyecto: fProy } : {};
-  const fCotizOpp = { ...(empresaId ? { empresaId } : {}), ...(clienteId ? { clienteId } : {}) };
+  const fCotizOpp = clienteId ? { clienteId } : {};
 
   const [cobradoPeriodo, pendientesPeriodo, pagadasTotal, recurrentes, clientesActivos, cotizacionesEnviadas,
          oportunidades, costos, trayectoria] = await Promise.all([
@@ -435,11 +351,11 @@ export async function kpis({ empresaId, clienteId, desde, hasta } = {}) {
     prisma.cuotaPago.findMany({ where: { estado: { not: 'PAGADA' }, eliminado: false, fechaVencimiento: { gte: dDesde, lte: dHasta }, ...fRelProy } }),
     prisma.cuotaPago.findMany({ where: { estado: 'PAGADA', ...fRelProy } }),
     prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', estado: 'ACTIVO', ...fProy } }),
-    prisma.cliente.count({ where: { activo: true, ...(empresaId ? { empresaId } : {}), ...(clienteId ? { id: clienteId } : {}) } }),
+    prisma.cliente.count({ where: { activo: true, ...(clienteId ? { id: clienteId } : {}) } }),
     prisma.cotizacion.count({ where: { estado: { not: 'BORRADOR' }, fecha: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),
     prisma.oportunidad.findMany({ where: { fechaCreacion: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),
-    prisma.costo.findMany({ where: filtroCosto(empresaId, clienteId) }),
-    trayectoriaMensual({ anio: anioRef, empresaId, clienteId }),
+    prisma.costo.findMany({ where: filtroCosto(clienteId) }),
+    trayectoriaMensual({ anio: anioRef, clienteId }),
   ]);
 
   const facturacionTotal = redondear(cobradoPeriodo.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0));
@@ -478,38 +394,28 @@ export async function kpis({ empresaId, clienteId, desde, hasta } = {}) {
   const pagosRecibidos = pagadasTotal.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);
   const { iva, isr } = calcularImpuestos(pagosRecibidos);
 
-  // Guatecosas (ventas vía Pautas): se suma de forma aditiva sin romper lo demás.
-  const { guateId, incluir: incluirGuate } = await contextoGuatecosas(empresaId, clienteId);
-  const guate = incluirGuate && guateId
-    ? await metricasGuatecosas({ guateId, dDesde, dHasta, tipoCambio })
-    : GUATE_VACIO;
-
-  const ingresoAcumulado = redondear(pagosRecibidos + guate.historicoFacturacion);
-  const cajaAcumulada = redondear(pagosRecibidos - iva - isr - costosAcumulados + guate.historicoGanancia);
+  const ingresoAcumulado = redondear(pagosRecibidos);
+  const cajaAcumulada = redondear(pagosRecibidos - iva - isr - costosAcumulados);
 
   const fijosMensuales = fijosMensualesGTQ(costos, tipoCambio);
   const mesesColchon = fijosMensuales > 0 ? redondear(cajaAcumulada / fijosMensuales) : null;
 
   return {
     moneda: 'GTQ',
-    facturacionTotal: redondear(facturacionTotal + guate.facturacion),
+    facturacionTotal,
     facturasPorCobrar,
     ingresosRecurrentes: mrr,
-    utilidadNeta: redondear(utilidadNeta + guate.ganancia),
+    utilidadNeta,
     clientesActivos,
     propuestasEnviadas: cotizacionesEnviadas,
     reunionesComerciales: reuniones,
     conversionVentas: conversion,
-    cajaDisponible: redondear(flujoEfectivo + guate.ganancia), // "Flujo de efectivo" del período
+    cajaDisponible: flujoEfectivo, // "Flujo de efectivo" del período
     cajaAcumulada, // reserva acumulada (alerta de umbral y meses de colchón)
     ingresoAcumulado,
     mesesColchon,
     umbralCaja,
     fijosMensuales,
-    // Totales de Guatecosas (para depuración/uso futuro)
-    guatecosasFacturacion: guate.facturacion,
-    guatecosasGanancia: guate.ganancia,
-    guatecosasCostos: guate.costos,
   };
 }
 
@@ -530,38 +436,27 @@ export async function aniosDisponibles() {
 }
 
 // ── Reporte de impuestos por período (criterio de lo percibido: cuotas pagadas) ──
-export async function impuestosPorPeriodo({ desde, hasta, empresaId }) {
+// Un solo total del período (antes se desglosaba por empresa).
+export async function impuestosPorPeriodo({ desde, hasta }) {
   const { tipoCambio } = await obtenerConfig();
-  const where = {
-    estado: 'PAGADA',
-    fechaPago: { gte: new Date(desde), lte: new Date(hasta) },
-  };
-  if (empresaId) where.proyecto = { empresaId };
   const cuotas = await prisma.cuotaPago.findMany({
-    where,
-    include: { proyecto: { include: { empresa: true } } },
+    where: {
+      estado: 'PAGADA',
+      fechaPago: { gte: new Date(desde), lte: new Date(hasta) },
+    },
   });
-  const porEmpresa = {};
-  for (const c of cuotas) {
-    const nombre = c.proyecto.empresa.nombre;
-    porEmpresa[nombre] = (porEmpresa[nombre] || 0) + aGTQ(c.monto, c.moneda, tipoCambio);
-  }
-  const filas = Object.entries(porEmpresa).map(([empresa, ingreso]) => ({
-    empresa,
-    ...calcularImpuestos(ingreso),
-  }));
-  const total = calcularImpuestos(Object.values(porEmpresa).reduce((s, v) => s + v, 0));
-  return { filas, total };
+  const ingreso = cuotas.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);
+  return { total: calcularImpuestos(ingreso) };
 }
 
 // ── Flujo de caja real mensual (cobrado vs egresos, saldo acumulado) ──
-export async function flujoCaja({ anio, empresaId }) {
+export async function flujoCaja({ anio }) {
   const { tipoCambio } = await obtenerConfig();
   const desde = inicioAnio(anio);
   const hasta = finAnio(anio);
   const [cuotas, costos] = await Promise.all([
-    prisma.cuotaPago.findMany({ where: empresaId ? { proyecto: { empresaId } } : {} }),
-    prisma.costo.findMany({ where: empresaId ? { empresaId } : {} }),
+    prisma.cuotaPago.findMany(),
+    prisma.costo.findMany(),
   ]);
 
   const enAnio = (f) => { const d = new Date(f); return d >= desde && d < hasta; };

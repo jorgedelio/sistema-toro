@@ -18,7 +18,6 @@ r.get('/', ah(async (req, res) => {
   await generarCuotasRecurrentes();
   // Excluye también las cuotas de proyectos enviados a la papelera
   const where = { proyecto: { eliminado: false } };
-  if (req.query.empresaId) where.proyecto.empresaId = Number(req.query.empresaId);
   if (req.query.proyectoId) where.proyectoId = Number(req.query.proyectoId);
   if (req.query.desde || req.query.hasta) {
     where.fechaVencimiento = {};
@@ -28,7 +27,7 @@ r.get('/', ah(async (req, res) => {
   const cuotas = await prisma.cuotaPago.findMany({
     where,
     orderBy: { fechaVencimiento: 'asc' },
-    include: { proyecto: { include: { cliente: true, empresa: true } } },
+    include: { proyecto: { include: { cliente: true } } },
   });
   const hoy = new Date();
   res.json(cuotas.map((c) => {
@@ -55,7 +54,7 @@ r.get('/', ah(async (req, res) => {
 r.get('/:id', ah(async (req, res) => {
   const c = await prisma.cuotaPago.findUnique({
     where: { id: Number(req.params.id) },
-    include: { proyecto: { include: { cliente: true, empresa: true } } },
+    include: { proyecto: { include: { cliente: true } } },
   });
   if (!c) return res.status(404).json({ error: 'Factura no encontrada' });
   const archivosFactura = metadatos(c.archivoFactura);

@@ -1,18 +1,18 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
-import { filtroEmpresa, num } from '../utils/filtros.js';
 import { aGTQ } from '../services/fiscal.js';
 import { obtenerConfig } from '../services/config.js';
 import { softDelete } from '../utils/softDelete.js';
+import { idEmpresaUnica } from '../services/empresa.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
 
 const r = Router();
 
-const CAMPOS_CLIENTE = ['empresaId', 'nombre', 'contacto', 'email', 'telefono', 'nit', 'notas', 'activo'];
+const CAMPOS_CLIENTE = ['nombre', 'contacto', 'email', 'telefono', 'nit', 'notas', 'activo'];
 
 r.get('/', ah(async (req, res) => {
-  const where = { ...filtroEmpresa(req) };
+  const where = {};
   if (req.query.activo === 'true') where.activo = true;
   else if (req.query.activo === 'false') where.activo = false;
   if (req.query.search) {
@@ -25,35 +25,34 @@ r.get('/', ah(async (req, res) => {
   const clientes = await prisma.cliente.findMany({
     where,
     orderBy: { nombre: 'asc' },
-    include: { empresa: true, _count: { select: { proyectos: true, oportunidades: true } } },
+    include: { _count: { select: { proyectos: true, oportunidades: true } } },
   });
   res.json(clientes);
 }));
 
-// Exportar CSV (respeta el filtro de empresa). Debe ir antes de GET /:id.
+// Exportar CSV. Debe ir antes de GET /:id.
 const csvEscape = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 r.get('/exportar', ah(async (req, res) => {
   const clientes = await prisma.cliente.findMany({
-    where: filtroEmpresa(req),
     orderBy: { nombre: 'asc' },
-    include: { empresa: { select: { nombre: true } }, proyectos: { where: { estado: 'ACTIVO', eliminado: false }, select: { id: true } } },
+    include: { proyectos: { where: { estado: 'ACTIVO', eliminado: false }, select: { id: true } } },
   });
-  const cab = ['Nombre', 'Empresa', 'Contacto principal', 'Proyectos activos', 'Estado'];
-  const filas = clientes.map((c) => [c.nombre, c.empresa?.nombre || '', c.contacto || c.email || '', String(c.proyectos.length), c.activo ? 'Activo' : 'Inactivo']);
+  const cab = ['Nombre', 'Contacto principal', 'Proyectos activos', 'Estado'];
+  const filas = clientes.map((c) => [c.nombre, c.contacto || c.email || '', String(c.proyectos.length), c.activo ? 'Activo' : 'Inactivo']);
   const csv = [cab, ...filas].map((f) => f.map(csvEscape).join(',')).join('\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="clientes-toro.csv"');
   res.send('﻿' + csv); // BOM para Excel
 }));
 
-// Importar en bulk. Detecta formato nativo o HubSpot Empresas por las columnas.
-// empresaId es obligatorio en el modelo: si no viene, se asigna la primera empresa
-// como marcador para que el usuario la reasigne luego.
+// Importar en bulk. Detecta formato nativo o el CSV de HubSpot (Companies) por
+// las columnas ("Nombre de la empresa" es el nombre del cliente en HubSpot).
+// La empresa es siempre la única (una columna empresaId se ignora).
 r.post('/importar', ah(async (req, res) => {
   const lista = Array.isArray(req.body) ? req.body : (Array.isArray(req.body?.clientes) ? req.body.clientes : []);
   if (!lista.length) return res.status(400).json({ error: 'No se recibieron clientes' });
 
-  const empresaDefault = await prisma.empresa.findFirst({ orderBy: { id: 'asc' }, select: { id: true } });
+  const empresaId = await idEmpresaUnica();
   const existentes = await prisma.cliente.findMany({ select: { nombre: true } });
   const nombresVistos = new Set(existentes.map((c) => c.nombre.toLowerCase()));
 
@@ -66,7 +65,6 @@ r.post('/importar', ah(async (req, res) => {
       nombre: get('nombre', 'nombre de la empresa'),
       contacto: get('contactoprincipal', 'contacto principal', 'contacto') || null,
       activo: estado ? estado.toLowerCase() !== 'inactivo' : true,
-      empresaId: lower.empresaid != null && String(lower.empresaid).trim() !== '' ? Number(lower.empresaid) : null,
     };
   };
 
@@ -74,8 +72,6 @@ r.post('/importar', ah(async (req, res) => {
   for (const crudo of lista) {
     const it = normalizar(crudo);
     if (!it.nombre || nombresVistos.has(it.nombre.toLowerCase())) { omitidos++; continue; }
-    const empresaId = it.empresaId ?? empresaDefault?.id;
-    if (!empresaId) { omitidos++; continue; }
     await prisma.cliente.create({ data: { nombre: it.nombre, contacto: it.contacto, activo: it.activo, empresaId } });
     nombresVistos.add(it.nombre.toLowerCase());
     importados++;
@@ -89,7 +85,6 @@ r.get('/:id', ah(async (req, res) => {
   const cliente = await prisma.cliente.findUniqueOrThrow({
     where: { id },
     include: {
-      empresa: true,
       proyectos: { include: { cuotas: true }, orderBy: { fechaInicio: 'desc' } },
       oportunidades: { orderBy: { fechaCreacion: 'desc' } },
       cotizaciones: { include: { lineas: true }, orderBy: { fecha: 'desc' } },
@@ -172,20 +167,20 @@ r.get('/:id/resumen', ah(async (req, res) => {
 }));
 
 r.post('/', ah(async (req, res) => {
-  const { empresaId, nombre, contacto, email, telefono, nit, notas } = req.body;
+  const { nombre, contacto, email, telefono, nit, notas } = req.body;
   const cliente = await prisma.cliente.create({
-    data: { empresaId: num(empresaId), nombre, contacto, email, telefono, nit, notas },
+    data: { empresaId: await idEmpresaUnica(), nombre, contacto, email, telefono, nit, notas },
   });
   logDesdeReq(req, { accion: 'CREAR', entidadTipo: 'CLIENTE', entidadId: cliente.id, entidadNombre: cliente.nombre });
   res.status(201).json(cliente);
 }));
 
 r.put('/:id', ah(async (req, res) => {
-  const { empresaId, nombre, contacto, email, telefono, nit, notas, activo } = req.body;
+  const { nombre, contacto, email, telefono, nit, notas, activo } = req.body;
   const antes = await prisma.cliente.findUnique({ where: { id: Number(req.params.id) } });
   const cliente = await prisma.cliente.update({
     where: { id: Number(req.params.id) },
-    data: { empresaId: num(empresaId), nombre, contacto, email, telefono, nit, notas, activo },
+    data: { nombre, contacto, email, telefono, nit, notas, activo },
   });
   const diff = diffCampos(antes, cliente, CAMPOS_CLIENTE);
   logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'CLIENTE', entidadId: cliente.id, entidadNombre: cliente.nombre, valorAntes: diff?.antes, valorDespues: diff?.despues });

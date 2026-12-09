@@ -22,7 +22,6 @@ const datos = (b) => ({
 
 r.get('/', ah(async (req, res) => {
   const where = {};
-  if (req.query.empresaId) where.pauta = { empresaId: Number(req.query.empresaId) };
   if (req.query.pautaId) where.pautaId = Number(req.query.pautaId);
   if (req.query.estado) where.estado = req.query.estado;
   if (req.query.desde || req.query.hasta) {
@@ -33,7 +32,7 @@ r.get('/', ah(async (req, res) => {
   const campanias = await prisma.campania.findMany({
     where,
     orderBy: { fechaInicio: 'desc' },
-    include: { pauta: { include: { empresa: true } } },
+    include: { pauta: true },
   });
   res.json(campanias);
 }));
@@ -41,7 +40,7 @@ r.get('/', ah(async (req, res) => {
 r.get('/:id', ah(async (req, res) => {
   const campania = await prisma.campania.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
-    include: { pauta: { include: { empresa: true } }, costos: { orderBy: { id: 'asc' } } },
+    include: { pauta: true, costos: { orderBy: { id: 'asc' } } },
   });
   res.json(campania);
 }));

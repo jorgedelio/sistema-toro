@@ -8,9 +8,9 @@ import { crearHandlerMcp } from './mcp/transporte.js';
 import { METODOS_MCP } from './mcp/servidor.js';
 import './mcp/tools/index.js'; // registra las tools del MCP
 import { manejarErrores } from './middleware/errores.js';
+import { avisarSiHayVariasEmpresas } from './services/empresa.js';
 import { generarCuotasRecurrentes } from './services/recurrentes.js';
 import authRouter from './routes/auth.js';
-import empresasRouter from './routes/empresas.js';
 import clientesRouter from './routes/clientes.js';
 import colaboradoresRouter from './routes/colaboradores.js';
 import proyectosRouter from './routes/proyectos.js';
@@ -72,10 +72,10 @@ app.post('/mcp', guardMcp, crearHandlerMcp(METODOS_MCP));
 
 // Todo lo demás requiere sesión; los roles de solo lectura no pueden escribir.
 // permisosGranulares: no-op con PERMISOS_GRANULARES_ENABLED apagado (default);
-// con el flag activo aplica las 3 capas (objeto/campo/empresa). Los checks
+// con el flag activo aplica las 3 capas (objeto/campo/empresa; la de empresa
+// queda inerte con la empresa única). Los checks
 // requiereAdmin existentes en rutas siguen corriendo — esta capa es aditiva.
 app.use('/api', requiereAuth, requiereEscritura, permisosGranulares);
-app.use('/api/empresas', empresasRouter);
 app.use('/api/clientes', clientesRouter);
 app.use('/api/colaboradores', colaboradoresRouter);
 app.use('/api/proyectos', proyectosRouter);
@@ -113,4 +113,5 @@ app.listen(puerto, async () => {
     console.error('No se pudieron regenerar las cuotas recurrentes al arrancar:', e.message);
   }
   iniciarScheduler();
+  avisarSiHayVariasEmpresas().catch((e) => console.error('No se pudo revisar la empresa única:', e.message));
 });

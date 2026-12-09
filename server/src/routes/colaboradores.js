@@ -18,7 +18,7 @@ r.get('/:id', ah(async (req, res) => {
   const persona = await prisma.colaborador.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
     include: {
-      costos: { include: { proyecto: true, empresa: true }, orderBy: { fecha: 'desc' } },
+      costos: { include: { proyecto: true }, orderBy: { fecha: 'desc' } },
     },
   });
   res.json(persona);

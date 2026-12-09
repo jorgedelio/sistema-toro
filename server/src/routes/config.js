@@ -10,6 +10,7 @@ import { buildEmailTemplate } from '../services/emailTemplate.js';
 import { obtenerPrefs, guardarPrefs, enviarCorreoPrueba } from '../services/notificaciones.js';
 import { logDesdeReq } from '../services/log.js';
 import { granularesActivos } from '../permisos/flags.js';
+import { empresaUnica, invalidarEmpresaUnica } from '../services/empresa.js';
 
 const r = Router();
 
@@ -80,22 +81,15 @@ r.get('/usuarios', requiereAdmin, ah(async (req, res) => {
 }));
 
 // Crear usuario por invitación: estado "pendiente" + correo para que él cree su contraseña.
-// El acceso por empresa se elige EXPLÍCITAMENTE al invitar (ni todas por default
-// —falla-abierto—, ni ninguna —rompe UX—). ADMIN no usa checkboxes: ve todo.
+// Queda asociado a la empresa única automáticamente (empresaIds del body se ignora):
+// con eso la capa de permisos por empresa es inerte para él (ve todo según su rol).
 r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
-  const { nombre, email, rol, empresaIds, restriccionFinanciera } = req.body;
+  const { nombre, email, rol, restriccionFinanciera } = req.body;
   const correo = (email || '').toLowerCase().trim();
   if (!nombre || !correo) return res.status(400).json({ error: 'Nombre y correo son obligatorios' });
 
   const esAdminNuevo = rol === 'ADMIN';
-  let idsValidos = [];
-  if (!esAdminNuevo) {
-    const ids = [...new Set((Array.isArray(empresaIds) ? empresaIds : []).map(Number).filter(Boolean))];
-    if (!ids.length) return res.status(400).json({ error: 'Asigná al menos una empresa: un usuario sin empresas no vería ningún dato' });
-    const existentes = await prisma.empresa.findMany({ where: { id: { in: ids } }, select: { id: true } });
-    idsValidos = existentes.map((e) => e.id);
-    if (!idsValidos.length) return res.status(400).json({ error: 'Ninguna de las empresas indicadas existe' });
-  }
+  const { id: empresaId } = await empresaUnica();
 
   // Contraseña placeholder no usable; el usuario define la suya al activar la cuenta.
   const placeholder = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
@@ -104,9 +98,7 @@ r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
       nombre, email: correo, passwordHash: placeholder, rol, estado: 'pendiente',
       // ADMIN nunca se restringe (normalización de backend, no solo UI)
       restriccionFinanciera: esAdminNuevo ? false : !!restriccionFinanciera,
-      empresasAsignadas: idsValidos.length
-        ? { create: idsValidos.map((empresaId) => ({ empresaId })) }
-        : undefined,
+      empresasAsignadas: { create: [{ empresaId }] },
     },
     select: SELECT_USUARIO,
   });
@@ -155,6 +147,9 @@ r.put('/usuarios/:id', requiereAdmin, ah(async (req, res) => {
     },
     select: SELECT_USUARIO,
   });
+  // Un Admin que pasa a Editor/Lector deja de tener el bypass: sin asignación a
+  // la empresa única no vería datos (p. ej. el admin del seed en una base nueva).
+  if (usuario.rol !== 'ADMIN') await asegurarAsignacion(id);
   res.json(usuario);
 }));
 
@@ -183,78 +178,83 @@ r.post('/usuarios/:id/reiniciar', requiereAdmin, ah(async (req, res) => {
   res.json({ ok: true, email: usuario.email });
 }));
 
-// ── Permisos por usuario (empresas asignadas + restricción financiera) ──
-// La matriz rol×objeto es estructural (vive en código) y NO se edita por acá;
-// estos endpoints administran los ejes por-usuario que el backend ya entiende.
+// ── Permisos por usuario (restricción financiera) ──
+// La matriz rol×objeto es estructural (vive en código) y NO se edita por acá.
+// Ya no hay asignación de empresas: todos quedan en la empresa única.
 
 r.get('/usuarios/:id/permisos', requiereAdmin, ah(async (req, res) => {
   const id = Number(req.params.id);
   const usuario = await prisma.usuario.findFirst({ where: { id }, select: { id: true, rol: true, restriccionFinanciera: true } });
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
-  const asignadas = await prisma.usuarioEmpresa.findMany({ where: { usuarioId: id }, select: { empresaId: true } });
   res.json({
     rol: usuario.rol,
     restriccionFinanciera: usuario.restriccionFinanciera,
-    empresaIds: asignadas.map((a) => a.empresaId),
   });
 }));
 
-// Guarda empresas asignadas + restricción financiera. El rol se edita por el
-// PUT /usuarios/:id existente; acá se valida contra el rol ACTUAL del usuario.
+// Guarda la restricción financiera. El rol se edita por el PUT /usuarios/:id
+// existente; acá se valida contra el rol ACTUAL del usuario. De paso asegura la
+// asignación a la empresa única (autorreparación: sin ella, el row-level lo
+// dejaría sin ver datos).
 r.put('/usuarios/:id/permisos', requiereAdmin, ah(async (req, res) => {
   const id = Number(req.params.id);
   const usuario = await prisma.usuario.findFirst({ where: { id } });
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-  // ADMIN: acceso total por diseño. Se fuerza restriccionFinanciera=false y las
-  // asignaciones quedan intactas-pero-inertes (una degradación futura las recupera).
+  // ADMIN: acceso total por diseño. Se fuerza restriccionFinanciera=false.
   if (usuario.rol === 'ADMIN') {
     await prisma.usuario.update({ where: { id }, data: { restriccionFinanciera: false } });
-    return res.json({ ok: true, rol: 'ADMIN', restriccionFinanciera: false, empresas: 'todas', nota: 'Admin tiene acceso total; no se aplican restricciones' });
+    return res.json({ ok: true, rol: 'ADMIN', restriccionFinanciera: false, nota: 'Admin tiene acceso total; no se aplican restricciones' });
   }
 
-  const ids = [...new Set((Array.isArray(req.body.empresaIds) ? req.body.empresaIds : []).map(Number).filter(Boolean))];
-  if (!ids.length) {
-    return res.status(400).json({ error: 'Un usuario sin empresas asignadas no vería ningún dato. Asigná al menos una.' });
-  }
-  const empresasValidas = await prisma.empresa.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } });
-  if (empresasValidas.length !== ids.length) {
-    return res.status(400).json({ error: 'Alguna de las empresas indicadas no existe' });
-  }
-
-  // Diff de asignaciones. OJO con el @@unique(usuarioId, empresaId) + soft delete:
-  // re-asignar una empresa quitada debe RESTAURAR la fila (eliminado:false), no
-  // crear una nueva (violaría el unique).
-  const [activas, borradas] = await Promise.all([
-    prisma.usuarioEmpresa.findMany({ where: { usuarioId: id } }),
-    prisma.usuarioEmpresa.findMany({ where: { usuarioId: id, eliminado: true } }),
-  ]);
-  const idsActivas = activas.map((a) => a.empresaId);
-  const agregar = ids.filter((e) => !idsActivas.includes(e));
-  const quitar = activas.filter((a) => !ids.includes(a.empresaId));
-
-  await prisma.$transaction([
-    prisma.usuario.update({ where: { id }, data: { restriccionFinanciera: !!req.body.restriccionFinanciera } }),
-    // Quitar = soft delete (patrón del sistema)
-    ...quitar.map((a) => prisma.usuarioEmpresa.update({
-      where: { id: a.id },
-      data: { eliminado: true, fechaEliminacion: new Date(), eliminadoPor: req.usuario.nombre },
-    })),
-    // Agregar: restaurar si existe borrada; crear si no
-    ...agregar.map((empresaId) => {
-      const previa = borradas.find((b) => b.empresaId === empresaId);
-      return previa
-        ? prisma.usuarioEmpresa.update({ where: { id: previa.id }, data: { eliminado: false, fechaEliminacion: null, eliminadoPor: null } })
-        : prisma.usuarioEmpresa.create({ data: { usuarioId: id, empresaId } });
-    }),
-  ]);
-
-  const nombres = empresasValidas.map((e) => e.nombre);
+  await asegurarAsignacion(id);
+  const restriccionFinanciera = !!req.body.restriccionFinanciera;
+  await prisma.usuario.update({ where: { id }, data: { restriccionFinanciera } });
   logDesdeReq(req, {
     accion: 'EDITAR', entidadTipo: 'SISTEMA', entidadNombre: `Permisos de ${usuario.nombre}`,
-    valorDespues: { empresas: nombres, restriccionFinanciera: !!req.body.restriccionFinanciera },
+    valorDespues: { restriccionFinanciera },
   });
-  res.json({ ok: true, rol: usuario.rol, restriccionFinanciera: !!req.body.restriccionFinanciera, empresas: nombres });
+  res.json({ ok: true, rol: usuario.rol, restriccionFinanciera });
+}));
+
+// Asignación del usuario a la empresa única. OJO con el @@unique(usuarioId,
+// empresaId) + soft delete: si existe borrada se RESTAURA, no se crea otra.
+async function asegurarAsignacion(usuarioId) {
+  const { id: empresaId } = await empresaUnica();
+  if (await prisma.usuarioEmpresa.findFirst({ where: { usuarioId, empresaId } })) return; // activa
+  const borrada = await prisma.usuarioEmpresa.findFirst({ where: { usuarioId, empresaId, eliminado: true } });
+  if (borrada) {
+    await prisma.usuarioEmpresa.update({ where: { id: borrada.id }, data: { eliminado: false, fechaEliminacion: null, eliminadoPor: null } });
+  } else {
+    await prisma.usuarioEmpresa.create({ data: { usuarioId, empresaId } });
+  }
+}
+
+// ── Datos de Toro (la fila de la empresa única) ──
+// Nombre, NIT, régimen y dirección: los leen los PDF (cotización, proyecto,
+// pauta, flujo de caja). La moneda base es GTQ fija. Lectura para cualquier
+// sesión (la vista previa de plantillas muestra el nombre); escritura Admin.
+const datosToro = (e) => ({
+  nombre: e.nombre, nit: e.nit || '', regimenFiscal: e.regimenFiscal || '', direccion: e.direccion || '', monedaBase: 'GTQ',
+});
+
+r.get('/toro', ah(async (req, res) => {
+  res.json(datosToro(await empresaUnica()));
+}));
+
+r.put('/toro', requiereAdmin, ah(async (req, res) => {
+  const nombre = String(req.body.nombre ?? '').trim();
+  if (!nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
+  const limpio = (v) => { const t = String(v ?? '').trim(); return t || null; };
+  const antes = await empresaUnica();
+  const datos = { nombre, nit: limpio(req.body.nit), regimenFiscal: limpio(req.body.regimenFiscal), direccion: limpio(req.body.direccion) };
+  const despues = await prisma.empresa.update({ where: { id: antes.id }, data: { ...datos, monedaBase: 'GTQ' } });
+  invalidarEmpresaUnica();
+  logDesdeReq(req, {
+    accion: 'EDITAR', entidadTipo: 'SISTEMA', entidadNombre: 'Datos de Toro',
+    valorAntes: datosToro(antes), valorDespues: datosToro(despues),
+  });
+  res.json(datosToro(despues));
 }));
 
 // ── API keys del servidor MCP (BI de solo lectura) — gestión Admin-only ──

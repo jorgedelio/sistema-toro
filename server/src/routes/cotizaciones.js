@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { softDelete } from '../utils/softDelete.js';
-import { filtroEmpresa, num, fecha } from '../utils/filtros.js';
+import { num, fecha } from '../utils/filtros.js';
+import { empresaUnica, idEmpresaUnica } from '../services/empresa.js';
 import { generarPDFCotizacion, generarPDFCotizacionPlantilla } from '../services/pdf.js';
 import { crearProyectoDesde, totalCotizacion } from '../services/automatizaciones.js';
 import { r2Disponible, descargarArchivo } from '../services/storage.js';
@@ -33,12 +34,12 @@ async function bufferImagen(valor) {
   return null;
 }
 
-const incluir = { cliente: true, empresa: true, oportunidad: true, lineas: { orderBy: { orden: 'asc' } }, proyectos: { select: { id: true } } };
+const incluir = { cliente: true, oportunidad: true, lineas: { orderBy: { orden: 'asc' } }, proyectos: { select: { id: true } } };
 
 const conTotal = (c) => ({ ...c, total: totalCotizacion(c) });
 
 r.get('/', ah(async (req, res) => {
-  const where = { ...filtroEmpresa(req) };
+  const where = {};
   if (req.query.estado) where.estado = req.query.estado;
   const cotizaciones = await prisma.cotizacion.findMany({ where, orderBy: { fecha: 'desc' }, include: incluir });
   res.json(cotizaciones.map(conTotal));
@@ -72,13 +73,13 @@ const camposCotizacion = (b) => ({
 });
 
 r.post('/', ah(async (req, res) => {
-  const { empresaId, clienteId, oportunidadId, lineas } = req.body;
+  const { clienteId, oportunidadId, lineas } = req.body;
   const anio = new Date().getFullYear();
   const cotizacion = await prisma.$transaction(async (tx) => {
     const creada = await tx.cotizacion.create({
       data: {
         numero: `TMP-${Date.now()}`,
-        empresaId: num(empresaId),
+        empresaId: await idEmpresaUnica(),
         clienteId: num(clienteId),
         oportunidadId: num(oportunidadId) || null,
         ...camposCotizacion(req.body),
@@ -108,7 +109,7 @@ r.post('/:id/duplicar', ah(async (req, res) => {
     const creada = await tx.cotizacion.create({
       data: {
         numero: `TMP-${Date.now()}`,
-        empresaId: num(b.empresaId) ?? orig.empresaId,
+        empresaId: await idEmpresaUnica(),
         clienteId: num(b.clienteId) ?? orig.clienteId,
         oportunidadId: null,
         estado: 'BORRADOR',
@@ -193,7 +194,7 @@ r.post('/:id/convertir', ah(async (req, res) => {
 r.get('/:id/pdf', ah(async (req, res) => {
   const cotizacion = await prisma.cotizacion.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
-    include: { ...incluir, plantillaRef: { include: { empresaEmisora: true } } },
+    include: { ...incluir, plantillaRef: true },
   });
 
   // Resolver plantilla: la asociada, o la predeterminada como respaldo
@@ -201,7 +202,6 @@ r.get('/:id/pdf', ah(async (req, res) => {
   if (!plantilla) {
     plantilla = await prisma.plantillaCotizacion.findFirst({
       where: { porDefecto: true },
-      include: { empresaEmisora: true },
     });
   }
 
@@ -211,7 +211,7 @@ r.get('/:id/pdf', ah(async (req, res) => {
   if (!plantilla) {
     const { logoOscuro, logoClaro } = await obtenerConfig();
     const logoBuffer = await bufferImagen(logoOscuro || logoClaro);
-    return generarPDFCotizacion(cotizacion, { logoBuffer }, res);
+    return generarPDFCotizacion(cotizacion, { logoBuffer, emisor: await empresaUnica() }, res);
   }
 
   const tema = req.query.tema === 'oscuro' ? 'oscuro' : 'claro';
@@ -223,7 +223,7 @@ r.get('/:id/pdf', ah(async (req, res) => {
     logoBuffer = await bufferImagen(tema === 'oscuro' ? (logoOscuro || logoClaro) : (logoClaro || logoOscuro));
   }
 
-  generarPDFCotizacionPlantilla(cotizacion, plantilla, { tema, logoBuffer }, res);
+  generarPDFCotizacionPlantilla(cotizacion, plantilla, { tema, logoBuffer, emisor: await empresaUnica() }, res);
 }));
 
 r.delete('/:id', ah(async (req, res) => {

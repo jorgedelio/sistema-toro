@@ -3,13 +3,14 @@ import multer from 'multer';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { softDelete } from '../utils/softDelete.js';
-import { filtroEmpresa, num, fecha } from '../utils/filtros.js';
+import { num, fecha } from '../utils/filtros.js';
+import { idEmpresaUnica } from '../services/empresa.js';
 import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
 
 const r = Router();
 
-const CAMPOS_COSTO = ['empresaId', 'proyectoId', 'pautaId', 'colaboradorId', 'descripcion', 'monto', 'moneda', 'tipo', 'periodicidad', 'fecha'];
+const CAMPOS_COSTO = ['proyectoId', 'pautaId', 'colaboradorId', 'descripcion', 'monto', 'moneda', 'tipo', 'periodicidad', 'fecha'];
 const nombreCosto = (c) => `${c?.descripcion || 'Costo'}${c?.monto != null ? ` — ${c.moneda === 'USD' ? '$' : 'Q'}${Number(c.monto).toLocaleString('es-GT')}` : ''}`;
 
 // Comprobantes adjuntos (mismo patrón que oportunidades/:id/archivo):
@@ -24,23 +25,23 @@ const comprobantesMeta = (arr) => (Array.isArray(arr) ? arr : []).map((a, idx) =
 const conMeta = (c) => (c ? { ...c, comprobantes: comprobantesMeta(c.comprobantes) } : c);
 
 r.get('/', ah(async (req, res) => {
-  const where = { ...filtroEmpresa(req) };
+  const where = {};
   if (req.query.proyectoId) where.proyectoId = Number(req.query.proyectoId);
   if (req.query.pautaId) where.pautaId = Number(req.query.pautaId);
   if (req.query.tipo) where.tipo = req.query.tipo;
   const costos = await prisma.costo.findMany({
     where,
     orderBy: { fecha: 'desc' },
-    include: { empresa: true, proyecto: true, pauta: true, colaborador: true },
+    include: { proyecto: true, pauta: true, colaborador: true },
   });
   res.json(costos.map(conMeta));
 }));
 
 r.post('/', ah(async (req, res) => {
-  const { empresaId, proyectoId, pautaId, colaboradorId, descripcion, monto, moneda, tipo, periodicidad, fecha: f } = req.body;
+  const { proyectoId, pautaId, colaboradorId, descripcion, monto, moneda, tipo, periodicidad, fecha: f } = req.body;
   const costo = await prisma.costo.create({
     data: {
-      empresaId: num(empresaId),
+      empresaId: await idEmpresaUnica(),
       proyectoId: num(proyectoId) || null,
       pautaId: num(pautaId) || null,
       colaboradorId: num(colaboradorId) || null,
@@ -57,12 +58,11 @@ r.post('/', ah(async (req, res) => {
 }));
 
 r.put('/:id', ah(async (req, res) => {
-  const { empresaId, proyectoId, pautaId, colaboradorId, descripcion, monto, moneda, tipo, periodicidad, fecha: f } = req.body;
+  const { proyectoId, pautaId, colaboradorId, descripcion, monto, moneda, tipo, periodicidad, fecha: f } = req.body;
   const antes = await prisma.costo.findUnique({ where: { id: Number(req.params.id) } });
   const costo = await prisma.costo.update({
     where: { id: Number(req.params.id) },
     data: {
-      empresaId: num(empresaId),
       proyectoId: num(proyectoId) || null,
       pautaId: num(pautaId) || null,
       colaboradorId: num(colaboradorId) || null,

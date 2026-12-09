@@ -80,6 +80,14 @@ describe('validador de inputSchema (a mano)', () => {
     expect(validarArgs(schema, { anio: 2026, estado: 'C' }).join()).toContain('uno de');
     expect(validarArgs(schema, { anio: 2026, otro: 1 }).join()).toContain('desconocido');
   });
+
+  it('empresa única: ninguna tool acepta empresaId (se rechaza explícito, no se ignora)', async () => {
+    const { TOOLS_FINANCIERAS } = await import('../tools/financieras.js');
+    for (const tool of TOOLS_FINANCIERAS) {
+      expect(tool.inputSchema.properties.empresaId).toBeUndefined();
+      expect(validarArgs(tool.inputSchema, { empresaId: 1 }).join()).toContain('desconocido');
+    }
+  });
 });
 
 describe('solo lectura estructural (dbLectura)', () => {

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { softDelete } from '../utils/softDelete.js';
-import { filtroEmpresa, num, fecha, fechaONull } from '../utils/filtros.js';
+import { num, fecha, fechaONull } from '../utils/filtros.js';
+import { empresaUnica, idEmpresaUnica } from '../services/empresa.js';
 import { utilidadDeProyecto } from '../services/reportes.js';
 import { generarPDFProyecto } from '../services/pdf.js';
 import { obtenerConfig } from '../services/config.js';
@@ -13,7 +14,7 @@ import { logDesdeReq, diffCampos } from '../services/log.js';
 const r = Router();
 
 const ETAPA_INICIAL = 'GRABACION';
-const CAMPOS_PROYECTO = ['empresaId', 'clienteId', 'nombre', 'tipo', 'valorTotal', 'moneda', 'fechaInicio', 'fechaFin', 'margenObjetivo', 'numEpisodios', 'estado', 'notas'];
+const CAMPOS_PROYECTO = ['clienteId', 'nombre', 'tipo', 'valorTotal', 'moneda', 'fechaInicio', 'fechaFin', 'margenObjetivo', 'numEpisodios', 'estado', 'notas'];
 
 // Logo de marca según el tema (data URL o clave R2) → Buffer para incrustar en el PDF
 async function logoBufferPorTema(tema) {
@@ -36,13 +37,13 @@ async function logoBufferPorTema(tema) {
 }
 
 r.get('/', ah(async (req, res) => {
-  const where = { ...filtroEmpresa(req) };
+  const where = {};
   if (req.query.clienteId) where.clienteId = Number(req.query.clienteId);
   if (req.query.estado) where.estado = req.query.estado;
   const proyectos = await prisma.proyecto.findMany({
     where,
     orderBy: [{ estado: 'asc' }, { fechaInicio: 'desc' }],
-    include: { cliente: true, empresa: true, cuotas: { where: { eliminado: false } }, _count: { select: { unidades: true } } },
+    include: { cliente: true, cuotas: { where: { eliminado: false } }, _count: { select: { unidades: true } } },
   });
   res.json(proyectos);
 }));
@@ -52,7 +53,6 @@ r.get('/:id', ah(async (req, res) => {
     where: { id: Number(req.params.id) },
     include: {
       cliente: true,
-      empresa: true,
       cotizacion: true,
       cuotas: { where: { eliminado: false }, orderBy: { fechaVencimiento: 'asc' } },
       costos: { include: { colaborador: true }, orderBy: { fecha: 'desc' } },
@@ -69,7 +69,6 @@ r.get('/:id/pdf', ah(async (req, res) => {
     where: { id: Number(req.params.id) },
     include: {
       cliente: true,
-      empresa: true,
       cuotas: { where: { eliminado: false }, orderBy: { fechaVencimiento: 'asc' } },
       costos: { include: { colaborador: true }, orderBy: { fecha: 'desc' } },
     },
@@ -78,16 +77,16 @@ r.get('/:id/pdf', ah(async (req, res) => {
   const tema = req.query.tema === 'oscuro' ? 'oscuro' : 'claro';
   const logoBuffer = await logoBufferPorTema(tema);
   logDesdeReq(req, { accion: 'EXPORTAR_PDF', entidadTipo: 'PROYECTO', entidadId: proyecto.id, entidadNombre: proyecto.nombre });
-  await generarPDFProyecto(proyecto, utilidad, { tema, logoBuffer }, res);
+  await generarPDFProyecto(proyecto, utilidad, { tema, logoBuffer, emisor: await empresaUnica() }, res);
 }));
 
 // Crea proyecto + plan de pagos (cuotas[]) + unidades de producción si numEpisodios
 r.post('/', ah(async (req, res) => {
-  const { empresaId, clienteId, cotizacionId, oportunidadId, nombre, tipo, valorTotal, moneda,
+  const { clienteId, cotizacionId, oportunidadId, nombre, tipo, valorTotal, moneda,
           fechaInicio, fechaFin, margenObjetivo, numEpisodios, notas, cuotas } = req.body;
   const proyecto = await prisma.proyecto.create({
     data: {
-      empresaId: num(empresaId),
+      empresaId: await idEmpresaUnica(),
       clienteId: num(clienteId),
       cotizacionId: num(cotizacionId) || null,
       oportunidadId: num(oportunidadId) || null,
@@ -137,7 +136,7 @@ r.post('/:id/duplicar', ah(async (req, res) => {
     include: { cuotas: { orderBy: { numero: 'asc' } }, costos: true },
   });
   const b = req.body;
-  const empresaId = num(b.empresaId) ?? orig.empresaId;
+  const empresaId = await idEmpresaUnica();
   const tipo = b.tipo || orig.tipo;
   const moneda = b.moneda || orig.moneda;
   const fechaInicio = fecha(b.fechaInicio) || new Date();
@@ -171,13 +170,12 @@ r.post('/:id/duplicar', ah(async (req, res) => {
 }));
 
 r.put('/:id', ah(async (req, res) => {
-  const { empresaId, clienteId, nombre, tipo, valorTotal, moneda, fechaInicio, fechaFin,
+  const { clienteId, nombre, tipo, valorTotal, moneda, fechaInicio, fechaFin,
           margenObjetivo, numEpisodios, estado, notas } = req.body;
   const antes = await prisma.proyecto.findUnique({ where: { id: Number(req.params.id) } });
   const proyecto = await prisma.proyecto.update({
     where: { id: Number(req.params.id) },
     data: {
-      empresaId: num(empresaId),
       clienteId: num(clienteId),
       nombre,
       tipo,

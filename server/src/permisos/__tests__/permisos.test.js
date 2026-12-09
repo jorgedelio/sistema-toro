@@ -4,11 +4,12 @@ import { describe, it, expect } from 'vitest';
 import { resolverPermisos } from '../resolver.js';
 import { capacidadDeMetodo, verificarObjeto } from '../objetos.js';
 import { limpiarFinanciero, camposProtegidosEn, rechazarEscrituraProtegida } from '../campos.js';
-import { verificarEmpresaSolicitada, FILTRO_EMPRESA_POR_MODELO, validarCreateEnScope } from '../empresas.js';
+import { FILTRO_EMPRESA_POR_MODELO } from '../empresas.js';
 import { PERMISOS_ADMIN } from '../matriz.js';
 
-// db falsa: usuarioEmpresa.findMany + empresa.findMany
-const dbCon = (asignadas, empresas = [1, 2, 3, 4]) => ({
+// db falsa: usuarioEmpresa.findMany + empresa.findMany. Por defecto, la empresa
+// única (id 1): Toro es la única empresa y todos los usuarios quedan asignados.
+const dbCon = (asignadas, empresas = [1]) => ({
   usuarioEmpresa: { findMany: async () => asignadas.map((empresaId) => ({ empresaId })) },
   empresa: { findMany: async () => empresas.map((id) => ({ id })) },
 });
@@ -25,18 +26,11 @@ describe('resolución del objeto de permisos efectivos', () => {
     expect(p.objetos.papelera.canDestroy).toBe(true);
   });
 
-  it('usuario con TODAS las empresas → empresaIds null (sin filtro row-level)', async () => {
-    const p = await resolverPermisos({ id: 2, rol: 'EDITOR' }, { db: dbCon([1, 2, 3, 4]) });
+  it('usuario asignado a la empresa única → empresaIds null (row-level inerte)', async () => {
+    const p = await resolverPermisos({ id: 2, rol: 'EDITOR' }, { db: dbCon([1]) });
     expect(p.empresaIds).toBe(null);
     expect(p.objetos.proyecto.canUpdate).toBe(true);
     expect(p.objetos.nota.canRead).toBe(true); // sin restricción de empresa → notas ok
-  });
-
-  it('usuario con empresas recortadas → scope + nota/log NEGADOS (fail-closed, TODO v2)', async () => {
-    const p = await resolverPermisos({ id: 2, rol: 'EDITOR' }, { db: dbCon([2]) });
-    expect(p.empresaIds).toEqual([2]);
-    expect(p.objetos.nota.canRead).toBe(false);
-    expect(p.objetos.log.canRead).toBe(false);
   });
 
   it('asignación VACÍA (rota) → no ve nada, pero es fail-closed, no error', async () => {
@@ -45,7 +39,7 @@ describe('resolución del objeto de permisos efectivos', () => {
   });
 
   it('rol desconocido → NADA en todos los objetos (fail-closed)', async () => {
-    const p = await resolverPermisos({ id: 9, rol: 'INVITADO' }, { db: dbCon([1, 2, 3, 4]) });
+    const p = await resolverPermisos({ id: 9, rol: 'INVITADO' }, { db: dbCon([1]) });
     expect(Object.values(p.objetos).every((c) => !c.canRead)).toBe(true);
   });
 
@@ -116,43 +110,14 @@ describe('capa 2 — field-level financiero', () => {
   });
 });
 
+// Inerte con la empresa única (todos asignados → empresaIds null), pero el código
+// sigue: se conserva el test del constructor de filtros. Los de aislamiento entre
+// empresas (scope recortado, create cruzado, anti-spoof) se borraron.
 describe('capa 3 — row-level por empresa', () => {
   it('cadenas por relación construyen el filtro anidado correcto', () => {
     expect(FILTRO_EMPRESA_POR_MODELO.cliente([2])).toEqual({ empresaId: { in: [2] } });
     expect(FILTRO_EMPRESA_POR_MODELO.cuotaPago([2])).toEqual({ proyecto: { empresaId: { in: [2] } } });
     expect(FILTRO_EMPRESA_POR_MODELO.costoCampania([2, 3])).toEqual({ campania: { pauta: { empresaId: { in: [2, 3] } } } });
     expect(FILTRO_EMPRESA_POR_MODELO.empresa([2])).toEqual({ id: { in: [2] } });
-  });
-
-  it('create cruzado: hijo con padre fuera del scope → denegado ANTES del insert', async () => {
-    // db scopeada simulada: el padre solo es visible si pertenece a la empresa 2
-    const padres = { 1: { id: 1, empresaId: 1 }, 7: { id: 7, empresaId: 2 } };
-    const db = { proyecto: { findFirst: async ({ where }) => (padres[where.id]?.empresaId === 2 ? { id: where.id } : null) } };
-
-    // padre de OTRA empresa → denegado
-    const cruzado = await validarCreateEnScope('cuotaPago', { proyectoId: 1, monto: 99 }, [2], db);
-    expect(cruzado.ok).toBe(false);
-    // padre propio → permitido
-    expect((await validarCreateEnScope('cuotaPago', { proyectoId: 7 }, [2], db)).ok).toBe(true);
-    // forma connect anidada también se resuelve
-    expect((await validarCreateEnScope('cuotaPago', { proyecto: { connect: { id: 1 } } }, [2], db)).ok).toBe(false);
-    // sin parentId resoluble → fail-closed
-    expect((await validarCreateEnScope('cuotaPago', { monto: 99 }, [2], db)).ok).toBe(false);
-  });
-
-  it('create directo: data.empresaId fuera del scope o ausente → denegado', async () => {
-    expect((await validarCreateEnScope('cliente', { empresaId: 4 }, [2], {})).ok).toBe(false);
-    expect((await validarCreateEnScope('cliente', { empresaId: 2 }, [2], {})).ok).toBe(true);
-    expect((await validarCreateEnScope('cliente', { nombre: 'X' }, [2], {})).ok).toBe(false); // sin empresa → fail-closed
-  });
-
-  it('guard anti-spoof: pedir una empresa no asignada → 403; asignada → pasa', () => {
-    const conScope = { permisos: { empresaIds: [2] }, query: { empresaId: '4' }, body: {} };
-    expect(verificarEmpresaSolicitada(conScope).ok).toBe(false);
-    expect(verificarEmpresaSolicitada({ permisos: { empresaIds: [2] }, query: { empresaId: '2' }, body: {} }).ok).toBe(true);
-    // spoof por body (creates)
-    expect(verificarEmpresaSolicitada({ permisos: { empresaIds: [2] }, query: {}, body: { empresaId: 4 } }).ok).toBe(false);
-    // sin restricción: cualquier empresa
-    expect(verificarEmpresaSolicitada({ permisos: { empresaIds: null }, query: { empresaId: '4' }, body: {} }).ok).toBe(true);
   });
 });

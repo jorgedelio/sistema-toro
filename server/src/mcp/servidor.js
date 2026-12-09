@@ -67,14 +67,12 @@ async function toolsCall(params, req) {
     if (!permisos.admin) {
       const veredicto = verificarObjeto(permisos, tool.objeto, 'canRead');
       if (!veredicto.ok) throw new RpcError(ERRORES.PERMISO_DENEGADO, veredicto.error);
-      // guard anti-spoof: pedir una empresa no asignada por argumento
-      if (args.empresaId !== undefined && permisos.empresaIds && !permisos.empresaIds.includes(Number(args.empresaId))) {
-        throw new RpcError(ERRORES.PERMISO_DENEGADO, 'No tenés acceso a los datos de esa empresa');
-      }
     }
   }
 
   // ── Ejecución bajo el scope row-level (la extensión Prisma hace el resto) ──
+// Con la empresa única el scope es null para todos (capa inerte); se conserva
+// el camino para no divergir de las rutas HTTP.
   const ejecutar = () => tool.execute(args, { db: dbLectura, usuario: req.usuarioMcp });
   let datos = permisos && !permisos.admin && permisos.empresaIds
     ? await contextoPermisos.run({ empresaIds: permisos.empresaIds }, ejecutar)

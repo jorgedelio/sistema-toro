@@ -13,24 +13,22 @@ export const kpisFinancieros = {
     properties: {
       desde: { type: 'string', description: 'Fecha inicial YYYY-MM-DD (opcional)' },
       hasta: { type: 'string', description: 'Fecha final YYYY-MM-DD (opcional)' },
-      empresaId: { type: 'number', description: 'Limitar a una empresa por su id (opcional; sin él, consolidado de todas)' },
     },
   },
-  execute: ({ desde, hasta, empresaId }) => kpis({ desde, hasta, empresaId }),
+  execute: ({ desde, hasta }) => kpis({ desde, hasta }),
 };
 
 export const trayectoria = {
   name: 'trayectoria_mensual',
   objeto: 'bi',
-  description: 'Trayectoria mensual del año: ingreso recurrente, de proyecto, variable y utilidad proyectada por mes (muestra la caída al terminar proyectos). Montos en GTQ.',
+  description: 'Trayectoria mensual del año: ingreso recurrente, de proyecto y utilidad proyectada por mes (muestra la caída al terminar proyectos). Montos en GTQ.',
   inputSchema: {
     type: 'object',
     properties: {
       anio: { type: 'number', description: 'Año (default: año en curso)' },
-      empresaId: { type: 'number', description: 'Limitar a una empresa (opcional)' },
     },
   },
-  execute: ({ anio, empresaId }) => trayectoriaMensual({ anio: anio || new Date().getFullYear(), empresaId }),
+  execute: ({ anio }) => trayectoriaMensual({ anio: anio || new Date().getFullYear() }),
 };
 
 export const flujo = {
@@ -41,23 +39,17 @@ export const flujo = {
     type: 'object',
     properties: {
       anio: { type: 'number', description: 'Año (default: año en curso)' },
-      empresaId: { type: 'number', description: 'Limitar a una empresa (opcional)' },
     },
   },
-  execute: ({ anio, empresaId }) => flujoCaja({ anio: anio || new Date().getFullYear(), empresaId }),
+  execute: ({ anio }) => flujoCaja({ anio: anio || new Date().getFullYear() }),
 };
 
 export const utilidadProyectos = {
   name: 'utilidad_por_proyecto',
   objeto: 'bi',
   description: 'Utilidad detallada por proyecto: ingreso, IVA, ISR, costos directos, overhead prorrateado, utilidad neta y margen. En GTQ.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      empresaId: { type: 'number', description: 'Limitar a una empresa (opcional)' },
-    },
-  },
-  execute: ({ empresaId }) => utilidadPorProyecto({ empresaId }),
+  inputSchema: { type: 'object', properties: {} },
+  execute: () => utilidadPorProyecto(),
 };
 
 export const TOOLS_FINANCIERAS = [kpisFinancieros, trayectoria, flujo, utilidadProyectos];

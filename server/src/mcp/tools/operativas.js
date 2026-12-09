@@ -6,7 +6,7 @@ import { utilidadDeProyecto } from '../../services/reportes.js';
 export const proyectos = {
   name: 'proyectos',
   objeto: 'proyecto',
-  description: 'Proyectos con cliente, empresa, tipo (RECURRENTE = mensualidad / PROYECTO = alcance cerrado), valor, fechas y estado (ACTIVO, PAUSADO, TERMINADO). Con detalleId devuelve además el desglose financiero de ese proyecto (ingreso, IVA, ISR, costos, utilidad).',
+  description: 'Proyectos con cliente, tipo (RECURRENTE = mensualidad / PROYECTO = alcance cerrado), valor, fechas y estado (ACTIVO, PAUSADO, TERMINADO). Con detalleId devuelve además el desglose financiero de ese proyecto (ingreso, IVA, ISR, costos, utilidad).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -19,14 +19,14 @@ export const proyectos = {
     if (detalleId) {
       const p = await db.proyecto.findFirst({
         where: { id: detalleId },
-        include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } }, cuotas: true, costos: true },
+        include: { cliente: { select: { nombre: true } }, cuotas: true, costos: true },
       });
       if (!p) return { error: 'Proyecto no encontrado (o fuera de tu alcance)' };
       return { ...p, utilidad: await utilidadDeProyecto(p) };
     }
     return db.proyecto.findMany({
       where: { ...(estado ? { estado } : {}), ...(tipo ? { tipo } : {}) },
-      include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } } },
+      include: { cliente: { select: { nombre: true } } },
       orderBy: { fechaInicio: 'desc' },
       take: 200,
     });
@@ -78,7 +78,7 @@ export const cuotas = {
     };
     const lista = await db.cuotaPago.findMany({
       where,
-      include: { proyecto: { select: { nombre: true, cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } } } } },
+      include: { proyecto: { select: { nombre: true, cliente: { select: { nombre: true } } } } },
       orderBy: { fechaVencimiento: 'asc' },
       take: 300,
     });
@@ -87,7 +87,7 @@ export const cuotas = {
       fechaVencimiento: c.fechaVencimiento, fechaPago: c.fechaPago, numeroFactura: c.numeroFactura,
       estado: c.estado === 'PAGADA' ? 'PAGADA' : c.estado === 'ENVIADA' ? 'ENVIADA'
         : new Date(c.fechaVencimiento) < ahora ? 'VENCIDA' : 'PENDIENTE',
-      proyecto: c.proyecto?.nombre, cliente: c.proyecto?.cliente?.nombre, empresa: c.proyecto?.empresa?.nombre,
+      proyecto: c.proyecto?.nombre, cliente: c.proyecto?.cliente?.nombre,
     }));
   },
 };

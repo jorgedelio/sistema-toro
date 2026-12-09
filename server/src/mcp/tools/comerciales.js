@@ -23,13 +23,13 @@ export const cotizaciones = {
       : estado ? { estado } : {};
     const lista = await db.cotizacion.findMany({
       where,
-      include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } }, lineas: true },
+      include: { cliente: { select: { nombre: true } }, lineas: true },
       orderBy: { fecha: 'desc' },
       take: 200,
     });
     return lista.map((c) => ({
       id: c.id, numero: c.numero, estado: c.estado, moneda: c.moneda,
-      cliente: c.cliente.nombre, empresa: c.empresa.nombre,
+      cliente: c.cliente.nombre,
       proyectoNombre: c.proyectoNombre,
       fecha: c.fecha, diasDesdeEmision: Math.floor((Date.now() - new Date(c.fecha)) / DIA_MS),
       total: totalCotizacion(c),
@@ -40,7 +40,7 @@ export const cotizaciones = {
 export const pipeline = {
   name: 'pipeline_oportunidades',
   objeto: 'oportunidad',
-  description: 'Pipeline de ventas: oportunidades con etapa, valor estimado, probabilidad, cliente y empresa. Etapas: LEAD, CONTACTO_INICIAL, REUNION_AGENDADA, HACIENDO_COTIZACION, COTIZACION_ENVIADA, CIERRE_GANADO, CIERRE_PERDIDO.',
+  description: 'Pipeline de ventas: oportunidades con etapa, valor estimado, probabilidad y cliente. Etapas: LEAD, CONTACTO_INICIAL, REUNION_AGENDADA, HACIENDO_COTIZACION, COTIZACION_ENVIADA, CIERRE_GANADO, CIERRE_PERDIDO.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -50,7 +50,7 @@ export const pipeline = {
   async execute({ etapa }, { db }) {
     return db.oportunidad.findMany({
       where: etapa ? { etapa } : {},
-      include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } } },
+      include: { cliente: { select: { nombre: true } } },
       orderBy: [{ etapa: 'asc' }, { posicion: 'asc' }],
       take: 200,
     });

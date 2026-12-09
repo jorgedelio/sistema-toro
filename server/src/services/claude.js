@@ -12,7 +12,7 @@ function cliente() {
 }
 
 // ── Asistente de cotizaciones: brief en lenguaje natural → borrador estructurado ──
-export async function generarCotizacionIA({ brief, empresaNombre }) {
+export async function generarCotizacionIA({ brief }) {
   const respuesta = await cliente().messages.create({
     model: MODELO,
     max_tokens: 2000,
@@ -20,8 +20,7 @@ export async function generarCotizacionIA({ brief, empresaNombre }) {
 Generas borradores de cotización a partir de un brief. Reglas:
 - Los precios SIEMPRE incluyen IVA (12%). Precios en GTQ salvo que el brief pida USD.
 - Desglosa el trabajo en líneas concretas de servicio con cantidad y precio unitario razonables para el mercado guatemalteco.
-- Clasifica el ingreso como RECURRENTE (mensualidad sin fecha de fin) o PROYECTO (alcance cerrado).
-${empresaNombre ? `- La cotización es de la empresa: ${empresaNombre}.` : ''}`,
+- Clasifica el ingreso como RECURRENTE (mensualidad sin fecha de fin) o PROYECTO (alcance cerrado).`,
     tools: [{
       name: 'borrador_cotizacion',
       description: 'Devuelve el borrador estructurado de la cotización',
@@ -63,7 +62,7 @@ const HERRAMIENTAS_BI = [
   { name: 'obtener_kpis', description: 'KPIs actuales: facturación, MRR, utilidad, clientes activos, caja, meses de colchón, conversión de ventas', input_schema: { type: 'object', properties: {} } },
   { name: 'trayectoria_mensual', description: 'Ingreso y utilidad proyectados por mes del año (separado en recurrente y proyecto)', input_schema: { type: 'object', properties: { anio: { type: 'number' } } } },
   { name: 'utilidad_proyectos', description: 'Utilidad detallada por proyecto: ingreso, impuestos, costos directos, overhead, margen', input_schema: { type: 'object', properties: {} } },
-  { name: 'listar_clientes', description: 'Lista de clientes con empresa y estado', input_schema: { type: 'object', properties: {} } },
+  { name: 'listar_clientes', description: 'Lista de clientes con su estado', input_schema: { type: 'object', properties: {} } },
   { name: 'listar_oportunidades', description: 'Pipeline de ventas: oportunidades con etapa, valor y probabilidad', input_schema: { type: 'object', properties: {} } },
   { name: 'cuotas_pendientes', description: 'Facturas/cuotas pendientes y vencidas con fechas y montos', input_schema: { type: 'object', properties: {} } },
 ];
@@ -72,11 +71,11 @@ async function ejecutarHerramientaBI(nombre, input) {
   switch (nombre) {
     case 'obtener_kpis': return kpis({});
     case 'trayectoria_mensual': return trayectoriaMensual({ anio: input.anio || new Date().getFullYear() });
-    case 'utilidad_proyectos': return utilidadPorProyecto({});
+    case 'utilidad_proyectos': return utilidadPorProyecto();
     case 'listar_clientes':
-      return prisma.cliente.findMany({ include: { empresa: { select: { nombre: true } } }, take: 200 });
+      return prisma.cliente.findMany({ take: 200 });
     case 'listar_oportunidades':
-      return prisma.oportunidad.findMany({ include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } } }, take: 200 });
+      return prisma.oportunidad.findMany({ include: { cliente: { select: { nombre: true } } }, take: 200 });
     case 'cuotas_pendientes':
       return prisma.cuotaPago.findMany({
         where: { estado: 'PENDIENTE' },
@@ -120,7 +119,6 @@ export async function clientesDormidos() {
   const clientes = await prisma.cliente.findMany({
     where: { activo: true },
     include: {
-      empresa: { select: { nombre: true } },
       proyectos: { orderBy: { fechaInicio: 'desc' }, take: 1, include: { cuotas: { where: { estado: 'PAGADA' } } } },
       oportunidades: { orderBy: { fechaCreacion: 'desc' }, take: 1 },
     },
@@ -132,7 +130,7 @@ export async function clientesDormidos() {
   });
   const perdidas = await prisma.oportunidad.findMany({
     where: { enReactivacion: true },
-    include: { cliente: { select: { nombre: true } }, empresa: { select: { nombre: true } } },
+    include: { cliente: { select: { nombre: true } } },
   });
   return { dormidos, perdidas };
 }
@@ -141,7 +139,7 @@ export async function sugerirProspeccion() {
   const { dormidos, perdidas } = await clientesDormidos();
   const contexto = {
     clientesDormidos: dormidos.map((c) => ({
-      nombre: c.nombre, empresa: c.empresa.nombre,
+      nombre: c.nombre,
       ultimoProyecto: c.proyectos[0] ? { nombre: c.proyectos[0].nombre, estado: c.proyectos[0].estado, fin: c.proyectos[0].fechaFin } : null,
     })),
     negociosPerdidos: perdidas.map((o) => ({ nombre: o.nombre, cliente: o.cliente.nombre, motivo: o.motivoPerdida, valor: Number(o.valorEstimado) })),

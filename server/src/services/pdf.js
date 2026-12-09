@@ -46,8 +46,11 @@ function textoSobre(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#000000' : '#ffffff';
 }
 
+// `emisor` = la empresa única (Datos de Toro: nombre, nit, direccion), la pasan las rutas.
+const lineaEmisor = (emisor) => [emisor?.nombre, emisor?.nit ? `NIT ${emisor.nit}` : null].filter(Boolean).join(' · ');
+
 export function generarPDFCotizacion(cotizacion, opciones, res) {
-  const { logoBuffer = null } = opciones || {};
+  const { logoBuffer = null, emisor = null } = opciones || {};
   const marca = PLANTILLAS[cotizacion.plantilla] || PLANTILLAS.toro;
   const s = simbolo(cotizacion.moneda);
   const total = totalCotizacion(cotizacion);
@@ -127,7 +130,9 @@ export function generarPDFCotizacion(cotizacion, opciones, res) {
     y += 16;
     doc.text(cotizacion.notas, 50, y, { width: doc.page.width - 100 });
   }
-  doc.fill(NARANJA).font('Inter').fontSize(9).text(`${marca.titulo} — ${cotizacion.empresa.nombre}`, 50, doc.page.height - 60);
+  doc.page.margins.bottom = 0; // el pie vive bajo el margen: sin esto PDFKit abriría otra página
+  doc.fill(NARANJA).font('Inter').fontSize(9).text([marca.titulo, lineaEmisor(emisor)].filter(Boolean).join(' — '), 50, doc.page.height - 66);
+  if (emisor?.direccion) doc.fill(GRIS).font('Inter').fontSize(8.5).text(emisor.direccion, 50, doc.page.height - 53, { width: doc.page.width - 100 });
 
   doc.end();
 }
@@ -203,7 +208,7 @@ export async function generarPDFProyecto(proyecto, utilidad, opciones, res) {
   const tipo = proyecto.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto';
   const valorTxt = `${s}${fmt(proyecto.valorTotal)}${proyecto.tipo === 'RECURRENTE' ? '/mes' : ''}`;
   const meta = [
-    proyecto.cliente.nombre, proyecto.empresa.nombre, tipo, valorTxt,
+    proyecto.cliente.nombre, tipo, valorTxt,
     `${fechaLarga(proyecto.fechaInicio)} – ${proyecto.fechaFin ? fechaLarga(proyecto.fechaFin) : 'sin fin'}`,
     ESTADO_PROY[proyecto.estado] || proyecto.estado,
   ].join('   ·   ');
@@ -416,7 +421,7 @@ export function generarPDFPauta(pauta, opciones, res) {
       .rect(bx + (bw + gap) * 2, by - 16, bw, 16).fill(); }
   doc.fill('#ffffff').font('Helvetica-Bold').fontSize(18).text(pauta.nombre, X + 52, y + 16, { width: ANCHO - 64, ellipsis: true, lineBreak: false });
   y += hH + 12;
-  doc.fill(T.tenue).font('Helvetica').fontSize(9).text(`${pauta.empresa.nombre}   ·   ${MESES_PDF[pauta.mes - 1]} ${pauta.anio}`, X, y, { width: ANCHO });
+  doc.fill(T.tenue).font('Helvetica').fontSize(9).text(`${MESES_PDF[pauta.mes - 1]} ${pauta.anio}`, X, y, { width: ANCHO });
   y = doc.y + 10;
 
   // 6 KPIs de resultados
@@ -545,7 +550,7 @@ function nuevaPaginaSi(doc, y, alto, fondo) {
 // ── Cotización con plantilla editable (estilo CleanMyMac, gradientes y tema) ──
 // opciones: { tema: 'claro'|'oscuro', logoBuffer: Buffer|null }
 export function generarPDFCotizacionPlantilla(cotizacion, plantilla, opciones, res) {
-  const { tema = 'claro', logoBuffer = null } = opciones || {};
+  const { tema = 'claro', logoBuffer = null, emisor = null } = opciones || {};
   const oscuro = tema === 'oscuro';
   const T = oscuro
     ? { bg: '#0a0a0a', card: '#171717', borde: '#2a2a2a', texto: '#f5f5f5', tenue: '#a3a3a3', linea: '#262626', zebra: '#1c1c1c' }
@@ -679,11 +684,11 @@ export function generarPDFCotizacionPlantilla(cotizacion, plantilla, opciones, r
   if (plantilla?.bancoNombre) bancarios.push(plantilla.bancoNombre + (plantilla.bancoMoneda ? ` · ${plantilla.bancoMoneda}` : ''));
   if (plantilla?.bancoCuentaNombre) bancarios.push(plantilla.bancoCuentaNombre);
   if (plantilla?.bancoCuentaNumero) bancarios.push(`Cuenta: ${plantilla.bancoCuentaNumero}`);
-  const contacto = [plantilla?.contactoTelefono, plantilla?.contactoEmail, plantilla?.contactoWeb].filter(Boolean);
+  // Columna derecha: contacto de la plantilla + dirección de Toro (máx. 3 líneas: cabe en el footer)
+  const contacto = [plantilla?.contactoTelefono, plantilla?.contactoEmail, plantilla?.contactoWeb, emisor?.direccion].filter(Boolean).slice(0, 3);
   doc.fill(fc).font('Helvetica-Bold').fontSize(8).text('DATOS BANCARIOS', X, yFooter + 14, { characterSpacing: 1 });
   doc.font('Helvetica').fontSize(8.5).fillOpacity(0.92).text(bancarios.join('\n') || '—', X, yFooter + 26, { width: ANCHO / 2 - 10, lineBreak: false });
-  const empresaEmisora = plantilla?.empresaEmisora?.nombre || cotizacion.empresa.nombre;
-  doc.fillOpacity(1).font('Helvetica-Bold').fontSize(8).text(empresaEmisora.toUpperCase(), X + ANCHO / 2, yFooter + 14, { width: ANCHO / 2, align: 'right', characterSpacing: 1 });
+  doc.fillOpacity(1).font('Helvetica-Bold').fontSize(8).text(lineaEmisor(emisor).toUpperCase(), X + ANCHO / 2, yFooter + 14, { width: ANCHO / 2, align: 'right', characterSpacing: 1 });
   doc.font('Helvetica').fontSize(8.5).fillOpacity(0.92).text(contacto.join('\n') || '—', X + ANCHO / 2, yFooter + 26, { width: ANCHO / 2, align: 'right', lineBreak: false });
   doc.fillOpacity(1);
 
@@ -700,7 +705,7 @@ const REP_1 = '#7c3aed', REP_2 = '#4c1d95';
 
 // Reporte de Flujo de Caja anual (KPIs + tabla mensual + gráfica), tema claro/oscuro.
 export function generarPDFFlujoCaja(meses, opciones, res) {
-  const { tema = 'claro', logoBuffer = null, anio = new Date().getFullYear(), empresaNombre = 'Todas las empresas' } = opciones || {};
+  const { tema = 'claro', logoBuffer = null, anio = new Date().getFullYear(), empresaNombre = '' } = opciones || {};
   const oscuro = tema === 'oscuro';
   const T = oscuro
     ? { bg: '#0a0a0a', card: '#171717', borde: '#2a2a2a', texto: '#f5f5f5', tenue: '#a3a3a3', linea: '#262626', zebra: '#1c1c1c' }

@@ -1,6 +1,6 @@
 // Regla: caja disponible bajo el umbral configurable. Solo campana (paridad:
 // nunca hubo email de caja). Reusa EXACTAMENTE kpis(), que ya consolida en GTQ
-// convirtiendo USD con el tipo de cambio vigente (empresas o montos en USD) —
+// convirtiendo los montos en USD con el tipo de cambio vigente —
 // nunca se comparan monedas mezcladas. El umbral sigue viniendo de
 // Configuracion; Automatizacion.config.umbralCaja es un override aditivo.
 import { TRIGGER, ACCION } from '../types.js';

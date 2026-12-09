@@ -52,8 +52,8 @@ async function main() {
   });
 
   // Empresa única. Los datos fiscales (NIT, régimen, dirección) quedan vacíos a
-  // propósito: se completan desde Empresas en la UI. La arquitectura multiempresa
-  // se conserva intacta; simplemente hay una sola fila.
+  // propósito: se completan en Configuración → Datos de Toro. La arquitectura
+  // multiempresa se conserva en la base; la empresa ya no se elige en la UI.
   await prisma.empresa.upsert({
     where: { nombre: 'Toro Content Factory' },
     update: {},

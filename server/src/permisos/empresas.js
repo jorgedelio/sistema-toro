@@ -1,4 +1,10 @@
 // Capa 3 (parte request): guard anti-spoof del scoping por empresa.
+//
+// INERTE con la empresa única: todos los usuarios quedan asignados a Toro
+// (migración 20260803120000 + alta/edición en routes/config.js), así que el
+// resolver devuelve empresaIds null y ni este guard ni la inyección de db.js
+// filtran nada. Se conserva como red fail-closed: un usuario sin asignación
+// sigue sin ver datos en vez de verlos todos.
 // Hoy cualquier ruta acepta ?empresaId= (filtro de UI); con row-level activo,
 // pedir una empresa NO asignada —por query o por body (creates/updates)— se
 // rechaza con 403 en vez de obedecerse. La inyección en las queries Prisma

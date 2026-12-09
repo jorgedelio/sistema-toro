@@ -10,9 +10,9 @@ r.get('/estado', (req, res) => res.json({ disponible: iaDisponible() }));
 
 r.post('/cotizacion', ah(async (req, res) => {
   if (!iaDisponible()) return res.status(503).json({ error: SIN_CLAVE });
-  const { brief, empresaNombre } = req.body;
+  const { brief } = req.body;
   if (!brief?.trim()) return res.status(400).json({ error: 'Describe el trabajo a cotizar' });
-  res.json(await generarCotizacionIA({ brief, empresaNombre }));
+  res.json(await generarCotizacionIA({ brief }));
 }));
 
 r.post('/bi', ah(async (req, res) => {

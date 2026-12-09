@@ -13,7 +13,8 @@ const MAX_PROFUNDIDAD_EVENTOS = 3; // corta cadenas de eventos que se retroalime
  * Gate default-active: si NO existe fila en Automatizacion para la reglaKey, la
  * regla se considera ACTIVA (paridad: hoy todo dispara incondicionalmente).
  * Config: Configuracion sigue siendo la fuente de los tunables; Automatizacion.config
- * es un override opcional ADITIVO por regla/empresa, nunca un reemplazo.
+ * es un override opcional ADITIVO por regla (solo la fila global, empresaId null:
+ * con la empresa única ya no hay gate ni config por empresa), nunca un reemplazo.
  *
  * Idempotencia (solo reglas con idempotente !== false): un SUCCESS previo en
  * AutomatizacionEjecucion para [reglaKey, entidadId, periodo] hace skip. Un FAILED
@@ -61,15 +62,6 @@ export async function ejecutarRegla(regla, ctxBase = {}, inyectados = {}) {
   for (const target of targets || []) {
     const claveLedger = { reglaKey: regla.key, entidadId: String(target.entidadId), periodo: target.periodo };
     try {
-      // Gate por empresa: fila específica de esa empresa con activa=false
-      if (target.empresaId != null) {
-        const filaEmpresa = filas.find((f) => f.empresaId === target.empresaId);
-        if (filaEmpresa && !filaEmpresa.activa) { resumen.saltadasGate++; continue; }
-      }
-      const configTarget = target.empresaId != null
-        ? { ...config, ...(filas.find((f) => f.empresaId === target.empresaId)?.config || {}) }
-        : config;
-
       // Idempotencia contra el ledger
       if (idempotente) {
         const previa = await db.automatizacionEjecucion.findUnique({
@@ -79,7 +71,7 @@ export async function ejecutarRegla(regla, ctxBase = {}, inyectados = {}) {
       }
 
       // Ejecutar la acción (recibe la regla: ahí viven propiedades como gateBarrido)
-      const resultado = await handler({ db, ahora, config: configTarget, entidad: target, payload: target.payload, deps, regla });
+      const resultado = await handler({ db, ahora, config, entidad: target, payload: target.payload, deps, regla });
 
       // El ledger se escribe DESPUÉS de que el efecto resolvió — nunca antes:
       // un SUCCESS anticipado registraría como enviado un email que falló.

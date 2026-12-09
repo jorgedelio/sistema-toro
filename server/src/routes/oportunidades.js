@@ -3,7 +3,8 @@ import multer from 'multer';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { softDelete } from '../utils/softDelete.js';
-import { filtroEmpresa, num, fecha, fechaONull } from '../utils/filtros.js';
+import { num, fecha, fechaONull } from '../utils/filtros.js';
+import { idEmpresaUnica } from '../services/empresa.js';
 import { alMoverOportunidad } from '../services/automatizaciones.js';
 import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
 import { logDesdeReq } from '../services/log.js';
@@ -12,7 +13,6 @@ const r = Router();
 
 const incluir = {
   cliente: true,
-  empresa: true,
   responsable: { select: { id: true, nombre: true } },
   cotizaciones: { orderBy: { fecha: 'desc' }, include: { lineas: true } },
   proyectos: { select: { id: true, nombre: true } },
@@ -47,7 +47,6 @@ const TIPOS_ACT = ['LLAMADA', 'REUNION', 'CORREO', 'WHATSAPP', 'OTRO', 'SISTEMA'
 
 r.get('/', ah(async (req, res) => {
   const oportunidades = await prisma.oportunidad.findMany({
-    where: filtroEmpresa(req),
     orderBy: [{ etapa: 'asc' }, { posicion: 'asc' }],
     include: incluir,
   });
@@ -71,15 +70,15 @@ r.get('/', ah(async (req, res) => {
 // Lista de reactivación: negocios perdidos marcados para retomar
 r.get('/reactivacion', ah(async (req, res) => {
   const lista = await prisma.oportunidad.findMany({
-    where: { enReactivacion: true, ...filtroEmpresa(req) },
+    where: { enReactivacion: true },
     orderBy: { fechaCierre: 'desc' },
-    include: { cliente: true, empresa: true },
+    include: { cliente: true },
   });
   res.json(lista);
 }));
 
 r.post('/', ah(async (req, res) => {
-  const { empresaId, clienteId, responsableId, nombre, tipo, valorEstimado, moneda,
+  const { clienteId, responsableId, nombre, tipo, valorEstimado, moneda,
           probabilidad, fechaCierreEstimada, notas, descripcion } = req.body;
   const max = await prisma.oportunidad.aggregate({
     where: { etapa: 'CONTACTO_ESTABLECIDO' },
@@ -87,7 +86,7 @@ r.post('/', ah(async (req, res) => {
   });
   const oportunidad = await prisma.oportunidad.create({
     data: {
-      empresaId: num(empresaId),
+      empresaId: await idEmpresaUnica(),
       clienteId: num(clienteId),
       responsableId: num(responsableId) || null,
       nombre,
@@ -107,12 +106,11 @@ r.post('/', ah(async (req, res) => {
 }));
 
 r.put('/:id', ah(async (req, res) => {
-  const { empresaId, clienteId, responsableId, nombre, tipo, valorEstimado, moneda,
+  const { clienteId, responsableId, nombre, tipo, valorEstimado, moneda,
           probabilidad, fechaCierreEstimada, notas, descripcion, enReactivacion } = req.body;
   const oportunidad = await prisma.oportunidad.update({
     where: { id: Number(req.params.id) },
     data: {
-      empresaId: num(empresaId),
       clienteId: num(clienteId),
       responsableId: num(responsableId) || null,
       nombre,

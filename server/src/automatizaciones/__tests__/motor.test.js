@@ -83,7 +83,7 @@ describe('motor — gate activa/inactiva', () => {
     expect(efecto).not.toHaveBeenCalled();
   });
 
-  it('gate por empresa: la fila de ESA empresa apaga solo sus targets', async () => {
+  it('empresa única: una fila heredada por empresa ya no apaga targets (solo decide la global)', async () => {
     const db = fakeDb({ automatizaciones: [{ reglaKey: 'regla-prueba', empresaId: 2, activa: false }] });
     const efecto = vi.fn();
     const targets = [
@@ -91,8 +91,8 @@ describe('motor — gate activa/inactiva', () => {
       { ...target, entidadId: '2', empresaId: 2 },
     ];
     const r = await ejecutarRegla(reglaPrueba(targets), {}, { db, log: () => {}, deps: { log: efecto } });
-    expect(r.disparadas).toBe(1);
-    expect(r.saltadasGate).toBe(1);
+    expect(r.disparadas).toBe(2);
+    expect(r.saltadasGate).toBe(0);
   });
 });
 

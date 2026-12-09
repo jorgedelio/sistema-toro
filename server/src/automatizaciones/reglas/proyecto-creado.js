@@ -16,7 +16,7 @@ export default {
   async evaluar({ db, payload }) {
     const p = await db.proyecto.findUnique({
       where: { id: Number(payload?.proyectoId) },
-      include: { cliente: true, empresa: true },
+      include: { cliente: true },
     });
     if (!p) return [];
     return [{
@@ -32,7 +32,6 @@ export default {
         items: [
           { icono: '📁', texto: 'Proyecto', valor: p.nombre },
           { icono: '🏢', texto: 'Cliente', valor: p.cliente.nombre },
-          { icono: '🏛️', texto: 'Empresa', valor: p.empresa.nombre },
           { icono: '💰', texto: 'Valor', valor: `${Q(p.valorTotal, p.moneda)}${p.tipo === 'RECURRENTE' ? '/mes' : ''}` },
           { icono: '📅', texto: 'Inicio', valor: fechaLarga(p.fechaInicio) },
           { icono: '🏁', texto: 'Fin', valor: p.fechaFin ? fechaLarga(p.fechaFin) : 'Recurrente' },

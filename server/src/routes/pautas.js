@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
-import { filtroEmpresa, num, fecha } from '../utils/filtros.js';
+import { num, fecha } from '../utils/filtros.js';
+import { empresaUnica, idEmpresaUnica } from '../services/empresa.js';
 import { softDelete } from '../utils/softDelete.js';
 import { generarPDFPauta } from '../services/pdf.js';
 import { obtenerConfig } from '../services/config.js';
@@ -10,7 +11,7 @@ import { logDesdeReq, diffCampos } from '../services/log.js';
 
 const r = Router();
 
-const CAMPOS_PAUTA = ['nombre', 'empresaId', 'mes', 'anio', 'leads', 'pedidos', 'ventas', 'comision', 'meta', 'moneda'];
+const CAMPOS_PAUTA = ['nombre', 'mes', 'anio', 'leads', 'pedidos', 'ventas', 'comision', 'meta', 'moneda'];
 
 // Logo de marca según el tema (data URL o clave R2) → Buffer para el PDF
 async function logoBufferPorTema(tema) {
@@ -34,7 +35,6 @@ async function logoBufferPorTema(tema) {
 
 const datos = (b) => ({
   nombre: b.nombre,
-  empresaId: num(b.empresaId),
   mes: num(b.mes) ?? 1,
   anio: num(b.anio) ?? new Date().getFullYear(),
   leads: num(b.leads) ?? 0,
@@ -46,13 +46,13 @@ const datos = (b) => ({
 });
 
 r.get('/', ah(async (req, res) => {
-  const where = { ...filtroEmpresa(req) };
+  const where = {};
   if (req.query.anio) where.anio = Number(req.query.anio);
   if (req.query.mes) where.mes = Number(req.query.mes);
   const pautas = await prisma.pauta.findMany({
     where,
     orderBy: [{ anio: 'desc' }, { mes: 'desc' }],
-    include: { empresa: true, _count: { select: { campanias: true } } },
+    include: { _count: { select: { campanias: true } } },
   });
   // Leads = suma de los leads de las campañas asociadas (no eliminadas), no el valor guardado.
   const ids = pautas.map((p) => p.id);
@@ -68,7 +68,6 @@ r.get('/:id', ah(async (req, res) => {
   const pauta = await prisma.pauta.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
     include: {
-      empresa: true,
       campanias: { where: { eliminado: false }, include: { costos: true }, orderBy: { fechaInicio: 'desc' } },
       costos: { where: { eliminado: false }, include: { colaborador: true }, orderBy: { fecha: 'desc' } },
     },
@@ -83,7 +82,6 @@ r.get('/:id/pdf', ah(async (req, res) => {
   const pauta = await prisma.pauta.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
     include: {
-      empresa: true,
       campanias: { where: { eliminado: false }, include: { costos: true }, orderBy: { fechaInicio: 'desc' } },
       costos: { where: { eliminado: false }, orderBy: { fecha: 'desc' } },
     },
@@ -93,7 +91,7 @@ r.get('/:id/pdf', ah(async (req, res) => {
   const impuestos = req.query.impuestos === 'true';
   const logoBuffer = await logoBufferPorTema(tema);
   logDesdeReq(req, { accion: 'EXPORTAR_PDF', entidadTipo: 'PAUTA', entidadId: pauta.id, entidadNombre: pauta.nombre });
-  generarPDFPauta(pauta, { tema, logoBuffer, tipoCambio, impuestos }, res);
+  generarPDFPauta(pauta, { tema, logoBuffer, tipoCambio, impuestos, emisor: await empresaUnica() }, res);
 }));
 
 r.post('/', ah(async (req, res) => {
@@ -110,6 +108,7 @@ r.post('/', ah(async (req, res) => {
   const pauta = await prisma.pauta.create({
     data: {
       ...datos(req.body),
+      empresaId: await idEmpresaUnica(),
       ...(campanias.length ? { campanias: { create: campanias } } : {}),
     },
   });

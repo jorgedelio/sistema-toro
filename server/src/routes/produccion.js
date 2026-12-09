@@ -6,13 +6,12 @@ import { num, fecha, fechaONull } from '../utils/filtros.js';
 const r = Router();
 
 const incluir = {
-  proyecto: { include: { cliente: true, empresa: true } },
+  proyecto: { include: { cliente: true } },
   asignaciones: { include: { colaborador: true } },
 };
 
 r.get('/unidades', ah(async (req, res) => {
   const where = {};
-  if (req.query.empresaId) where.proyecto = { empresaId: Number(req.query.empresaId) };
   if (req.query.proyectoId) where.proyectoId = Number(req.query.proyectoId);
   const unidades = await prisma.unidadProduccion.findMany({
     where,
@@ -130,7 +129,6 @@ r.get('/capacidad', ah(async (req, res) => {
 // Calendario de entregas por cliente
 r.get('/entregas', ah(async (req, res) => {
   const where = { fechaEntrega: { not: null } };
-  if (req.query.empresaId) where.proyecto = { empresaId: Number(req.query.empresaId) };
   if (req.query.desde) where.fechaEntrega = { ...where.fechaEntrega, gte: new Date(req.query.desde) };
   if (req.query.hasta) where.fechaEntrega = { ...where.fechaEntrega, lte: new Date(req.query.hasta) };
   const unidades = await prisma.unidadProduccion.findMany({

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import multer from 'multer';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
-import { num } from '../utils/filtros.js';
 import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
 
 const r = Router();
@@ -22,7 +21,7 @@ const upload = multer({
 function datosDesdeBody(b) {
   return {
     nombre: b.nombre,
-    empresaEmisoraId: num(b.empresaEmisoraId) || null,
+    // empresaEmisoraId ya no se edita: el emisor es siempre la empresa única (Datos de Toro)
     colorPrimario: b.colorPrimario || '#C84D19',
     colorPrimario2: b.colorPrimario2 || '#500711',
     colorSecundario: b.colorSecundario || '#1f2937',
@@ -51,7 +50,6 @@ async function desmarcarOtrasPorDefecto(exceptoId) {
 
 r.get('/', ah(async (req, res) => {
   const plantillas = await prisma.plantillaCotizacion.findMany({
-    include: { empresaEmisora: true },
     orderBy: [{ porDefecto: 'desc' }, { creadaEn: 'asc' }],
   });
   res.json(plantillas);
@@ -60,7 +58,6 @@ r.get('/', ah(async (req, res) => {
 r.get('/:id', ah(async (req, res) => {
   const plantilla = await prisma.plantillaCotizacion.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
-    include: { empresaEmisora: true },
   });
   res.json(plantilla);
 }));

@@ -25,7 +25,7 @@ export const ACCION = Object.freeze({
  * @typedef {Object} Target Entidad a procesar, la produce Regla.evaluar()
  * @property {string} entidadId  id de la entidad afectada (String; los PK Int se serializan)
  * @property {string} periodo    clave semántica de dedupe (la define la regla)
- * @property {number} [empresaId] scope de empresa (para gate/config por empresa)
+ * @property {number} [empresaId] empresa del registro (se guarda en la Alerta; con la empresa única ya no hay gate por empresa)
  * @property {Object} [payload]  datos que la acción necesita (subject/items del email, etc.)
  * @property {string} [entidadNombre] para LogActividad
  */

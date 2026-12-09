@@ -38,11 +38,12 @@ r.post('/:key/ejecutar', ah(async (req, res) => {
 }));
 
 // Estado runtime: activar/desactivar una regla o ajustar su config tuneable
-// (override ADITIVO sobre Configuracion; empresaId opcional para scope por empresa).
+// (override ADITIVO sobre Configuracion). Siempre la fila global (empresaId null):
+// con la empresa única ya no hay overrides por empresa.
 r.patch('/:key', ah(async (req, res) => {
   const regla = obtenerRegla(req.params.key);
   if (!regla) return res.status(404).json({ error: `Regla no encontrada: ${req.params.key}` });
-  const empresaId = req.body.empresaId != null ? Number(req.body.empresaId) : null;
+  const empresaId = null;
   const datos = {};
   if (req.body.activa !== undefined) datos.activa = !!req.body.activa;
   if (req.body.config !== undefined) datos.config = req.body.config;

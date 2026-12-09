@@ -7,7 +7,6 @@ const r = Router();
 
 // modelo (en la URL) → modelo Prisma + tipo legible + cómo obtener el nombre + tipo de log
 const REGISTRO = {
-  empresa:     { prisma: 'empresa',     tipo: 'Empresa',     log: 'EMPRESA',      nombre: (x) => x.nombre },
   cliente:     { prisma: 'cliente',     tipo: 'Cliente',     log: 'CLIENTE',      nombre: (x) => x.nombre },
   colaborador: { prisma: 'colaborador', tipo: 'Persona',     log: 'EQUIPO',       nombre: (x) => x.nombre },
   oportunidad: { prisma: 'oportunidad', tipo: 'Oportunidad', log: 'OPORTUNIDAD',  nombre: (x) => x.nombre },

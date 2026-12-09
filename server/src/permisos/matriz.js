@@ -24,8 +24,10 @@ export const OBJETOS = [
 ];
 
 // Mapa ruta base (/api/<segmento>) → objeto de la matriz.
+// (Sin /api/empresas: Toro es la empresa única y sus datos se editan en
+// /api/config/toro, que cuelga de 'config'.)
 export const OBJETO_POR_RUTA = {
-  empresas: 'empresa', clientes: 'cliente', contactos: 'contacto',
+  clientes: 'cliente', contactos: 'contacto',
   colaboradores: 'colaborador', proyectos: 'proyecto', cuotas: 'cuotaPago',
   facturas: 'cuotaPago', costos: 'costo', oportunidades: 'oportunidad',
   cotizaciones: 'cotizacion', plantillas: 'plantilla', produccion: 'produccion',
