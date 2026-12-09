@@ -27,7 +27,9 @@ const ACCION_INFO = {
 const ACCIONES = Object.keys(ACCION_INFO);
 
 // Módulos del log (badge neutro: el color de módulo es solo para íconos de orientación)
-const MODULOS = ['PROYECTO', 'CLIENTE', 'FACTURA', 'COTIZACION', 'PAUTA', 'CAMPAÑA', 'COSTO', 'EQUIPO', 'USUARIO', 'OPORTUNIDAD', 'EMPRESA', 'SISTEMA'];
+// Sin 'EMPRESA': ya no hay CRUD de empresas (los Datos de Toro se registran como SISTEMA).
+// Las entradas históricas de ese tipo siguen visibles con "Todos".
+const MODULOS = ['PROYECTO', 'CLIENTE', 'FACTURA', 'COTIZACION', 'PAUTA', 'CAMPAÑA', 'COSTO', 'EQUIPO', 'USUARIO', 'OPORTUNIDAD', 'SISTEMA'];
 const NOMBRE_MODULO = { COTIZACION: 'Cotización' };
 const nombreModulo = (m) => NOMBRE_MODULO[m] || (m ? m.charAt(0) + m.slice(1).toLowerCase() : '—');
 

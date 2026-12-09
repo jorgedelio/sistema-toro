@@ -120,7 +120,10 @@ export function generarPDFCotizacion(cotizacion, opciones, res) {
   y += 20;
   doc.rect(colPrecio - 70, y - 4, doc.page.width - 50 - (colPrecio - 70), 26).fill(NEGRO);
   doc.fill(NARANJA).font('Inter-Bold').fontSize(12)
-    .text('TOTAL:', colPrecio - 60, y + 2).text(`${s}${fmt(total)}`, colTotal, y + 2);
+    .text('TOTAL:', colPrecio - 60, y + 2)
+    // Alineado a la derecha dentro de la barra: anclado en colTotal, con 5+ cifras
+    // PDFKit lo partía en dos líneas o lo sacaba del borde
+    .text(`${s}${fmt(total)}`, colPrecio, y + 2, { width: doc.page.width - 58 - colPrecio, align: 'right', lineBreak: false });
 
   // Pie
   y += 50;
@@ -131,7 +134,8 @@ export function generarPDFCotizacion(cotizacion, opciones, res) {
     doc.text(cotizacion.notas, 50, y, { width: doc.page.width - 100 });
   }
   doc.page.margins.bottom = 0; // el pie vive bajo el margen: sin esto PDFKit abriría otra página
-  doc.fill(NARANJA).font('Inter').fontSize(9).text([marca.titulo, lineaEmisor(emisor)].filter(Boolean).join(' — '), 50, doc.page.height - 66);
+  // El emisor (Datos de Toro) ya nombra a la marca; el título queda solo como respaldo
+  doc.fill(NARANJA).font('Inter').fontSize(9).text(lineaEmisor(emisor) || marca.titulo, 50, doc.page.height - 66);
   if (emisor?.direccion) doc.fill(GRIS).font('Inter').fontSize(8.5).text(emisor.direccion, 50, doc.page.height - 53, { width: doc.page.width - 100 });
 
   doc.end();

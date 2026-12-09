@@ -442,7 +442,9 @@ export async function impuestosPorPeriodo({ desde, hasta }) {
   const cuotas = await prisma.cuotaPago.findMany({
     where: {
       estado: 'PAGADA',
-      fechaPago: { gte: new Date(desde), lte: new Date(hasta) },
+      // `hasta` incluye todo el día indicado (misma convención que kpis/composición):
+      // con new Date(hasta) a secas quedaban fuera los pagos de ese mismo día
+      fechaPago: { gte: new Date(desde), lte: new Date(new Date(hasta).getTime() + (DIA_MS - 1)) },
     },
   });
   const ingreso = cuotas.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);

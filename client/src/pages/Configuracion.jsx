@@ -121,8 +121,9 @@ function SeccionDatosToro() {
         <Campo etiqueta="Régimen fiscal">
           <input className="campo" value={f.regimenFiscal} onChange={set('regimenFiscal')} placeholder="Ej. Opcional simplificado sobre ingresos" />
         </Campo>
+        {/* Texto, no input: la moneda base es fija y no debe parecer editable */}
         <Campo etiqueta="Moneda base">
-          <input className="campo" value="GTQ (quetzales)" readOnly aria-readonly="true" />
+          <p className="min-h-[44px] flex items-center text-sm">GTQ (quetzales) <span className="text-tg-muted ml-1.5">· fija</span></p>
         </Campo>
         <div className="sm:col-span-2">
           <Campo etiqueta="Dirección fiscal">
