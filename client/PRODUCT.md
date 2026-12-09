@@ -18,20 +18,18 @@ facturas—. No es una app de cara al cliente; es la herramienta interna de oper
 del negocio.
 
 Además de los roles existen permisos granulares por usuario (detrás de un flag de
-despliegue, apagado por defecto): acceso recortado por empresa, restricción de
+despliegue, apagado por defecto): restricción de
 visibilidad financiera (no ve montos ni márgenes) y acceso a BI vía agente (MCP).
 Tres ejes independientes que el admin administra desde Configuración.
 
 ## La empresa
 
 - **Toro Content Factory** — productora de contenido. Opera en **GTQ**; sus datos
-  fiscales (NIT, régimen, dirección) se completan desde Empresas.
+  fiscales (NIT, régimen, dirección) se completan en Configuración → Datos de Toro.
 
-La arquitectura sigue siendo **multiempresa** (modelos, permisos por empresa,
-selector global empresa/consolidado, conversión USD→GTQ): hoy hay una sola fila de
-empresa, pero agregar otra no requiere código. Se conserva también lógica heredada
-para una empresa de comisiones llamada "Guatecosas" (ingreso "Variable" desde Pautas);
-sin esa empresa en la base, esa lógica queda inerte.
+El sistema es de **una sola empresa, implícita**: la interfaz no muestra empresas
+(ni selector, ni columnas, ni campos) y todo lo que se crea queda a nombre de Toro.
+Los montos en USD se consolidan a GTQ con el tipo de cambio configurado.
 
 ## Product Purpose
 
@@ -83,8 +81,8 @@ vino, es el hogar natural del producto. El nombre visible es "Sistema Toro".
 - **Operar en pocos clics.** Patrones consistentes en todo el sistema (toggles
   Tabla/Kanban, dropdowns inline estilo Notion, modales de edición reutilizables,
   filtros persistentes). Lo aprendido en un módulo se aplica en el siguiente.
-- **Una sola realidad.** El selector empresa/consolidado y la conversión a GTQ
-  garantizan que cualquier vista cuadre; consistencia de datos por encima de adornos.
+- **Una sola realidad.** Una sola empresa y la conversión a GTQ con un único tipo
+  de cambio garantizan que cualquier vista cuadre; consistencia de datos por encima de adornos.
 - **Consistencia sobre novedad.** Reusar los componentes y tokens existentes
   (`.campo`, `KpiCard`, `Tabla`, `Badge`, `EstadoDropdown`, `Modal`) antes de
   inventar; el sistema se siente de una sola pieza.

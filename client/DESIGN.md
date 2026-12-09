@@ -177,7 +177,7 @@ Barra, sidebar y escenario viven dentro de `.tg-marco` (z-index 1): sus valores 
 - Comportamiento común: Esc (en captura: dentro de un modal cierra solo el menú) y clic afuera cierran; el foco vuelve al disparador si estaba en el panel; los menús enfocan su primer ítem al abrir y se recorren con ↑/↓/Inicio/Fin; los comboboxes dejan el foco en el input y ↓ entra a la lista (↑ en el primero vuelve al input). El disparador lleva `aria-expanded` y `aria-controls` (solo abierto) y `aria-haspopup`.
 - Usan `Flotante`: menú de usuario, notificaciones, `EstadoDropdown`, `CalcDropdown`, menú de notas, comprobantes de costos, rango del Dashboard, `ClienteCombobox`, `ClienteAutocomplete` y los buscadores de asociar en los cajones. En `Portal` directo: `Modal`, `Cajon`, búsqueda ⌘K, toasts (`.tg-toasts`), tooltip de la sidebar.
 - El vidrio se mantiene (`.tg-menu`, `.tg-dialogo`, `.tg-cajon` con `backdrop-filter`): en el body el desenfoque toma la página real de atrás.
-- El selector de empresa es un `<select>` nativo: su lista la dibuja el sistema, nunca queda tapada.
+- Los `<select>` nativos (filtros de año, mes, etapa…) dibujan su lista con el sistema: nunca quedan tapados.
 - Gráficas: el tooltip de recharts se queda dentro de la gráfica y se voltea solo junto al borde; no necesita portal.
 
 **Overflow del layout (revisado):** `.tg-app` (`overflow: hidden`, alto 100svh), `.tg-sidebar` (`hidden`: recorta canvas y radio), `.tg-escenario-scroll` y `.tg-cajon-cuerpo` (`auto`: son las zonas con scroll) y `.tg-cajon` en sm+ (`hidden`: radio). Ninguno tiene que dejar sobresalir nada: lo que sobresale va en portal.

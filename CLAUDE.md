@@ -4,7 +4,7 @@ Guía para agentes (y humanos sin contexto) que trabajan en este repo. Documenta
 
 ## Project Overview
 
-ERP + CRM + reportería **en español** de **Toro Content Factory** (una empresa, GTQ), servido en `https://dash.torocontentfactory.com`. Nació como clon de otro sistema multiempresa: la arquitectura multiempresa se conserva intacta (modelos, permisos por empresa, selector empresa/consolidado) aunque hoy haya una sola empresa. Un admin + pocos colaboradores con accesos distintos. Todo el código, comentarios, commits y UI están en español.
+ERP + CRM + reportería **en español** de **Toro Content Factory** (una empresa, GTQ), servido en `https://dash.torocontentfactory.com`. Nació como clon de un sistema multiempresa; hoy la **empresa es única e implícita**: el modelo `Empresa`, las columnas `empresaId` y `UsuarioEmpresa` se conservan, pero ni la UI ni la API exponen empresas (ver principio 11). Un admin + pocos colaboradores con accesos distintos. Todo el código, comentarios, commits y UI están en español.
 
 **Stack:** monorepo npm workspaces — `client/` React 18 + Vite + Tailwind 3.4 + TanStack Query + recharts + dnd-kit · `server/` Node 20 ESM + Express + Prisma + PostgreSQL · Claude API (`claude-sonnet-4-6`) para IA · Resend (email) · Cloudflare R2 (archivos/backups). Producción: API + Postgres en Railway, frontend estático en Cloudflare Pages.
 
@@ -58,7 +58,7 @@ client/src/
   pages/               # una página por módulo (Dashboard, Clientes, Proyectos, Facturas…)
   components/          # ui/Basicos.jsx (Tabla, Modal, Campo, Badge…), kanban/Tablero.jsx (COMPARTIDO
                        #   por Ventas, Contactos y Producción), charts/ (tokens+tooltips de gráficas)
-  context/             # Auth, Tema, Empresa (selector global + filtro), Toast
+  context/             # Auth, Tema, Toast
   theme/modulos.js     # nombre e ícono (navegación) por ruta; sin colores
   api/client.js        # axios con token; baseURL = VITE_API_URL || '/api'
   utils/               # fiscal.js (espejo del server), formato.js (dinero, fechas), estadosContacto.js
@@ -71,12 +71,12 @@ client/src/
 3. **Timezone UTC-6 (Guatemala, sin DST).** El server corre en UTC (Railway). Toda aritmética de calendario (vencimientos, "termina en 30 días", último día del mes) usa los helpers de `automatizaciones/types.js`: `ahoraGT()`, `ultimoDiaMesGT()`, `claveDiaGT/MesGT/SemanaGT`, `diasHasta/diasDesde`, `aReal()`. Convención: una "fecha GT" es un Date cuyos campos UTC representan la hora de pared de Guatemala. Los vencimientos de cuotas se guardan como medianoche GT (06:00Z).
 4. **Patrón registry (dos usos).** Automatizaciones: `Map<AccionTipo, handler>` + `Map<reglaKey, Regla>`; agregar una automatización = un archivo en `reglas/` + registrarla en `reglas/index.js` (y su acción si es nueva). MCP: mismo patrón en `mcp/registry.js`; una consulta nueva = una tool declarativa `{name, description, inputSchema, objeto, execute}` en `mcp/tools/`. Nada de if/switch dispersos.
 5. **Reglas en código, estado en DB.** La lógica (condiciones de automatizaciones, matriz de permisos) vive en código versionable. La DB solo guarda estado runtime: `Automatizacion` (activa/config por regla), `UsuarioEmpresa` (asignaciones), `Usuario.restriccionFinanciera`. Default-active: sin fila = regla activa.
-6. **Permisos en 3 capas** (detrás de `PERMISOS_GRANULARES_ENABLED`): object-level (matriz rol×objeto en `permisos/matriz.js`), field-level (blacklist financiera `limpiarFinanciero()` — es **estática**: campo financiero nuevo ⇒ agregarlo al Set), row-level (scope de empresas vía AsyncLocalStorage + extensión Prisma). El middleware resuelve permisos UNA vez por request → `req.permisos`; todo check lee de ahí. **ADMIN bypassa todo, hard-coded, antes de tocar la DB** (anti-lockout — no romper jamás). Fail-closed en todo lo demás. El MCP pasa por las mismas capas.
+6. **Permisos en 3 capas** (detrás de `PERMISOS_GRANULARES_ENABLED`): object-level (matriz rol×objeto en `permisos/matriz.js`), field-level (blacklist financiera `limpiarFinanciero()` — es **estática**: campo financiero nuevo ⇒ agregarlo al Set), row-level (scope de empresas vía AsyncLocalStorage + extensión Prisma; **hoy inerte**: todo usuario está asignado a la empresa única, así que el resolver devuelve `empresaIds: null`). El middleware resuelve permisos UNA vez por request → `req.permisos`; todo check lee de ahí. **ADMIN bypassa todo, hard-coded, antes de tocar la DB** (anti-lockout — no romper jamás). Fail-closed en todo lo demás. El MCP pasa por las mismas capas.
 7. **Idempotencia por ledger.** Los efectos one-shot de automatizaciones dedupean contra `AutomatizacionEjecucion` (`@@unique [reglaKey, entidadId, periodo]`); `periodo` es una clave semántica que define cada regla. El ledger se escribe DESPUÉS de que el efecto resuelve; FAILED permite reintento; nunca pisar un SUCCESS.
 8. **Eventos de dominio.** Los flujos existentes emiten `emitirEvento('cuota.pagada' | 'proyecto.creado' | 'cotizacion.enviada', payload)` fire-and-forget (nunca lanzan). Encadenar automatizaciones = eventos, no grafos de pasos.
 9. **Gates de deploy.** Flags de env con default OFF para cambios de comportamiento riesgosos: `PERMISOS_GRANULARES_ENABLED` (permisos granulares), `AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED` (emails de barrido masivo; los transaccionales 1-a-1 NO se gatean). Se encienden con `true` o `1`. Revertir = flipear el flag. Cambios nuevos de este estilo siguen el mismo patrón.
 10. **Enforcement en backend.** El frontend oculta (UX); el server impone (validaciones, strip de campos, scoping). Un curl directo debe recibir el mismo rechazo que la UI. Rechazos explícitos con mensaje, nunca ignorar en silencio.
-11. **Lógica heredada inerte.** `services/reportes.js` trata a una empresa llamada exactamente "Guatecosas" como ingreso "Variable" (comisión de Pautas × 1.12). En Toro esa empresa no existe: `contextoGuatecosas` devuelve `guateId: null` y todos los llamadores caen en `GUATE_VACIO`. Se conserva a propósito; cualquier cambio en reportes debe seguir funcionando sin esa empresa.
+11. **Empresa única implícita.** Toda creación toma su empresa de `idEmpresaUnica()` (`services/empresa.js`, con caché; `invalidarEmpresaUnica()` tras editarla) y el server **ignora** cualquier `empresaId` que mande el cliente; el MCP rechaza `empresaId` como argumento desconocido. No hay CRUD de empresas (`/api/empresas` no existe). Los datos fiscales de Toro (nombre, NIT, régimen, dirección; moneda GTQ fija) viven en esa fila y se editan en Configuración → Datos de Toro (`GET/PUT /api/config/toro`, escritura Admin); los PDF los leen de ahí (`opciones.emisor`). Usuarios nuevos o reactivados reciben su `UsuarioEmpresa` automáticamente (`asegurarAsignacion` en `routes/config.js`). Al arrancar, el server avisa en el log si hay más de una empresa activa. La lógica heredada "Guatecosas" (ingreso "Variable") fue eliminada: el ingreso es Recurrente + Proyecto. USD se conserva como moneda de captura y se consolida a GTQ con el `tipoCambio` de `Configuracion` (también en el cliente: nada de 7.8 fijo).
 
 ### Naming Conventions
 
@@ -93,7 +93,7 @@ En español, explican **por qué** y limitaciones — no narran el código. Deci
 
 ### State Management (client)
 
-TanStack Query con `retry: 1` y `refetchOnWindowFocus: false` (main.jsx). Contexts: `AuthContext` (usuario/rol/esAdmin), `TemaContext` (claro/oscuro persistente), `EmpresaContext` (selector global empresa/consolidado — `filtro` se pasa como params a la API), `ToastContext`. Filtros de páginas persisten con `usePersistedState` (localStorage).
+TanStack Query con `retry: 1` y `refetchOnWindowFocus: false` (main.jsx). Contexts: `AuthContext` (usuario/rol/esAdmin), `TemaContext` (claro/oscuro persistente), `ToastContext`. No hay selector de empresa ni filtro global. Filtros de páginas persisten con `usePersistedState` (localStorage).
 
 ### Marca y estilos (client)
 
@@ -125,6 +125,7 @@ ESM puro, **sin TypeScript** — tipos vía JSDoc donde aporta (ver `automatizac
 |---|---|
 | `server/src/db.js` | Extensión Prisma: soft delete + row-level. Leerlo antes de tocar cualquier query |
 | `server/src/services/fiscal.js` | LA fuente de la lógica fiscal GT |
+| `server/src/services/empresa.js` | Empresa única: `empresaUnica()` / `idEmpresaUnica()` (caché) para creaciones y PDF |
 | `server/src/automatizaciones/types.js` | Helpers de timezone GT + contratos del motor |
 | `server/src/permisos/matriz.js` | Quién puede qué; objeto nuevo/endurecimiento se declara acá |
 | `server/src/permisos/campos.js` | Blacklist financiera ESTÁTICA (campo sensible nuevo → agregarlo) |
@@ -156,9 +157,8 @@ Las claves viven SOLO en las variables de Railway / Cloudflare Pages — nunca h
 
 - `avisoVencidaEnviado` / `avisoSeguimiento` (schema): columnas congeladas, dedupe migrado al ledger. TODO drop futuro.
 - Hitos de fin-proyecto: bell ≤30/≤60 días y email 7/30 conviven a propósito (paridad). TODO(v2) consolidar.
-- Nota/LogActividad quedan NEGADOS a usuarios restringidos por empresa (polimórficos, TODO v2 del row-level).
+- Row-level inerte por empresa única. Si se reactivara el recorte por empresa, Nota/LogActividad quedarían NEGADOS a usuarios restringidos (polimórficos, TODO v2 del row-level).
 - Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión del dueño; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).
-- Lógica "Guatecosas" en `reportes.js`: heredada e inerte en Toro (ver principio 11). No borrarla sin decisión del dueño.
 - Los PDF del servidor usan Inter (TTF embebida), no Poppins.
 
 ## graphify

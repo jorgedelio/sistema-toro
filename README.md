@@ -4,7 +4,7 @@ ERP + CRM + reportería en español de **Toro Content Factory**: clientes, proye
 
 **Stack:** React 18 + Vite + Tailwind · Node.js 20 + Express · PostgreSQL + Prisma · Claude API · Resend · Cloudflare R2
 
-La arquitectura es multiempresa (permisos y reportes por empresa, consolidado en GTQ); hoy hay una sola empresa, Toro Content Factory, en GTQ.
+Es un sistema de una sola empresa, Toro Content Factory, en GTQ (los montos en USD se consolidan con el tipo de cambio configurado). El modelo de datos conserva la estructura multiempresa heredada, pero la interfaz y la API no exponen empresas.
 
 ## Requisitos
 
@@ -33,7 +33,7 @@ npm run dev
 
 **Usuario inicial:** `hola@torocontentfactory.com` con la contraseña que pusiste en `SEED_ADMIN_PASSWORD` (cámbiala luego en Configuración → Usuarios).
 
-El seed crea la empresa "Toro Content Factory" (GTQ, datos fiscales vacíos para completar en Empresas), la configuración base (tipo de cambio Q7.80, umbral de caja Q25,000) y el admin. Es idempotente: correrlo de nuevo no duplica ni pisa nada. Sin `SEED_ADMIN_PASSWORD` falla con un mensaje claro.
+El seed crea la empresa "Toro Content Factory" (GTQ, datos fiscales vacíos para completar en Configuración → Datos de Toro), la configuración base (tipo de cambio Q7.80, umbral de caja Q25,000) y el admin. Es idempotente: correrlo de nuevo no duplica ni pisa nada. Sin `SEED_ADMIN_PASSWORD` falla con un mensaje claro.
 
 ```bash
 npm test          # tests del server (lógica fiscal, automatizaciones, permisos, MCP)
@@ -55,7 +55,7 @@ npm run build     # prisma generate + build de producción del frontend (client/
 
 | Módulo | Dónde |
 |---|---|
-| **1 — Núcleo ERP** | Empresas, Clientes (ficha con historial y valor acumulado), Proyectos (plan de pagos por cuotas), Facturas (calendario, vencidas), Costos (directos/fijos), Equipo |
+| **1 — Núcleo ERP** | Clientes (ficha con historial y valor acumulado), Proyectos (plan de pagos por cuotas), Facturas (calendario, vencidas), Costos (directos/fijos), Equipo |
 | **2 — Producción** | Kanban de etapas, calendario de entregas, capacidad operativa, plantillas de N unidades |
 | **3 — Reportería** | Dashboard (KPIs + alertas), trayectoria mensual recurrente vs. proyecto, flujo de caja, utilidad por proyecto, IVA/ISR por período |
 | **4 — Agentes IA** | Asistente de cotizaciones, BI conversacional, prospección de clientes dormidos (requiere `ANTHROPIC_API_KEY`) |
@@ -76,7 +76,7 @@ Implementada una sola vez en `server/src/services/fiscal.js` (espejo en `client/
 - **Editor**: opera todos los módulos, sin administración.
 - **Lector**: solo consulta (la API bloquea cualquier escritura).
 
-Encima de los roles hay **permisos granulares por usuario** (detrás del flag `PERMISOS_GRANULARES_ENABLED`, apagado por defecto): acceso recortado por empresa (row-level), restricción de visibilidad financiera (los montos no salen del server) y capacidades por objeto según una matriz en código. Se administran en Configuración → Usuarios. Detalle técnico en `CLAUDE.md`.
+Encima de los roles hay **permisos granulares por usuario** (detrás del flag `PERMISOS_GRANULARES_ENABLED`, apagado por defecto): restricción de visibilidad financiera (los montos no salen del server) y capacidades por objeto según una matriz en código. Se administran en Configuración → Usuarios. Detalle técnico en `CLAUDE.md`.
 
 ## Despliegue en producción
 
@@ -135,7 +135,7 @@ La URL del backend **solo** sale de `VITE_API_URL`; no hay ninguna escrita en el
 ### 5. Primeros pasos en el sistema
 
 1. Entrar con `hola@torocontentfactory.com` y cambiar la contraseña.
-2. Empresas → completar NIT, régimen y dirección de Toro Content Factory.
+2. Configuración → Datos de Toro: completar NIT, régimen y dirección (salen en el pie de las cotizaciones en PDF).
 3. Configuración → subir los logos (versión clara y oscura), revisar tipo de cambio, umbral de caja y correo de notificaciones, y enviar un correo de prueba.
 4. Usuarios y, si hace falta, API keys del MCP (`POST /mcp`, token `mcp_…` visible una sola vez).
 
@@ -153,4 +153,4 @@ HTTPS es obligatorio en producción (el token JWT viaja en cabeceras). El backup
 8. **Facturas** son registro interno (sin integración FEL/SAT); el número de factura es un campo libre al registrar el pago.
 9. **PDF**: pdfkit con **Inter embebida** (TTF en `server/assets/fonts`, licencia SIL OFL). La interfaz usa Poppins.
 10. **IA**: modelo `claude-sonnet-4-6`; el BI consulta la base solo mediante herramientas predefinidas (nunca SQL libre). Sin API key, el resto del sistema funciona normal.
-11. **Lógica heredada "Guatecosas"** (ingreso "Variable" por comisión de Pautas): se conserva en `reportes.js` y queda inerte mientras no exista una empresa con ese nombre.
+11. **Empresa única implícita**: toda creación queda a nombre de Toro (el server ignora `empresaId`); la lógica heredada "Guatecosas" (ingreso "Variable") fue eliminada.
