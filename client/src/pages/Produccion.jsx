@@ -6,16 +6,20 @@ import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { fechaCorta, fechaInput, ETAPAS_PRODUCCION } from '../utils/formato';
 import Tablero from '../components/kanban/Tablero';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso } from '../components/ui/Basicos';
+import { CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, Segmentado, Panel } from '../components/ui/Basicos';
 
-const COLORES = {
-  GRABACION: 'bg-neutral-600',
-  EDICION_AUDIO: 'bg-sky-700',
-  DISENO_PORTADA: 'bg-violet-700',
-  EDICION_VIDEO: 'bg-amber-700',
-  PUBLICACION: 'bg-green-700',
+// Tono del punto de cada carril: avanza de neutro a publicado (éxito)
+const TONOS = {
+  GRABACION: undefined,
+  EDICION_AUDIO: 'info',
+  DISENO_PORTADA: 'accent',
+  EDICION_VIDEO: 'warning',
+  PUBLICACION: 'success',
 };
-const COLUMNAS = ETAPAS_PRODUCCION.map((e) => ({ ...e, color: COLORES[e.id] }));
+const COLUMNAS = ETAPAS_PRODUCCION.map((e) => ({ ...e, tono: TONOS[e.id] }));
+// Carga de trabajo por colaborador → tono del badge
+const tonoCarga = (n) => (n > 4 ? 'danger' : n > 0 ? 'warning' : 'success');
 
 export default function Produccion() {
   const qc = useQueryClient();
@@ -87,22 +91,29 @@ export default function Produccion() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && (
-        <button className="boton" onClick={() => setEditando({ proyectoId: '', nombre: '', fechaEntrega: '', notas: '', asignaciones: [] })}>
-          + Nueva unidad
-        </button>
-      )}>
+      <Titulo
+        descripcion="Unidades de trabajo de cada proyecto, de la grabación a la publicación."
+        accion={puedeEditar && (
+          <button className="boton" onClick={() => setEditando({ proyectoId: '', nombre: '', fechaEntrega: '', notas: '', asignaciones: [] })}>
+            <Plus aria-hidden="true" /> Nueva unidad
+          </button>
+        )}
+      >
         Producción
       </Titulo>
       <ErrorAviso error={error} />
 
-      <div className="flex gap-2 mb-4">
-        {[['kanban', 'Tablero'], ['entregas', 'Calendario de entregas'], ['capacidad', 'Capacidad operativa']].map(([v, nombre]) => (
-          <button key={v} onClick={() => setVista(v)}
-            className={`px-3 py-1.5 rounded-lg text-sm border transition ${vista === v ? 'bg-[image:var(--accent-grad)] text-white border-transparent shadow-suave' : 'border-neutral-300 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}>
-            {nombre}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Segmentado
+          etiqueta="Vista de producción"
+          valor={vista}
+          onCambiar={setVista}
+          opciones={[
+            { valor: 'kanban', etiqueta: 'Tablero' },
+            { valor: 'entregas', etiqueta: 'Calendario de entregas' },
+            { valor: 'capacidad', etiqueta: 'Capacidad operativa' },
+          ]}
+        />
       </div>
 
       {vista === 'kanban' && (
@@ -113,48 +124,65 @@ export default function Produccion() {
             columnaDe={(u) => u.etapa}
             alMover={(item, etapa, posicion) => mover.mutate({ id: item.id, etapa, posicion })}
             deshabilitado={!puedeEditar}
-            renderTarjeta={(u) => (
-              <div>
-                <div className="flex items-start justify-between gap-1">
-                  <span className="font-semibold text-sm">{u.nombre}{u.completada ? ' ✓' : ''}</span>
-                  <button
-                    className="text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-xs"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => setEditando({ ...u, fechaEntrega: fechaInput(u.fechaEntrega) })}
-                  >✎</button>
+            renderTarjeta={(u) => {
+              const atrasada = u.fechaEntrega && new Date(u.fechaEntrega) < new Date() && !u.completada;
+              return (
+                <div>
+                  <div className="flex items-start justify-between gap-1">
+                    <span className="font-semibold text-sm pt-1 inline-flex items-center gap-1.5">
+                      {u.nombre}
+                      {u.completada && <CheckCircle2 className="w-4 h-4 text-tg-success" aria-label="Completada" />}
+                    </span>
+                    {puedeEditar && (
+                      <button
+                        type="button"
+                        title="Editar"
+                        aria-label={`Editar ${u.nombre}`}
+                        className="tg-icono-boton chico tg-revelar -mr-1.5 -mt-1"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => setEditando({ ...u, fechaEntrega: fechaInput(u.fechaEntrega) })}
+                      ><Pencil /></button>
+                    )}
+                  </div>
+                  <div className="text-xs text-tg-muted mt-0.5">{u.proyecto.nombre} · {u.proyecto.cliente.nombre}</div>
+                  {u.fechaEntrega && (
+                    <div className={`text-[11px] mt-1 ${atrasada ? 'text-tg-danger font-semibold' : 'text-tg-muted'}`}>
+                      Entrega: {fechaCorta(u.fechaEntrega)}{atrasada ? ' · atrasada' : ''}
+                    </div>
+                  )}
+                  {u.asignaciones.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {u.asignaciones.map((a) => <Badge key={a.id}>{a.colaborador.nombre}</Badge>)}
+                    </div>
+                  )}
                 </div>
-                <div className="text-xs text-neutral-500 mt-0.5">{u.proyecto.nombre} · {u.proyecto.cliente.nombre}</div>
-                {u.fechaEntrega && (
-                  <div className={`text-[11px] mt-1 ${new Date(u.fechaEntrega) < new Date() && !u.completada ? 'text-red-500 font-semibold' : 'text-neutral-500'}`}>
-                    Entrega: {fechaCorta(u.fechaEntrega)}
-                  </div>
-                )}
-                {u.asignaciones.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {u.asignaciones.map((a) => (
-                      <Badge key={a.id} clase="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">{a.colaborador.nombre}</Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+              );
+            }}
           />
         )
       )}
 
       {vista === 'entregas' && (
         entregas.length === 0 ? <Vacio>No hay entregas programadas.</Vacio> : (
-          <Tabla columnas={['Entrega', 'Unidad', 'Proyecto', 'Cliente', 'Etapa', 'Colaboradores']}>
-            {entregas.map((u) => (
-              <Fila key={u.id}>
-                <Celda className={new Date(u.fechaEntrega) < new Date() ? 'text-red-500 font-semibold' : ''}>{fechaCorta(u.fechaEntrega)}</Celda>
-                <Celda className="font-semibold">{u.nombre}</Celda>
-                <Celda><Link className="text-[color:var(--accent-from)] hover:underline" to={`/proyectos/${u.proyectoId}`}>{u.proyecto.nombre}</Link></Celda>
-                <Celda>{u.proyecto.cliente.nombre}</Celda>
-                <Celda>{ETAPAS_PRODUCCION.find((e) => e.id === u.etapa)?.nombre}</Celda>
-                <Celda>{u.asignaciones.map((a) => a.colaborador.nombre).join(', ') || '—'}</Celda>
-              </Fila>
-            ))}
+          <Tabla columnas={['Entrega', 'Unidad', 'Proyecto', 'Etapa', 'Colaboradores']}>
+            {entregas.map((u) => {
+              const atrasada = new Date(u.fechaEntrega) < new Date();
+              return (
+                <Fila key={u.id}>
+                  <Celda className={`whitespace-nowrap ${atrasada ? 'text-tg-danger font-semibold' : ''}`}>
+                    {fechaCorta(u.fechaEntrega)}
+                    {atrasada && <div className="text-xs font-medium">Atrasada</div>}
+                  </Celda>
+                  <Celda className="font-semibold">{u.nombre}</Celda>
+                  <Celda>
+                    <Link className="tg-enlace" to={`/proyectos/${u.proyectoId}`}>{u.proyecto.nombre}</Link>
+                    <div className="text-xs text-tg-muted mt-0.5">{u.proyecto.cliente.nombre}</div>
+                  </Celda>
+                  <Celda>{ETAPAS_PRODUCCION.find((e) => e.id === u.etapa)?.nombre}</Celda>
+                  <Celda>{u.asignaciones.map((a) => a.colaborador.nombre).join(', ') || '—'}</Celda>
+                </Fila>
+              );
+            })}
           </Tabla>
         )
       )}
@@ -162,28 +190,29 @@ export default function Produccion() {
       {vista === 'capacidad' && (
         capacidad.length === 0 ? <Vacio>Sin colaboradores activos.</Vacio> : (
           <div className="grid gap-3 lg:grid-cols-2">
-            {capacidad.map((c) => (
-              <div key={c.id} className="tarjeta">
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <span className="font-semibold">{c.nombre}</span>
-                    {c.rol && <span className="text-sm text-neutral-500"> · {c.rol}</span>}
-                  </div>
-                  <Badge clase={c.unidadesActivas > 4 ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : c.unidadesActivas > 0 ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'}>
-                    {c.unidadesActivas} unidades activas
-                  </Badge>
-                </div>
-                {c.detalle.length === 0 ? <p className="text-sm text-neutral-500">Disponible.</p> : (
-                  <ul className="text-sm space-y-1">
-                    {c.detalle.map((d, i) => (
-                      <li key={i} className="text-neutral-600 dark:text-neutral-400">
-                        {d.unidad} — {d.proyecto} ({d.cliente}) · {ETAPAS_PRODUCCION.find((e) => e.id === d.etapa)?.nombre}
-                        {d.fechaEntrega && ` · ${fechaCorta(d.fechaEntrega)}`}
+            {capacidad.map((c, i) => (
+              <Panel
+                key={c.id}
+                titulo={c.nombre}
+                subtitulo={c.rol || undefined}
+                className="tg-entra"
+                style={{ '--i': i }}
+                accion={<Badge tono={tonoCarga(c.unidadesActivas)}>{c.unidadesActivas} {c.unidadesActivas === 1 ? 'unidad activa' : 'unidades activas'}</Badge>}
+              >
+                {c.detalle.length === 0 ? <p className="text-sm text-tg-muted">Disponible.</p> : (
+                  <ul className="text-sm divide-y divide-tg-line">
+                    {c.detalle.map((d, j) => (
+                      <li key={j} className="py-2 first:pt-0 last:pb-0">
+                        <div className="font-medium">{d.unidad}</div>
+                        <div className="text-xs text-tg-muted mt-0.5">
+                          {d.proyecto} ({d.cliente}) · {ETAPAS_PRODUCCION.find((e) => e.id === d.etapa)?.nombre}
+                          {d.fechaEntrega && ` · ${fechaCorta(d.fechaEntrega)}`}
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
+              </Panel>
             ))}
           </div>
         )
@@ -215,16 +244,18 @@ export default function Produccion() {
             </Campo>
 
             {editando.id && (
-              <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3">
-                <div className="text-sm font-semibold mb-2">Colaboradores asignados (genera costo directo)</div>
+              <div className="tg-hundida p-3">
+                <div className="text-sm font-semibold">Colaboradores asignados</div>
+                <p className="text-xs text-tg-muted mb-2">Cada asignación genera un costo directo.</p>
                 {(editando.asignaciones || []).map((a) => (
-                  <div key={a.id} className="flex items-center justify-between text-sm mb-1">
+                  <div key={a.id} className="flex items-center justify-between text-sm">
                     <span>{a.colaborador.nombre}</span>
-                    <button type="button" className="text-red-500 text-xs hover:underline" onClick={() => desasignar.mutate(a.id)}>Quitar</button>
+                    <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Quitar" aria-label={`Quitar a ${a.colaborador.nombre}`} onClick={() => desasignar.mutate(a.id)}><X /></button>
                   </div>
                 ))}
                 <select
-                  className="campo !py-1.5 mt-1"
+                  aria-label="Asignar colaborador"
+                  className="campo mt-2"
                   value=""
                   onChange={(e) => e.target.value && asignar.mutate({ unidadId: editando.id, colaboradorId: Number(e.target.value) })}
                 >
@@ -237,7 +268,7 @@ export default function Produccion() {
             )}
 
             <div className="flex justify-between gap-2 pt-2">
-              {editando.id ? <button type="button" className="text-red-500 text-sm hover:underline" onClick={() => borrar.mutate(editando.id)}>Eliminar</button> : <span />}
+              {editando.id ? <button type="button" className="tg-boton-texto" data-tono="danger" onClick={() => borrar.mutate(editando.id)}><Trash2 className="w-4 h-4" aria-hidden="true" /> Eliminar</button> : <span />}
               <div className="flex gap-2">
                 <button type="button" className="boton-secundario" onClick={() => setEditando(null)}>Cancelar</button>
                 <button className="boton" disabled={guardar.isPending}>Guardar</button>

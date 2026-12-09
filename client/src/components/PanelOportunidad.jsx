@@ -3,39 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { dinero, fechaInput, ESTADOS_COTIZACION } from '../utils/formato';
-import { Campo, Badge } from './ui/Basicos';
+import { CalendarCheck, FileText, Mail, MessageCircle, NotebookPen, Paperclip, Phone, Plus, Settings2, X } from 'lucide-react';
+import { Campo, Badge, Cajon, ErrorAviso, Aviso } from './ui/Basicos';
 import PanelNotas from './PanelNotas';
+import { ESTADO_TONO } from '../utils/estadosContacto';
 
 const ETAPA_NOMBRE = {
   CONTACTO_ESTABLECIDO: 'Contacto establecido', REUNION_AGENDADA: 'Reunión agendada',
   HACIENDO_COTIZACION: 'Haciendo cotización', COTIZACION_ENVIADA: 'Cotización enviada',
   NEGOCIO_COMENZADO: 'Negocio comenzado', CIERRE_GANADO: 'Cierre ganado', CIERRE_PERDIDO: 'Cierre perdido',
 };
-const ETAPA_COLOR = {
-  CONTACTO_ESTABLECIDO: 'bg-neutral-600', REUNION_AGENDADA: 'bg-sky-700', HACIENDO_COTIZACION: 'bg-indigo-700',
-  COTIZACION_ENVIADA: 'bg-violet-700', NEGOCIO_COMENZADO: 'bg-amber-700', CIERRE_GANADO: 'bg-green-700', CIERRE_PERDIDO: 'bg-red-800',
+// Mismo tono por etapa que el tablero de Ventas
+const ETAPA_TONO = {
+  REUNION_AGENDADA: 'info', HACIENDO_COTIZACION: 'info', COTIZACION_ENVIADA: 'accent',
+  NEGOCIO_COMENZADO: 'warning', CIERRE_GANADO: 'success', CIERRE_PERDIDO: 'danger',
 };
 
 const TABS = ['Resumen', 'Actividad', 'Archivos', 'Notas'];
 
-const ESTADO_CONTACTO_COLOR = {
-  'Nuevo': 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
-  'Abierto': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  'En curso': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  'Negocio abierto': 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  'Sin calificar': 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-  'Intento de contacto': 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-  'Conectado': 'bg-emerald-200 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-  'Mal momento': 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300',
-};
-
 const ACT_TIPOS = {
-  LLAMADA: { icono: '📞', label: 'Llamada' },
-  REUNION: { icono: '🤝', label: 'Reunión' },
-  CORREO: { icono: '📧', label: 'Correo enviado' },
-  WHATSAPP: { icono: '💬', label: 'WhatsApp' },
-  OTRO: { icono: '📝', label: 'Otro' },
-  SISTEMA: { icono: '⚙️', label: 'Sistema' },
+  LLAMADA: { Icono: Phone, label: 'Llamada' },
+  REUNION: { Icono: CalendarCheck, label: 'Reunión' },
+  CORREO: { Icono: Mail, label: 'Correo enviado' },
+  WHATSAPP: { Icono: MessageCircle, label: 'WhatsApp' },
+  OTRO: { Icono: NotebookPen, label: 'Otro' },
+  SISTEMA: { Icono: Settings2, label: 'Sistema' },
 };
 const TIPOS_REGISTRABLES = ['LLAMADA', 'REUNION', 'CORREO', 'WHATSAPP', 'OTRO'];
 
@@ -135,228 +127,213 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
   if (!o) return null;
 
   return (
-    <>
-      {/* Overlay (no bloquea visualmente todo el kanban) */}
-      <div className="fixed inset-0 z-40 bg-black/30" onClick={onCerrar} />
-      {/* Drawer */}
-      <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[40%] sm:min-w-[420px] bg-white dark:bg-neutral-950 shadow-2xl border-l border-neutral-200 dark:border-neutral-800 flex flex-col animate-[deslizar_.2s_ease-out]">
-        {/* Header */}
-        <div className="shrink-0 p-5 border-b border-neutral-200 dark:border-neutral-800">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="!text-xl font-titulo truncate">{o.nombre}</h2>
-              <div className="text-sm text-neutral-500 mt-0.5">{o.cliente?.nombre} · {o.empresa?.nombre}</div>
-            </div>
-            <button onClick={onCerrar} className="shrink-0 text-neutral-500 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-2xl leading-none" aria-label="Cerrar">×</button>
-          </div>
-          <div className="flex items-center gap-3 mt-3">
-            <span className={`text-xs font-semibold text-white px-2.5 py-1 rounded-full ${ETAPA_COLOR[o.etapa] || 'bg-neutral-600'}`}>{ETAPA_NOMBRE[o.etapa] || o.etapa}</span>
-            <span className="font-bold text-[color:var(--accent-from)]">{dinero(o.valorEstimado, o.moneda)}</span>
-            <span className="text-xs text-neutral-500">{o.probabilidad}%</span>
-          </div>
+    <Cajon
+      titulo={o.nombre}
+      subtitulo={`${o.cliente?.nombre ?? ''} · ${o.empresa?.nombre ?? ''}`}
+      onCerrar={onCerrar}
+      pestanas={TABS}
+      pestana={tab}
+      onPestana={setTab}
+      extra={(
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Badge tono={ETAPA_TONO[o.etapa]}>{ETAPA_NOMBRE[o.etapa] || o.etapa}</Badge>
+          <span className="font-bold tabular-nums">{dinero(o.valorEstimado, o.moneda)}</span>
+          <span className="text-xs text-tg-muted whitespace-nowrap">{o.probabilidad}% de probabilidad</span>
         </div>
+      )}
+    >
+      {tab === 'Resumen' && (
+        <div className="space-y-3">
+          <ErrorAviso error={error} />
+          <Campo etiqueta="Nombre">
+            <input className="campo" value={f.nombre} onChange={(e) => set('nombre', e.target.value)} />
+          </Campo>
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+            <Campo etiqueta="Cliente">
+              <select className="campo" value={f.clienteId} onChange={(e) => set('clienteId', Number(e.target.value))}>
+                {clientes.filter((c) => c.empresaId === o.empresaId).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </select>
+            </Campo>
+            <Campo etiqueta="Valor estimado">
+              <input type="number" step="0.01" min="0" className="campo" value={f.valorEstimado} onChange={(e) => set('valorEstimado', e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Etapa">
+              <select className="campo" value={o.etapa} onChange={(e) => cambiarEtapa.mutate(e.target.value)}>
+                {ETAPAS.map((et) => <option key={et} value={et}>{ETAPA_NOMBRE[et]}</option>)}
+              </select>
+            </Campo>
+            <Campo etiqueta="Probabilidad (%)">
+              <input type="number" min="0" max="100" className="campo" value={f.probabilidad} onChange={(e) => set('probabilidad', e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Cierre estimado">
+              <input type="date" className="campo" value={f.fechaCierreEstimada || ''} onChange={(e) => set('fechaCierreEstimada', e.target.value)} />
+            </Campo>
+          </div>
+          <Campo etiqueta="Descripción / contexto">
+            <textarea className="campo resize-none" rows={3} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
+          </Campo>
+          <button className="boton" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar cambios</button>
 
-        {/* Tabs */}
-        <div className="shrink-0 flex gap-1 px-4 pt-3 border-b border-neutral-200 dark:border-neutral-800">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-3 py-2 text-sm font-medium rounded-t-lg transition ${tab === t ? 'text-[color:var(--accent-from)] border-b-2 border-[color:var(--accent-from)]' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {/* Cuerpo */}
-        <div className="flex-1 overflow-y-auto scroll-sutil p-5">
-          {tab === 'Resumen' && (
-            <div className="space-y-3">
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Campo etiqueta="Nombre">
-                <input className="campo" value={f.nombre} onChange={(e) => set('nombre', e.target.value)} />
-              </Campo>
-              <div className="grid grid-cols-2 gap-3">
-                <Campo etiqueta="Cliente">
-                  <select className="campo" value={f.clienteId} onChange={(e) => set('clienteId', Number(e.target.value))}>
-                    {clientes.filter((c) => c.empresaId === o.empresaId).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                  </select>
-                </Campo>
-                <Campo etiqueta="Valor estimado">
-                  <input type="number" step="0.01" min="0" className="campo" value={f.valorEstimado} onChange={(e) => set('valorEstimado', e.target.value)} />
-                </Campo>
-                <Campo etiqueta="Etapa">
-                  <select className="campo" value={o.etapa} onChange={(e) => cambiarEtapa.mutate(e.target.value)}>
-                    {ETAPAS.map((et) => <option key={et} value={et}>{ETAPA_NOMBRE[et]}</option>)}
-                  </select>
-                </Campo>
-                <Campo etiqueta="Probabilidad (%)">
-                  <input type="number" min="0" max="100" className="campo" value={f.probabilidad} onChange={(e) => set('probabilidad', e.target.value)} />
-                </Campo>
-                <Campo etiqueta="Cierre estimado">
-                  <input type="date" className="campo" value={f.fechaCierreEstimada || ''} onChange={(e) => set('fechaCierreEstimada', e.target.value)} />
-                </Campo>
+          {/* Acciones rápidas */}
+          <div className="pt-5 mt-3 border-t border-tg-line space-y-5">
+            <section>
+              <h3 className="tg-rotulo mb-2">Acciones rápidas</h3>
+              <div className="flex flex-wrap gap-2">
+                <button className="boton-secundario" onClick={() => navigate(`/cotizaciones/nueva?oportunidadId=${o.id}`)}><Plus aria-hidden="true" /> Crear cotización</button>
+                <button className="boton-secundario" onClick={() => navigate(`/proyectos?nuevoCliente=${f.clienteId}&empresaId=${o.empresaId}`)}><Plus aria-hidden="true" /> Crear proyecto</button>
               </div>
-              <Campo etiqueta="Descripción / contexto">
-                <textarea className="campo !rounded-xl resize-none" rows={3} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
-              </Campo>
-              <button className="boton !py-2 text-sm" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar cambios</button>
+            </section>
 
-              {/* Acciones rápidas */}
-              <div className="pt-4 mt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Acciones rápidas</div>
-                <div className="flex flex-wrap gap-2">
-                  <button className="boton-secundario !py-1.5 text-sm" onClick={() => navigate(`/cotizaciones/nueva?oportunidadId=${o.id}`)}>➕ Crear cotización</button>
-                  <button className="boton-secundario !py-1.5 text-sm" onClick={() => navigate(`/proyectos?nuevoCliente=${f.clienteId}&empresaId=${o.empresaId}`)}>➕ Crear proyecto</button>
-                </div>
-                <div className="pt-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">Cotizaciones asociadas</div>
-                  {(o.cotizaciones || []).length === 0 ? (
-                    <p className="text-sm text-neutral-500">Sin cotizaciones asociadas.</p>
-                  ) : (
-                    <div className="space-y-1">
-                      {o.cotizaciones.map((c) => (
-                        <button key={c.id} onClick={() => navigate(`/cotizaciones/${c.id}`)} className="w-full flex items-center justify-between gap-2 text-sm rounded-lg px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition">
-                          <span className="text-[color:var(--accent-from)] font-medium">{c.numero}</span>
-                          <span className="flex items-center gap-2">
-                            <Badge clase={ESTADOS_COTIZACION[c.estado].clase}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge>
-                            <span className="text-neutral-500">{dinero((c.lineas || []).reduce((s, l) => s + Number(l.cantidad) * Number(l.precioUnitario), 0), c.moneda)}</span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">Contactos asociados</div>
-                  {(o.contactos || []).length === 0 ? (
-                    <p className="text-sm text-neutral-500">Sin contactos asociados.</p>
-                  ) : (
-                    <div className="space-y-1">
-                      {o.contactos.map((co) => (
-                        <div key={co.id} className="flex items-center justify-between gap-2 text-sm rounded-lg px-2 py-1.5 bg-neutral-50 dark:bg-neutral-900/50">
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span className="font-medium truncate">{co.contacto?.nombre}</span>
-                            <Badge clase={ESTADO_CONTACTO_COLOR[co.contacto?.estado] || ESTADO_CONTACTO_COLOR.Nuevo}>{co.contacto?.estado}</Badge>
-                          </span>
-                          <button type="button" className="shrink-0 text-neutral-400 hover:text-red-500 transition" title="Desasociar" onClick={() => desasociarContacto.mutate(co.contacto?.id)}>✕</button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div className="relative mt-2">
-                    <input className="campo !py-1.5 text-sm" placeholder="Buscar contacto…" value={buscaContacto} onChange={(e) => setBuscaContacto(e.target.value)} />
-                    {buscaContacto && (
-                      <div className="absolute z-20 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg">
-                        {contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).length === 0 ? (
-                          <div className="px-3 py-2 text-sm text-neutral-500">Sin resultados.</div>
-                        ) : (
-                          contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).map((c) => (
-                            <button key={c.id} type="button" onClick={() => asociarContacto.mutate(c.id)} className="w-full flex items-center justify-between gap-2 text-left px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
-                              <span className="truncate">{c.nombre}</span>
-                              <Badge clase={ESTADO_CONTACTO_COLOR[c.estado] || ESTADO_CONTACTO_COLOR.Nuevo}>{c.estado}</Badge>
-                            </button>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tab === 'Actividad' && (
-            <div>
-              {/* Registrar nueva actividad */}
-              <div className="tarjeta mb-4 space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {TIPOS_REGISTRABLES.map((t) => (
-                    <button key={t} type="button" onClick={() => setAct((p) => ({ ...p, tipo: t }))}
-                      className={`px-2.5 py-1 rounded-lg text-sm border transition ${act.tipo === t ? 'text-white border-transparent' : 'border-neutral-200 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}
-                      style={act.tipo === t ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-                      {ACT_TIPOS[t].icono} {ACT_TIPOS[t].label}
+            <section>
+              <h3 className="tg-rotulo mb-2">Cotizaciones asociadas</h3>
+              {(o.cotizaciones || []).length === 0 ? (
+                <p className="text-sm text-tg-muted">Sin cotizaciones asociadas.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {o.cotizaciones.map((c) => (
+                    <button key={c.id} onClick={() => navigate(`/cotizaciones/${c.id}`)} className="tg-item justify-between !pr-3">
+                      <span className="text-tg-accent-text font-semibold">{c.numero}</span>
+                      <span className="flex items-center gap-2">
+                        <Badge tono={ESTADOS_COTIZACION[c.estado].tono}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge>
+                        <span className="text-tg-muted tabular-nums">{dinero((c.lineas || []).reduce((s, l) => s + Number(l.cantidad) * Number(l.precioUnitario), 0), c.moneda)}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
-                <textarea className="campo !rounded-xl resize-none" rows={2} placeholder="Describe la interacción…" value={act.descripcion} onChange={(e) => setAct((p) => ({ ...p, descripcion: e.target.value }))} />
-                <div className="flex items-center justify-between gap-2">
-                  <input type="datetime-local" className="campo !w-auto text-sm" value={act.fecha} onChange={(e) => setAct((p) => ({ ...p, fecha: e.target.value }))} />
-                  <button className="boton !py-1.5 text-sm" disabled={!act.descripcion.trim() || crearAct.isPending} onClick={() => crearAct.mutate()}>Registrar actividad</button>
-                </div>
-              </div>
+              )}
+            </section>
 
-              {/* Historial */}
-              {actividades.length === 0 ? (
-                <p className="text-sm text-neutral-500">Sin actividad registrada.</p>
+            <section>
+              <h3 className="tg-rotulo mb-2">Contactos asociados</h3>
+              {(o.contactos || []).length === 0 ? (
+                <p className="text-sm text-tg-muted">Sin contactos asociados.</p>
               ) : (
-                <div className="space-y-2">
-                  {actividades.map((a) => {
-                    const cfg = ACT_TIPOS[a.tipo] || ACT_TIPOS.OTRO;
-                    return (
-                      <div key={a.id} className="group flex items-start gap-3 rounded-xl p-2.5 bg-neutral-100 dark:bg-neutral-900/60">
-                        <span className="text-lg leading-none shrink-0">{cfg.icono}</span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm">{a.descripcion}</p>
-                          <div className="text-xs text-neutral-500 mt-0.5">{fechaRelativa(a.fecha)} · {a.autorNombre}</div>
-                        </div>
-                        {a.tipo !== 'SISTEMA' && (
-                          <button className="opacity-0 group-hover:opacity-100 transition text-neutral-400 hover:text-red-500 text-sm" title="Eliminar" onClick={() => borrarAct.mutate(a.id)}>×</button>
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="space-y-1.5">
+                  {o.contactos.map((co) => (
+                    <div key={co.id} className="tg-item justify-between">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium truncate">{co.contacto?.nombre}</span>
+                        <Badge tono={ESTADO_TONO[co.contacto?.estado]}>{co.contacto?.estado}</Badge>
+                      </span>
+                      <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Desasociar" aria-label={`Desasociar a ${co.contacto?.nombre}`} onClick={() => desasociarContacto.mutate(co.contacto?.id)}><X /></button>
+                    </div>
+                  ))}
                 </div>
               )}
-            </div>
-          )}
-          {tab === 'Archivos' && (
-            <div
-              className={`rounded-xl border-2 transition p-3 ${dragging ? 'border-dashed border-[color:var(--accent-from)] bg-[color:var(--accent-from)]/5' : 'border-transparent'}`}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => { e.preventDefault(); setDragging(false); const files = Array.from(e.dataTransfer.files).filter((fl) => ['application/pdf', 'image/png', 'image/jpeg'].includes(fl.type)); if (files.length) subir.mutate(files); }}
-            >
-              {error && <p className="text-sm text-red-500 mb-2">{error}</p>}
-              {r2 && !r2.disponible && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">El almacenamiento de archivos (R2) no está configurado.</p>
-              )}
-              <label className={`boton-secundario !py-1.5 text-sm inline-flex items-center gap-2 cursor-pointer ${subir.isPending ? 'opacity-60' : ''}`}>
-                📎 {subir.isPending ? 'Subiendo…' : 'Adjuntar archivo'}
-                <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" className="hidden"
-                  disabled={subir.isPending}
-                  onChange={(e) => {
-                    if (!e.target.files?.length) return;
-                    const files = Array.from(e.target.files);
-                    e.target.value = '';
-                    subir.mutate(files);
-                  }} />
-              </label>
-              <p className="text-xs text-neutral-500 mt-1.5">o arrastra archivos aquí</p>
-
-              <div className="mt-4">
-                {(o.archivos || []).length === 0 ? (
-                  <p className="text-sm text-neutral-500">Sin archivos adjuntos.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {o.archivos.map((a) => (
-                      <div key={a.idx} className="group flex items-center gap-3 rounded-xl p-2.5 bg-neutral-100 dark:bg-neutral-900/60">
-                        <span className="shrink-0">📄</span>
-                        <button className="min-w-0 flex-1 text-left text-sm text-[color:var(--accent-from)] hover:underline truncate" onClick={() => descargarArchivo(a.idx, a.nombre)} title={a.nombre}>{a.nombre}</button>
-                        <span className="text-xs text-neutral-500 shrink-0">{fmtTam(a.tam)}</span>
-                        <button className="opacity-0 group-hover:opacity-100 transition text-neutral-400 hover:text-red-500 text-sm shrink-0" title="Eliminar" onClick={() => borrarArchivo.mutate(a.idx)}>×</button>
-                      </div>
-                    ))}
+              <div className="relative mt-2">
+                <input className="campo" aria-label="Buscar contacto para asociar" placeholder="Buscar contacto para asociar…" value={buscaContacto} onChange={(e) => setBuscaContacto(e.target.value)} />
+                {buscaContacto && (
+                  <div className="tg-menu absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto p-1.5">
+                    {contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).length === 0 ? (
+                      <div className="px-3 py-2 text-sm text-tg-muted">Sin resultados.</div>
+                    ) : (
+                      contactosBusqueda.filter((c) => !idsAsociados.has(c.id)).map((c) => (
+                        <button key={c.id} type="button" onClick={() => asociarContacto.mutate(c.id)} className="tg-menu-item justify-between">
+                          <span className="truncate">{c.nombre}</span>
+                          <Badge tono={ESTADO_TONO[c.estado]}>{c.estado}</Badge>
+                        </button>
+                      ))
+                    )}
                   </div>
                 )}
               </div>
-            </div>
-          )}
-          {tab === 'Notas' && <PanelNotas entidadTipo="OPORTUNIDAD" entidadId={o.id} />}
+            </section>
+          </div>
         </div>
-      </div>
-    </>
+      )}
+
+      {tab === 'Actividad' && (
+        <div>
+          {/* Registrar nueva actividad */}
+          <div className="tg-hundida p-3 mb-4 space-y-3">
+            <div className="tg-segmento flex-wrap !overflow-visible !rounded-2xl" role="group" aria-label="Tipo de actividad">
+              {TIPOS_REGISTRABLES.map((t) => {
+                const { Icono, label } = ACT_TIPOS[t];
+                return (
+                  <button key={t} type="button" aria-pressed={act.tipo === t} onClick={() => setAct((p) => ({ ...p, tipo: t }))}>
+                    <Icono aria-hidden="true" /> {label}
+                  </button>
+                );
+              })}
+            </div>
+            <textarea className="campo resize-none" rows={2} aria-label="Descripción de la actividad" placeholder="Describe la interacción…" value={act.descripcion} onChange={(e) => setAct((p) => ({ ...p, descripcion: e.target.value }))} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <input type="datetime-local" aria-label="Fecha de la actividad" className="campo !w-auto" value={act.fecha} onChange={(e) => setAct((p) => ({ ...p, fecha: e.target.value }))} />
+              <button className="boton" disabled={!act.descripcion.trim() || crearAct.isPending} onClick={() => crearAct.mutate()}>Registrar actividad</button>
+            </div>
+          </div>
+
+          {/* Historial */}
+          {actividades.length === 0 ? (
+            <p className="text-sm text-tg-muted">Sin actividad registrada.</p>
+          ) : (
+            <ol className="divide-y divide-tg-line">
+              {actividades.map((a) => {
+                const { Icono, label } = ACT_TIPOS[a.tipo] || ACT_TIPOS.OTRO;
+                return (
+                  <li key={a.id} className="group flex items-start gap-3 py-2.5 first:pt-0">
+                    <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-tg-inner border border-tg-line text-tg-muted" role="img" aria-label={label} title={label}>
+                      <Icono className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm">{a.descripcion}</p>
+                      <div className="text-xs text-tg-muted mt-0.5">{fechaRelativa(a.fecha)} · {a.autorNombre}</div>
+                    </div>
+                    {a.tipo !== 'SISTEMA' && (
+                      <button className="tg-icono-boton chico tg-revelar hover:!text-tg-danger" title="Eliminar" aria-label="Eliminar actividad" onClick={() => borrarAct.mutate(a.id)}><X /></button>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+      )}
+
+      {tab === 'Archivos' && (
+        <div
+          className="tg-soltar"
+          data-activa={dragging ? '' : undefined}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); const files = Array.from(e.dataTransfer.files).filter((fl) => ['application/pdf', 'image/png', 'image/jpeg'].includes(fl.type)); if (files.length) subir.mutate(files); }}
+        >
+          <ErrorAviso error={error} />
+          {r2 && !r2.disponible && (
+            <Aviso tono="warning" className="mb-3">El almacenamiento de archivos (R2) no está configurado.</Aviso>
+          )}
+          <label className={`boton-secundario cursor-pointer ${subir.isPending ? 'opacity-60' : ''}`}>
+            <Paperclip aria-hidden="true" /> {subir.isPending ? 'Subiendo…' : 'Adjuntar archivo'}
+            <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" className="hidden"
+              disabled={subir.isPending}
+              onChange={(e) => {
+                if (!e.target.files?.length) return;
+                const files = Array.from(e.target.files);
+                e.target.value = '';
+                subir.mutate(files);
+              }} />
+          </label>
+          <p className="text-xs text-tg-muted mt-2">o arrastra archivos PDF, PNG o JPG aquí</p>
+
+          <div className="mt-4">
+            {(o.archivos || []).length === 0 ? (
+              <p className="text-sm text-tg-muted">Sin archivos adjuntos.</p>
+            ) : (
+              <div className="space-y-1.5">
+                {o.archivos.map((a) => (
+                  <div key={a.idx} className="group tg-item">
+                    <FileText className="w-4 h-4 shrink-0 text-tg-muted" aria-hidden="true" />
+                    <button className="min-w-0 flex-1 text-left tg-enlace truncate" onClick={() => descargarArchivo(a.idx, a.nombre)} title={a.nombre}>{a.nombre}</button>
+                    <span className="text-xs text-tg-muted shrink-0">{fmtTam(a.tam)}</span>
+                    <button className="tg-icono-boton chico tg-revelar hover:!text-tg-danger" title="Eliminar" aria-label={`Eliminar ${a.nombre}`} onClick={() => borrarArchivo.mutate(a.idx)}><X /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {tab === 'Notas' && <PanelNotas entidadTipo="OPORTUNIDAD" entidadId={o.id} />}
+    </Cajon>
   );
 }

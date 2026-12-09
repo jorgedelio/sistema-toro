@@ -70,7 +70,7 @@ export default function DuplicarCotizacionModal({ cotizacion, onCerrar }) {
             </Campo>
           </div>
         </div>
-        <p className="text-xs text-neutral-500">Se copian todas las líneas de servicio y el contenido. El número correlativo se asigna automáticamente.</p>
+        <p className="text-xs text-tg-muted">Se copian todas las líneas de servicio y el contenido. El número correlativo se asigna automáticamente.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="boton-secundario" onClick={onCerrar}>Cancelar</button>
           <button className="boton" disabled={duplicar.isPending}>Duplicar cotización</button>

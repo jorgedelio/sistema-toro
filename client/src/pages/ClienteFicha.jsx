@@ -134,7 +134,7 @@ export default function ClienteFicha() {
                   <Celda><Link className="tg-enlace" to={`/cotizaciones/${c.id}`}>{c.numero}</Link></Celda>
                   <Celda className="whitespace-nowrap">{fechaCorta(c.fecha)}</Celda>
                   <Celda className="whitespace-nowrap">{dinero(totalCotizacion(c), c.moneda)}</Celda>
-                  <Celda><Badge clase={ESTADOS_COTIZACION[c.estado].clase}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge></Celda>
+                  <Celda><Badge tono={ESTADOS_COTIZACION[c.estado].tono}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge></Celda>
                 </Fila>
               ))}
             </Tabla>

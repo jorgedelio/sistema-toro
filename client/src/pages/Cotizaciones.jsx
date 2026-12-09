@@ -5,6 +5,7 @@ import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { dinero, fechaCorta, ESTADOS_COTIZACION } from '../utils/formato';
+import { Plus } from 'lucide-react';
 import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, BotonesFila, Confirmar } from '../components/ui/Basicos';
 import { SubNavCotizaciones } from './Plantillas';
 import DuplicarCotizacionModal from '../components/DuplicarCotizacionModal';
@@ -33,22 +34,27 @@ export default function Cotizaciones() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && <button className="boton" onClick={() => navigate('/cotizaciones/nueva')}>+ Nueva cotización</button>}>
+      <Titulo
+        descripcion="Propuestas con precio IVA incluido, de borrador a aceptada."
+        accion={puedeEditar && <button className="boton" onClick={() => navigate('/cotizaciones/nueva')}><Plus aria-hidden="true" /> Nueva cotización</button>}
+      >
         Cotizaciones
       </Titulo>
       <SubNavCotizaciones />
 
       {cotizaciones.length === 0 ? <Vacio>Sin cotizaciones. Crea una o muévete por el pipeline.</Vacio> : (
-        <Tabla columnas={['Número', 'Cliente', 'Empresa', 'Plantilla', 'Total', 'Fecha', 'Estado', '']}>
+        <Tabla columnas={['Número', 'Cliente', 'Plantilla', 'Total', 'Fecha', 'Estado', '']}>
           {cotizaciones.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/cotizaciones/${c.id}`)}>
-              <Celda className="font-semibold">{c.numero}</Celda>
-              <Celda>{c.cliente.nombre}</Celda>
-              <Celda>{c.empresa.nombre}</Celda>
+              <Celda className="font-semibold whitespace-nowrap">{c.numero}</Celda>
+              <Celda className="min-w-[180px]">
+                {c.cliente.nombre}
+                <div className="text-xs text-tg-muted mt-0.5">{c.empresa.nombre}</div>
+              </Celda>
               <Celda className="capitalize">{c.plantilla}</Celda>
-              <Celda className="font-semibold">{dinero(c.total, c.moneda)}</Celda>
-              <Celda>{fechaCorta(c.fecha)}</Celda>
-              <Celda><Badge clase={ESTADOS_COTIZACION[c.estado].clase}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge></Celda>
+              <Celda className="font-semibold whitespace-nowrap">{dinero(c.total, c.moneda)}</Celda>
+              <Celda className="whitespace-nowrap">{fechaCorta(c.fecha)}</Celda>
+              <Celda><Badge tono={ESTADOS_COTIZACION[c.estado].tono}>{ESTADOS_COTIZACION[c.estado].nombre}</Badge></Celda>
               <Celda>
                 {puedeEditar && (
                   <BotonesFila

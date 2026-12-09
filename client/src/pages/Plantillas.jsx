@@ -3,20 +3,16 @@ import { useNavigate, NavLink } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { Plus } from 'lucide-react';
 import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, BotonesFila, Confirmar } from '../components/ui/Basicos';
 
 // Sub-navegación del módulo Cotizaciones (Cotizaciones / Plantillas)
 export function SubNavCotizaciones() {
-  const clase = ({ isActive }) =>
-    `px-3.5 py-1.5 rounded-xl text-sm border transition ${
-      isActive ? 'text-white border-transparent shadow-suave' : 'border-neutral-200 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'
-    }`;
-  const estilo = ({ isActive }) => (isActive ? { backgroundImage: 'var(--accent-grad)' } : undefined);
   return (
-    <div className="flex gap-2 mb-4">
-      <NavLink to="/cotizaciones" end className={clase} style={estilo}>Cotizaciones</NavLink>
-      <NavLink to="/plantillas" className={clase} style={estilo}>Plantillas</NavLink>
-    </div>
+    <nav className="tg-segmento mb-4" aria-label="Secciones de cotizaciones">
+      <NavLink to="/cotizaciones" end>Cotizaciones</NavLink>
+      <NavLink to="/plantillas">Plantillas</NavLink>
+    </nav>
   );
 }
 
@@ -50,7 +46,10 @@ export default function Plantillas() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && <button className="boton" onClick={() => crear.mutate()} disabled={crear.isPending}>+ Nueva plantilla</button>}>
+      <Titulo
+        descripcion="Diseño del PDF de cotización: empresa emisora, colores y textos."
+        accion={puedeEditar && <button className="boton" onClick={() => crear.mutate()} disabled={crear.isPending}><Plus aria-hidden="true" /> Nueva plantilla</button>}
+      >
         Cotizaciones
       </Titulo>
       <SubNavCotizaciones />
@@ -64,19 +63,14 @@ export default function Plantillas() {
               <Celda>
                 <span className="flex gap-1">
                   {[[p.colorPrimario, p.colorPrimario2], [p.colorAcento, p.colorAcento2], [p.colorSecundario, p.colorSecundario2]].map(([a, b], i) => (
-                    <span key={i} className="w-6 h-5 rounded-md border border-black/10" style={{ backgroundImage: `linear-gradient(135deg, ${a}, ${b})` }} title={`${a} → ${b}`} />
+                    <span key={i} className="w-6 h-5 rounded-md border border-tg-line" style={{ backgroundImage: `linear-gradient(135deg, ${a}, ${b})` }} title={`${a} → ${b}`} />
                   ))}
                 </span>
               </Celda>
-              <Celda>{p.porDefecto && <Badge clase="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">Predeterminada</Badge>}</Celda>
+              <Celda>{p.porDefecto && <Badge tono="success">Predeterminada</Badge>}</Celda>
               <Celda>
                 {puedeEditar && (
-                  <div className="flex gap-1 justify-end">
-                    <button type="button" title="Duplicar"
-                      className="px-2 py-1 rounded-lg text-neutral-400 hover:text-[color:var(--accent-from)] hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-                      onClick={(e) => { e.stopPropagation(); duplicar.mutate(p.id); }}>⧉</button>
-                    <BotonesFila onEditar={() => navigate(`/plantillas/${p.id}`)} onEliminar={() => setEliminando(p)} />
-                  </div>
+                  <BotonesFila onDuplicar={() => duplicar.mutate(p.id)} onEditar={() => navigate(`/plantillas/${p.id}`)} onEliminar={() => setEliminando(p)} />
                 )}
               </Celda>
             </Fila>

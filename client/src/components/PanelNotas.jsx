@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { MoreHorizontal, Pin } from 'lucide-react';
 import { Avatar } from './layout/MenuUsuario';
 
 const MAX = 2000;
@@ -67,7 +68,8 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
       {/* Nueva nota */}
       <div className="tarjeta mb-3">
         <textarea
-          className="campo !rounded-xl resize-none"
+          className="campo resize-none"
+          aria-label="Nueva nota"
           rows={3}
           maxLength={MAX}
           placeholder="Escribe una nota..."
@@ -75,8 +77,8 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
           onChange={(e) => setTexto(e.target.value)}
         />
         <div className="flex items-center justify-between mt-2">
-          <span className="text-xs text-neutral-500">{texto.length}/{MAX}</span>
-          <button className="boton !py-1.5 text-sm" disabled={!texto.trim() || crear.isPending} onClick={() => crear.mutate()}>
+          <span className="text-xs text-tg-muted">{texto.length}/{MAX}</span>
+          <button className="boton" disabled={!texto.trim() || crear.isPending} onClick={() => crear.mutate()}>
             Agregar nota
           </button>
         </div>
@@ -84,7 +86,7 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
 
       {/* Lista */}
       {notas.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-10 text-sm text-neutral-500">
+        <div className="flex flex-col items-center gap-2 py-10 text-sm text-tg-muted">
           <IconoNota className="w-7 h-7 opacity-50" />
           Sin notas. Escribe la primera nota sobre este {NOMBRE_ENTIDAD[entidadTipo] || 'registro'}.
         </div>
@@ -93,23 +95,24 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
           {notas.map((n) => (
             <div
               key={n.id}
-              className={`group relative rounded-xl p-3 ${n.fijada ? 'border-l-4 border-toro-naranja bg-neutral-50 dark:bg-neutral-900' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}
+              className="group relative tg-item !items-start !p-3"
+              data-fijada={n.fijada ? '' : undefined}
             >
               <div className="flex items-start gap-3">
                 <Avatar nombre={n.autorNombre} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold">{n.autorNombre}</span>
-                    <span className="text-xs text-neutral-500">{fechaRelativa(n.creadoEn)}</span>
-                    {n.editadoEn && <span className="text-xs text-neutral-500">(editado)</span>}
-                    {n.fijada && <span title="Fijada">📌</span>}
+                    <span className="text-xs text-tg-muted">{fechaRelativa(n.creadoEn)}</span>
+                    {n.editadoEn && <span className="text-xs text-tg-muted">(editado)</span>}
+                    {n.fijada && <span role="img" title="Fijada" aria-label="Fijada" className="text-tg-accent-text"><Pin className="w-3.5 h-3.5" aria-hidden="true" /></span>}
                   </div>
                   {editandoId === n.id ? (
                     <div className="mt-2">
-                      <textarea className="campo !rounded-xl resize-none" rows={3} maxLength={MAX} value={textoEdit} onChange={(e) => setTextoEdit(e.target.value)} />
+                      <textarea className="campo resize-none" aria-label="Editar nota" rows={3} maxLength={MAX} value={textoEdit} onChange={(e) => setTextoEdit(e.target.value)} />
                       <div className="flex gap-2 mt-2">
-                        <button className="boton !py-1 text-sm" disabled={!textoEdit.trim() || actualizar.isPending} onClick={() => actualizar.mutate({ id: n.id, contenido: textoEdit })}>Guardar</button>
-                        <button className="boton-secundario !py-1 text-sm" onClick={() => setEditandoId(null)}>Cancelar</button>
+                        <button className="boton" disabled={!textoEdit.trim() || actualizar.isPending} onClick={() => actualizar.mutate({ id: n.id, contenido: textoEdit })}>Guardar</button>
+                        <button className="boton-secundario" onClick={() => setEditandoId(null)}>Cancelar</button>
                       </div>
                     </div>
                   ) : (
@@ -120,24 +123,26 @@ export default function PanelNotas({ entidadTipo, entidadId }) {
                 {/* Menú de 3 puntos */}
                 <div className="relative">
                   <button
-                    className="opacity-0 group-hover:opacity-100 transition px-1.5 py-0.5 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+                    className="tg-icono-boton chico tg-revelar -my-1"
                     onClick={() => setMenuAbierto(menuAbierto === n.id ? null : n.id)}
                     aria-label="Opciones de la nota"
-                  >⋯</button>
+                    aria-haspopup="menu"
+                    aria-expanded={menuAbierto === n.id}
+                  ><MoreHorizontal /></button>
                   {menuAbierto === n.id && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setMenuAbierto(null)} />
-                      <div className="absolute right-0 mt-1 z-20 min-w-[150px] rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg py-1 text-sm">
-                        <button className="block w-full text-left px-3 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-900" onClick={() => actualizar.mutate({ id: n.id, fijada: !n.fijada })}>
+                      <div className="tg-menu absolute right-0 mt-1 z-20 min-w-[170px] p-1.5" role="menu">
+                        <button role="menuitem" className="tg-menu-item" onClick={() => actualizar.mutate({ id: n.id, fijada: !n.fijada })}>
                           {n.fijada ? 'Desfijar nota' : 'Fijar nota'}
                         </button>
                         {puede(n) && (
-                          <button className="block w-full text-left px-3 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-900" onClick={() => { setEditandoId(n.id); setTextoEdit(n.contenido); setMenuAbierto(null); }}>
+                          <button role="menuitem" className="tg-menu-item" onClick={() => { setEditandoId(n.id); setTextoEdit(n.contenido); setMenuAbierto(null); }}>
                             Editar
                           </button>
                         )}
                         {puede(n) && (
-                          <button className="block w-full text-left px-3 py-1.5 text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-900" onClick={() => borrar.mutate(n.id)}>
+                          <button role="menuitem" className="tg-menu-item text-tg-danger" onClick={() => borrar.mutate(n.id)}>
                             Eliminar
                           </button>
                         )}

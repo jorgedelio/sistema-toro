@@ -18,14 +18,15 @@ function Tarjeta({ id, deshabilitado, children }) {
   );
 }
 
-// Carril de vidrio (como .gd-lane). El color de la etapa (`color`, una clase bg-*)
-// ya no pinta toda la cabecera: queda como punto junto al nombre (Toro Glass).
-function Columna({ id, titulo, color, cantidad, resumen, children }) {
+// Carril de vidrio (como .gd-lane). La etapa se distingue por un punto (`tono`:
+// success | warning | danger | info | accent | primary; sin tono = neutro), no por
+// una cabecera pintada (Toro Glass).
+function Columna({ id, titulo, tono, cantidad, resumen, children }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
     <section className="tg-carril w-64 shrink-0 flex flex-col max-h-full" data-sobre={isOver ? '' : undefined} aria-label={titulo}>
       <header className="tg-carril-cabeza">
-        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${color || 'bg-neutral-500'}`} aria-hidden="true" />
+        <span className="tg-punto" data-tono={tono} aria-hidden="true" />
         <h3 className="min-w-0 truncate">{titulo}</h3>
         <span className="tg-carril-cuenta">{cantidad}</span>
       </header>
@@ -72,7 +73,7 @@ export default function Tablero({ columnas, items, columnaDe, alMover, deshabili
         {columnas.map((col) => {
           const lista = porColumna(col.id);
           return (
-            <Columna key={col.id} id={col.id} titulo={col.nombre} color={col.color} cantidad={lista.length} resumen={resumenColumna ? resumenColumna(lista) : null}>
+            <Columna key={col.id} id={col.id} titulo={col.nombre} tono={col.tono} cantidad={lista.length} resumen={resumenColumna ? resumenColumna(lista) : null}>
               {lista.map((item) => (
                 <Tarjeta key={item.id} id={String(item.id)} deshabilitado={deshabilitado}>
                   {renderTarjeta(item)}

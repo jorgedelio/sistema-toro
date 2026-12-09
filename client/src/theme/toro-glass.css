@@ -465,13 +465,15 @@
     max-width: 100%; overflow-x: auto; scrollbar-width: none;
   }
   .tg-segmento::-webkit-scrollbar { display: none; }
-  .tg-segmento button {
+  /* Botones (aria-pressed) o enlaces de sub-navegación (aria-current="page") */
+  .tg-segmento :is(button, a) {
+    display: inline-flex; align-items: center; justify-content: center;
     min-height: 36px; min-width: 56px; padding: 0 14px; border-radius: 999px;
     font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: var(--tg-ink);
     transition: background-color 150ms ease, color 150ms ease;
   }
-  .tg-segmento button[aria-pressed="true"] { background: var(--tg-primary); color: var(--tg-primary-ink); }
-  .tg-segmento button[aria-pressed="false"]:hover:not(:disabled) { background: var(--tg-raised); }
+  .tg-segmento :is(button[aria-pressed="true"], a[aria-current="page"]) { background: var(--tg-primary); color: var(--tg-primary-ink); }
+  .tg-segmento :is(button[aria-pressed="false"]:hover:not(:disabled), a:not([aria-current]):hover) { background: var(--tg-raised); }
   .tg-segmento button:disabled { opacity: .45; cursor: not-allowed; }
 
   /* ---------------------------------------------------------------------------
@@ -676,7 +678,76 @@
   .tg-filtros > div { min-width: 0; max-width: 100%; }
 
   /* Contador dentro de una opción del segmentado ("Pendiente 3") */
-  .tg-segmento button { flex: none; white-space: nowrap; }
+  .tg-segmento button { flex: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .tg-segmento button svg { width: 16px; height: 16px; flex: none; }
+
+  /* Punto de estado/etapa (carriles del kanban, leyendas). Es orientación, no texto:
+     basta 3:1 contra la superficie, que todos los tonos superan. */
+  .tg-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--tg-muted); }
+  .tg-punto[data-tono="success"] { background: var(--tg-success); }
+  .tg-punto[data-tono="warning"] { background: var(--tg-warning); }
+  .tg-punto[data-tono="danger"]  { background: var(--tg-danger); }
+  .tg-punto[data-tono="info"]    { background: var(--tg-info); }
+  .tg-punto[data-tono="accent"]  { background: var(--tg-accent); }
+  .tg-punto[data-tono="primary"] { background: var(--tg-primary); }
+
+  /* Acción que aparece al pasar sobre una tarjeta de kanban (siempre visible en táctil
+     y con foco de teclado). */
+  :is(.kanban-card, .group) .tg-revelar { opacity: 0; transition: opacity 150ms ease; }
+  :is(.kanban-card, .group):is(:hover, :focus-within) .tg-revelar,
+  .tg-revelar:focus-visible, .tg-revelar[aria-expanded="true"] { opacity: 1; }
+  @media (hover: none) { :is(.kanban-card, .group) .tg-revelar { opacity: 1; } }
+
+  /* Rótulo de sección dentro de paneles y cajones ("Contactos asociados") */
+  .tg-rotulo { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--tg-muted); }
+
+  /* Fila de lista sobre superficie hundida (contactos, archivos, actividades) */
+  .tg-item {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 12px;
+    border-radius: 14px; background: var(--tg-inner); border: 1px solid var(--tg-line); font-size: 0.875rem;
+  }
+  button.tg-item { width: 100%; text-align: left; transition: background-color 150ms ease; }
+  button.tg-item:hover { background: var(--tg-raised); }
+  .tg-item[data-fijada] { box-shadow: inset 3px 0 0 var(--tg-accent); }
+
+  /* Cajón lateral (oportunidad, contacto). Superficie grande: lleva blur. En móvil
+     ocupa toda la pantalla; desde sm flota separado del borde como el marco. */
+  .tg-cajon {
+    position: fixed; z-index: 51; inset: 0 0 0 auto; width: 100%;
+    display: flex; flex-direction: column;
+    background: rgb(var(--tg-surface-rgb) / 95%); color: var(--tg-ink);
+    border-left: 1px solid var(--tg-rim);
+    box-shadow: inset 1px 0 0 var(--tg-edge-light), -24px 0 80px rgb(var(--tg-shadow-rgb) / 30%);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    animation: tg-cajon-entra 240ms cubic-bezier(.23, 1, .32, 1);
+  }
+  @media (min-width: 640px) {
+    .tg-cajon {
+      inset: 10px 10px 10px auto; width: clamp(420px, 40vw, 640px); max-width: calc(100% - 20px);
+      border: 1px solid var(--tg-rim); border-radius: 26px; overflow: hidden;
+    }
+  }
+  @keyframes tg-cajon-entra { from { transform: translateX(32px); opacity: 0; } }
+  .tg-cajon-cabeza { flex: none; padding: 18px 20px 16px; border-bottom: 1px solid var(--tg-line); }
+  .tg-cajon-cabeza[data-pestanas] { padding-bottom: 0; }
+  .tg-cajon-cabeza h2 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+  .tg-cajon-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+
+  /* Pestañas (role="tablist") */
+  .tg-pestanas { display: flex; gap: 2px; margin: 12px -8px 0; overflow-x: auto; scrollbar-width: none; }
+  .tg-pestanas::-webkit-scrollbar { display: none; }
+  .tg-pestanas [role="tab"] {
+    flex: none; min-height: 44px; padding: 0 12px; white-space: nowrap;
+    font-size: 0.875rem; font-weight: 500; color: var(--tg-muted);
+    box-shadow: inset 0 -2px 0 transparent; transition: color 150ms ease, box-shadow 150ms ease;
+  }
+  .tg-pestanas [role="tab"]:hover { color: var(--tg-ink); }
+  .tg-pestanas [role="tab"][aria-selected="true"] { color: var(--tg-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--tg-primary); }
+
+  /* Zona de soltar archivos */
+  .tg-soltar { border: 2px dashed transparent; border-radius: 18px; padding: 12px; transition: border-color 150ms ease, background-color 150ms ease; }
+  .tg-soltar[data-activa] { border-color: var(--tg-accent); background: rgb(var(--tg-accent-rgb) / 8%); }
   .tg-segmento button .tg-cuenta { margin-left: 6px; font-weight: 500; opacity: .75; }
 
   /* Paginación */
@@ -725,12 +796,12 @@
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .tg-fondo::before { animation: none; }
-  .tg-entra, .tg-crece-x { animation: none; }
+  .tg-entra, .tg-crece-x, .tg-cajon { animation: none; }
   .tg-app *, .tg-app *::before, .tg-app *::after { transition-duration: .01ms !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa,
-  .tarjeta, .tg-panel, .tg-metrica, .tg-hundida, .tg-carril {
+  .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa, .tg-cajon,
+  .tarjeta, .tg-panel, .tg-metrica, .tg-hundida, .tg-carril, .tg-item {
     background: var(--tg-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

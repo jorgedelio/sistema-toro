@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -7,7 +7,8 @@ import { useEmpresa } from '../context/EmpresaContext';
 import { useTema } from '../context/TemaContext';
 import { calcularImpuestos } from '../utils/fiscal';
 import { dinero, ESTADOS_COTIZACION } from '../utils/formato';
-import { Titulo, Campo, Badge, Cargando, ErrorAviso, Confirmar, IconoDuplicar } from '../components/ui/Basicos';
+import { ArrowRight, Check, FileDown, Plus, Send, Trash2, X } from 'lucide-react';
+import { Titulo, Campo, Badge, Cargando, ErrorAviso, Confirmar, IconoDuplicar, Volver, Panel } from '../components/ui/Basicos';
 import DuplicarCotizacionModal from '../components/DuplicarCotizacionModal';
 import PanelNotas, { IconoNota } from '../components/PanelNotas';
 
@@ -164,31 +165,38 @@ export default function CotizacionEditor() {
 
   return (
     <div className="max-w-4xl">
-      <Link to="/cotizaciones" className="text-sm text-[color:var(--accent-from)] hover:underline">← Cotizaciones</Link>
-      <Titulo accion={!esNueva && (
-        <div className="flex flex-wrap gap-2">
-          <Badge clase={`${ESTADOS_COTIZACION[estado].clase} !text-sm !px-3 !py-1`}>{ESTADOS_COTIZACION[estado].nombre}</Badge>
-          <button className="boton-secundario text-sm" onClick={descargarPDF}>Exportar PDF</button>
-          {puedeEditar && estado === 'BORRADOR' && <button className="boton-secundario text-sm" onClick={() => cambiarEstado.mutate('ENVIADA')}>Marcar enviada</button>}
-          {puedeEditar && estado === 'ENVIADA' && (
-            <>
-              <button className="boton-secundario text-sm" onClick={() => cambiarEstado.mutate('ACEPTADA')}>Marcar aceptada</button>
-              <button className="boton-secundario text-sm !border-red-400 text-red-500" onClick={() => cambiarEstado.mutate('RECHAZADA')}>Rechazada</button>
-            </>
-          )}
-          {puedeEditar && estado === 'ACEPTADA' && !existente?.proyectos?.length && (
-            <button className="boton text-sm" onClick={() => convertir.mutate()} disabled={convertir.isPending}>
-              Convertir en proyecto →
-            </button>
-          )}
-          {puedeEditar && (
-            <button className="boton-secundario text-sm flex items-center gap-1.5" title="Duplicar" onClick={() => setDuplicando(true)}><IconoDuplicar /> Duplicar</button>
-          )}
-          {puedeEditar && (
-            <button className="boton-secundario text-sm !border-red-400 text-red-500" title="Eliminar" onClick={() => setEliminando(true)}>🗑</button>
-          )}
-        </div>
-      )}>
+      <Volver to="/cotizaciones">Cotizaciones</Volver>
+      <Titulo
+        descripcion={!esNueva && (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <Badge tono={ESTADOS_COTIZACION[estado].tono}>{ESTADOS_COTIZACION[estado].nombre}</Badge>
+            {existente?.cliente?.nombre && <span>{existente.cliente.nombre}</span>}
+          </span>
+        )}
+        accion={!esNueva && (
+          <>
+            <button className="boton-secundario" onClick={descargarPDF}><FileDown aria-hidden="true" /> Exportar PDF</button>
+            {puedeEditar && estado === 'BORRADOR' && <button className="boton-secundario" onClick={() => cambiarEstado.mutate('ENVIADA')}><Send aria-hidden="true" /> Marcar enviada</button>}
+            {puedeEditar && estado === 'ENVIADA' && (
+              <>
+                <button className="boton-secundario" onClick={() => cambiarEstado.mutate('ACEPTADA')}><Check aria-hidden="true" /> Marcar aceptada</button>
+                <button className="tg-boton-texto" data-tono="danger" onClick={() => cambiarEstado.mutate('RECHAZADA')}><X className="w-4 h-4" aria-hidden="true" /> Rechazada</button>
+              </>
+            )}
+            {puedeEditar && estado === 'ACEPTADA' && !existente?.proyectos?.length && (
+              <button className="boton" onClick={() => convertir.mutate()} disabled={convertir.isPending}>
+                Convertir en proyecto <ArrowRight aria-hidden="true" />
+              </button>
+            )}
+            {puedeEditar && (
+              <button className="boton-secundario" onClick={() => setDuplicando(true)}><IconoDuplicar /> Duplicar</button>
+            )}
+            {puedeEditar && (
+              <button className="tg-icono-boton hover:!text-tg-danger" title="Eliminar" aria-label="Eliminar cotización" onClick={() => setEliminando(true)}><Trash2 /></button>
+            )}
+          </>
+        )}
+      >
         {esNueva ? 'Nueva cotización' : existente?.numero}
       </Titulo>
       {duplicando && existente && <DuplicarCotizacionModal cotizacion={existente} onCerrar={() => setDuplicando(false)} />}
@@ -203,7 +211,8 @@ export default function CotizacionEditor() {
       />
 
       <form onSubmit={(e) => { e.preventDefault(); if (total <= 0) { setError('Agregá al menos una línea con precio mayor a 0.'); return; } guardar.mutate(form); }} className="space-y-4">
-        <div className="tarjeta space-y-4">
+        <Panel titulo="Cliente y condiciones">
+          <div className="space-y-4">
           {/* Identidad de la cotización: de qué marca y a quién (fila primaria).
               Empresa lidera porque habilita la lista de clientes. */}
           <div className="grid sm:grid-cols-2 gap-3">
@@ -220,24 +229,24 @@ export default function CotizacionEditor() {
             </Campo>
           </div>
           {/* Ajustes (secundarios, atenuados) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-tg-line">
             <Campo etiqueta="Tipo de ingreso">
-              <select className="campo text-sm" disabled={soloLectura} value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              <select className="campo" disabled={soloLectura} value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
                 <option value="PROYECTO">Proyecto</option>
                 <option value="RECURRENTE">Recurrente</option>
               </select>
             </Campo>
             <Campo etiqueta="Moneda">
-              <select className="campo text-sm" disabled={soloLectura} value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value })}>
+              <select className="campo" disabled={soloLectura} value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value })}>
                 <option value="GTQ">GTQ</option>
                 <option value="USD">USD</option>
               </select>
             </Campo>
             <Campo etiqueta="Validez (días)">
-              <input type="number" min="1" className="campo text-sm" disabled={soloLectura} value={form.validezDias} onChange={(e) => setForm({ ...form, validezDias: Number(e.target.value) })} />
+              <input type="number" min="1" className="campo" disabled={soloLectura} value={form.validezDias} onChange={(e) => setForm({ ...form, validezDias: Number(e.target.value) })} />
             </Campo>
             <Campo etiqueta="Plantilla PDF">
-              <select className="campo text-sm" disabled={soloLectura} value={form.plantillaId} onChange={(e) => setForm({ ...form, plantillaId: e.target.value })}>
+              <select className="campo" disabled={soloLectura} value={form.plantillaId} onChange={(e) => setForm({ ...form, plantillaId: e.target.value })}>
                 <option value="">Predeterminada</option>
                 {plantillas.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.porDefecto ? ' (predeterminada)' : ''}</option>)}
               </select>
@@ -246,10 +255,12 @@ export default function CotizacionEditor() {
           <Campo etiqueta="Notas / condiciones">
             <input className="campo" disabled={soloLectura} value={form.notas || ''} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
           </Campo>
-        </div>
+          </div>
+        </Panel>
 
         {/* Datos del proyecto y alcance (aparecen en el PDF) */}
-        <div className="tarjeta space-y-3">
+        <Panel titulo="Proyecto y alcance" subtitulo="Aparece en el PDF de la cotización">
+          <div className="space-y-3">
           <Campo etiqueta="Nombre del proyecto">
             <input className="campo" disabled={soloLectura} value={form.proyectoNombre || ''} onChange={(e) => setForm({ ...form, proyectoNombre: e.target.value })} placeholder="Ej. Campaña de marca 2026" />
           </Campo>
@@ -264,19 +275,20 @@ export default function CotizacionEditor() {
               <textarea className="campo min-h-[70px]" disabled={soloLectura} value={form.noIncluye || ''} onChange={(e) => setForm({ ...form, noIncluye: e.target.value })} placeholder="Qué queda fuera" />
             </Campo>
           </div>
-        </div>
+          </div>
+        </Panel>
 
         {/* Líneas de servicio */}
-        <div className="tarjeta">
-          <div className="flex items-center justify-between mb-3">
-            <span className="font-semibold">Líneas de servicio</span>
-            {!soloLectura && (
-              <button type="button" className="boton-secundario !py-1 text-sm" onClick={() => setForm({ ...form, lineas: [...form.lineas, { ...LINEA_VACIA }] })}>
-                + Línea
-              </button>
-            )}
-          </div>
-          <div className="hidden sm:grid grid-cols-[1fr_90px_130px_110px_32px] gap-2 text-xs text-neutral-500 mb-1 px-1">
+        <Panel
+          titulo="Líneas de servicio"
+          subtitulo="Precios con IVA incluido"
+          accion={!soloLectura && (
+            <button type="button" className="boton-secundario" onClick={() => setForm({ ...form, lineas: [...form.lineas, { ...LINEA_VACIA }] })}>
+              <Plus aria-hidden="true" /> Línea
+            </button>
+          )}
+        >
+          <div className="hidden sm:grid grid-cols-[1fr_90px_130px_120px_40px] gap-2 text-xs font-medium text-tg-muted mb-1 px-1">
             <span>Descripción</span><span>Cantidad</span><span>Precio unitario</span><span className="text-right">Total</span><span />
           </div>
           {form.lineas.map((l, i) => {
@@ -284,32 +296,32 @@ export default function CotizacionEditor() {
             return (
             <div key={i} className="mb-3">
               {/* Apila en móvil (grid-cols-2: desc full, luego cantidad/precio y total/×); fila de 5 col desde sm */}
-              <div className="grid grid-cols-2 sm:grid-cols-[1fr_90px_130px_110px_32px] gap-2 sm:items-center">
-                <input className="campo !py-1.5 col-span-2 sm:col-span-1" disabled={soloLectura} placeholder="Servicio…" value={l.descripcion} onChange={(e) => setLinea(i, 'descripcion', e.target.value)} required />
-                <input type="number" step="0.01" min="0" className="campo !py-1.5" disabled={soloLectura} placeholder="Cant." aria-label="Cantidad" value={l.cantidad} onChange={(e) => setLinea(i, 'cantidad', e.target.value)} />
-                <input type="number" step="0.01" min="0" className="campo !py-1.5" disabled={soloLectura} placeholder="Precio" aria-label="Precio unitario" value={l.precioUnitario} onChange={(e) => setLinea(i, 'precioUnitario', e.target.value)} required />
+              <div className="grid grid-cols-2 sm:grid-cols-[1fr_90px_130px_120px_40px] gap-2 sm:items-center">
+                <input className="campo col-span-2 sm:col-span-1" disabled={soloLectura} aria-label="Servicio" placeholder="Servicio…" value={l.descripcion} onChange={(e) => setLinea(i, 'descripcion', e.target.value)} required />
+                <input type="number" step="0.01" min="0" className="campo" disabled={soloLectura} placeholder="Cant." aria-label="Cantidad" value={l.cantidad} onChange={(e) => setLinea(i, 'cantidad', e.target.value)} />
+                <input type="number" step="0.01" min="0" className="campo" disabled={soloLectura} placeholder="Precio" aria-label="Precio unitario" value={l.precioUnitario} onChange={(e) => setLinea(i, 'precioUnitario', e.target.value)} required />
                 <div className="text-left sm:text-right text-sm font-semibold tabular-nums self-center">{dinero((Number(l.cantidad) || 0) * (Number(l.precioUnitario) || 0), form.moneda)}</div>
                 {!soloLectura && form.lineas.length > 1
-                  ? <button type="button" className="text-red-500 justify-self-end self-center" aria-label="Quitar línea" onClick={() => setForm({ ...form, lineas: form.lineas.filter((_, j) => j !== i) })}>×</button>
+                  ? <button type="button" className="tg-icono-boton chico justify-self-end self-center hover:!text-tg-danger" title="Quitar línea" aria-label="Quitar línea" onClick={() => setForm({ ...form, lineas: form.lineas.filter((_, j) => j !== i) })}><X /></button>
                   : <span className="hidden sm:block" />}
               </div>
               {detalleVisible ? (
-                <input className="campo !py-1.5 mt-1 text-sm" disabled={soloLectura} placeholder="Detalle (descripción larga, opcional)" value={l.detalle || ''} autoFocus={detallesAbiertos.has(i) && !l.detalle} onChange={(e) => setLinea(i, 'detalle', e.target.value)} />
+                <input className="campo mt-1.5" disabled={soloLectura} aria-label="Detalle de la línea" placeholder="Detalle (descripción larga, opcional)" value={l.detalle || ''} autoFocus={detallesAbiertos.has(i) && !l.detalle} onChange={(e) => setLinea(i, 'detalle', e.target.value)} />
               ) : !soloLectura && (
-                <button type="button" className="mt-1 text-xs text-neutral-500 hover:text-[color:var(--accent-from)]" onClick={() => setDetallesAbiertos((s) => new Set(s).add(i))}>+ Detalle</button>
+                <button type="button" className="tg-boton-texto chico mt-0.5 !px-1" onClick={() => setDetallesAbiertos((s) => new Set(s).add(i))}><Plus className="w-3.5 h-3.5" aria-hidden="true" /> Detalle</button>
               )}
             </div>
             );
           })}
 
           {/* Totales con lógica fiscal GT */}
-          <div className="mt-4 ml-auto w-full sm:w-80 space-y-1 text-sm border-t border-neutral-200 dark:border-neutral-800 pt-3">
-            <div className="flex justify-between"><span className="text-neutral-500">Base imponible</span><span className="tabular-nums">{dinero(base, form.moneda)}</span></div>
-            <div className="flex justify-between"><span className="text-neutral-500">IVA (12%) incluido</span><span className="tabular-nums">{dinero(iva, form.moneda)}</span></div>
-            <div className="flex justify-between"><span className="text-neutral-500">ISR estimado (5% s/base)</span><span className="tabular-nums">{dinero(isr, form.moneda)}</span></div>
-            <div className="flex justify-between font-bold text-base pt-1"><span>TOTAL (IVA incluido)</span><span className="tabular-nums">{dinero(total, form.moneda)}</span></div>
-          </div>
-        </div>
+          <dl className="tg-hundida mt-4 ml-auto w-full sm:w-80 p-4 space-y-1.5 text-sm">
+            <div className="flex justify-between"><dt className="text-tg-muted">Base imponible</dt><dd className="tabular-nums">{dinero(base, form.moneda)}</dd></div>
+            <div className="flex justify-between"><dt className="text-tg-muted">IVA (12%) incluido</dt><dd className="tabular-nums">{dinero(iva, form.moneda)}</dd></div>
+            <div className="flex justify-between"><dt className="text-tg-muted">ISR estimado (5% s/base)</dt><dd className="tabular-nums">{dinero(isr, form.moneda)}</dd></div>
+            <div className="flex justify-between items-baseline pt-2 mt-1 border-t border-tg-line"><dt className="font-semibold">Total (IVA incluido)</dt><dd className="tg-metrica-valor !text-xl tabular-nums">{dinero(total, form.moneda)}</dd></div>
+          </dl>
+        </Panel>
 
         {!soloLectura && (
           <div className="flex justify-end gap-2">
@@ -319,10 +331,12 @@ export default function CotizacionEditor() {
       </form>
 
       {!esNueva && existente && (
-        <div className="mt-8">
-          <h2 className="!text-xl mb-3 flex items-center gap-2"><IconoNota className="w-5 h-5 text-[color:var(--accent-from)]" /> Notas</h2>
+        <section className="mt-8">
+          <header className="tg-panel-cabeza">
+            <h2 className="flex items-center gap-2"><IconoNota className="w-4 h-4 text-tg-accent-text" /> Notas internas</h2>
+          </header>
           <PanelNotas entidadTipo="COTIZACION" entidadId={existente.id} />
-        </div>
+        </section>
       )}
     </div>
   );

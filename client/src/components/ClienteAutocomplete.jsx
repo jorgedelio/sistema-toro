@@ -43,15 +43,15 @@ export default function ClienteAutocomplete({ clientes, value, onChange, require
         />
       )}
       {abierto && q && (
-        <div className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg py-1">
+        <div className="tg-menu absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto p-1.5">
           {resultados.length === 0 ? (
-            <div className="px-3 py-1.5 text-sm text-neutral-500">Sin resultados</div>
+            <div className="px-3 py-2 text-sm text-tg-muted">Sin resultados</div>
           ) : resultados.map((c) => (
             <button
               key={c.id}
               type="button"
               onMouseDown={(e) => { e.preventDefault(); elegir(c); }}
-              className={`block w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 ${String(c.id) === String(value) ? 'text-[color:var(--accent-from)] font-semibold' : ''}`}
+              className={`tg-menu-item ${String(c.id) === String(value) ? 'font-semibold text-tg-accent-text' : ''}`}
             >{c.nombre}</button>
           ))}
         </div>

@@ -1,19 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Download, LayoutList, Kanban as LayoutKanban } from 'lucide-react';
+import { Upload, Download, LayoutList, Kanban as LayoutKanban, Plus, Search } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { fechaCorta } from '../utils/formato';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar } from '../components/ui/Basicos';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Segmentado, Paginacion, Aviso } from '../components/ui/Basicos';
 import Tablero from '../components/kanban/Tablero';
 import PanelContacto from '../components/PanelContacto';
-import { ESTADOS, ESTADO_COLOR, ESTADO_HEADER, iniciales } from '../utils/estadosContacto';
+import { ESTADOS, ESTADO_TONO, iniciales } from '../utils/estadosContacto';
 
 // Orden de columnas del kanban (fijo, independiente del orden del selector).
 const ORDEN_KANBAN = ['Nuevo', 'Abierto', 'En curso', 'Negocio abierto', 'Sin calificar', 'Intento de contacto', 'Conectado', 'Mal momento'];
-const COLUMNAS_KANBAN = ORDEN_KANBAN.map((e) => ({ id: e, nombre: e, color: ESTADO_HEADER[e] }));
+const COLUMNAS_KANBAN = ORDEN_KANBAN.map((e) => ({ id: e, nombre: e, tono: ESTADO_TONO[e] }));
 
 const contactoVacio = () => ({ nombre: '', correo: '', telefono: '', estado: 'Nuevo', empresaId: '', notas: '' });
 
@@ -141,57 +141,63 @@ export default function Contactos() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && (
-        <div className="flex flex-wrap gap-2">
-          <button className="boton-secundario flex items-center gap-1.5" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload size={16} /> Importar</button>
-          <button className="boton-secundario flex items-center gap-1.5" onClick={exportarCSV} disabled={!contactos.length}><Download size={16} /> Exportar</button>
-          <button className="boton" onClick={() => { setError(null); setEditando(contactoVacio()); }}>+ Nuevo contacto</button>
-        </div>
-      )}>
+      <Titulo
+        descripcion="Personas y empresas con las que conversamos, antes de convertirse en oportunidades."
+        accion={puedeEditar && (
+          <>
+            <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>
+            <button className="boton-secundario" onClick={exportarCSV} disabled={!contactos.length}><Download aria-hidden="true" /> Exportar</button>
+            <button className="boton" onClick={() => { setError(null); setEditando(contactoVacio()); }}><Plus aria-hidden="true" /> Nuevo contacto</button>
+          </>
+        )}
+      >
         Contactos
       </Titulo>
 
       {importResultado && (
-        <div className="mb-4 text-sm rounded-lg px-3 py-2 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+        <Aviso tono="success" className="mb-4">
           {importResultado.importados} contactos importados, {importResultado.omitidos} omitidos por duplicado.
-        </div>
+        </Aviso>
       )}
       <ErrorAviso error={error} />
 
-      {/* Filtros */}
-      <div className="flex flex-wrap items-end gap-3 mb-5">
-        <div className="flex-1 min-w-[200px]">
-          <label className="etiqueta">Buscar</label>
-          <input className="campo" placeholder="Nombre, correo o teléfono…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      {/* Filtros + selector de vista */}
+      <div className="tg-filtros">
+        <div className="w-full sm:flex-1 sm:min-w-[220px]">
+          <label className="etiqueta" htmlFor="contactos-buscar">Buscar</label>
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-tg-muted pointer-events-none" aria-hidden="true" />
+            <input id="contactos-buscar" className="campo !pl-10" placeholder="Nombre, correo o teléfono…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
         </div>
         <div>
-          <label className="etiqueta">Estado</label>
-          <select className="campo !w-auto text-sm" value={estadoF} onChange={(e) => setEstadoF(e.target.value)}>
+          <label className="etiqueta" htmlFor="contactos-estado">Estado</label>
+          <select id="contactos-estado" className="campo !w-auto" value={estadoF} onChange={(e) => setEstadoF(e.target.value)}>
             <option value="">Todos</option>
             {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
         <div>
-          <label className="etiqueta">Empresa</label>
-          <select className="campo !w-auto text-sm" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
+          <label className="etiqueta" htmlFor="contactos-empresa">Empresa</label>
+          <select id="contactos-empresa" className="campo !w-auto" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
             <option value="">Todas</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
-        {/* Toggle de vista */}
-        <div className="ml-auto flex items-center rounded-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-          <button
-            className={`grid place-items-center w-9 h-9 transition ${vista === 'tabla' ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
-            title="Vista de tabla" aria-label="Vista de tabla" onClick={() => setVista('tabla')}
-          ><LayoutList size={18} /></button>
-          <button
-            className={`grid place-items-center w-9 h-9 transition ${vista === 'panel' ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
-            title="Vista de panel" aria-label="Vista de panel" onClick={() => setVista('panel')}
-          ><LayoutKanban size={18} /></button>
+        <div className="sm:ml-auto">
+          <Segmentado
+            etiqueta="Vista"
+            valor={vista}
+            onCambiar={setVista}
+            opciones={[
+              { valor: 'tabla', etiqueta: <><LayoutList aria-hidden="true" /> Tabla</> },
+              { valor: 'panel', etiqueta: <><LayoutKanban aria-hidden="true" /> Tablero</> },
+            ]}
+          />
         </div>
       </div>
 
-      {isLoading ? <Cargando /> : (contactos.length === 0 && vista === 'tabla') ? <Vacio>Sin contactos. Crea uno con “+ Nuevo contacto”.</Vacio> : vista === 'tabla' ? (
+      {isLoading ? <Cargando /> : (contactos.length === 0 && vista === 'tabla') ? <Vacio>Sin contactos. Crea uno con “Nuevo contacto”.</Vacio> : vista === 'tabla' ? (
         <>
         <Tabla
           columnas={['Nombre', 'Correo', 'Teléfono', 'Empresa', 'Estado', 'Creado', '']}
@@ -200,53 +206,44 @@ export default function Contactos() {
             <Fila key={c.id} onClick={() => setSelId(c.id)}>
               <Celda className="font-semibold">{c.nombre}</Celda>
               <Celda>{c.correo || '—'}</Celda>
-              <Celda>{c.telefono || '—'}</Celda>
+              <Celda className="whitespace-nowrap">{c.telefono || '—'}</Celda>
               <Celda>{c.empresa?.nombre || '—'}</Celda>
-              <Celda><Badge clase={ESTADO_COLOR[c.estado] || ESTADO_COLOR.Nuevo}>{c.estado}</Badge></Celda>
-              <Celda>{fechaCorta(c.creadoEn)}</Celda>
+              <Celda><Badge tono={ESTADO_TONO[c.estado]}>{c.estado}</Badge></Celda>
+              <Celda className="whitespace-nowrap">{fechaCorta(c.creadoEn)}</Celda>
               <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...c, empresaId: c.empresaId ?? '', correo: c.correo ?? '', telefono: c.telefono ?? '', notas: c.notas ?? '' }); }} onEliminar={() => setEliminando(c)} />}</Celda>
             </Fila>
           ))}
         </Tabla>
-        {/* Paginación */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-3 text-sm">
-          <div className="flex items-center gap-2 text-neutral-500">
-            <span>Mostrando {desde}–{hasta} de {contactos.length}</span>
-            <select className="campo !w-auto !py-1 text-sm" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} title="Filas por página">
-              {[10, 25, 50].map((n) => <option key={n} value={n}>{n} por página</option>)}
-            </select>
-          </div>
-          <div className="flex items-center gap-1">
-            <button className="boton-secundario !py-1 text-sm" disabled={paginaActual <= 1} onClick={() => setPage(paginaActual - 1)}>Anterior</button>
-            {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                onClick={() => setPage(n)}
-                className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}
-              >{n}</button>
-            ))}
-            <button className="boton-secundario !py-1 text-sm" disabled={paginaActual >= totalPaginas} onClick={() => setPage(paginaActual + 1)}>Siguiente</button>
-          </div>
-        </div>
+        <Paginacion
+          pagina={paginaActual}
+          totalPaginas={totalPaginas}
+          onPagina={setPage}
+          desde={desde}
+          hasta={hasta}
+          total={contactos.length}
+          tamano={pageSize}
+          onTamano={setPageSize}
+          nombre="contactos"
+        />
         </>
       ) : (
         <Tablero
           columnas={COLUMNAS_KANBAN}
           items={contactos}
-          columnaDe={(c) => (ESTADO_HEADER[c.estado] ? c.estado : 'Nuevo')}
+          columnaDe={(c) => (ESTADOS.includes(c.estado) ? c.estado : 'Nuevo')}
           alMover={puedeEditar ? (contacto, estado) => moverEstado.mutate({ contacto, estado }) : () => {}}
           deshabilitado={!puedeEditar}
           renderTarjeta={(c) => (
             <div onClick={() => setSelId(c.id)} className="cursor-pointer">
               <div className="flex items-center gap-2.5">
-                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full text-[11px] font-bold text-white" style={{ backgroundImage: 'var(--accent-grad)' }}>{iniciales(c.nombre)}</span>
+                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full text-[11px] font-semibold bg-tg-primary text-tg-primary-ink" aria-hidden="true">{iniciales(c.nombre)}</span>
                 <div className="min-w-0">
                   <div className="font-semibold text-sm truncate">{c.nombre}</div>
-                  {c.empresa?.nombre && <div className="text-[11px] text-toro-naranja dark:text-toro-naranja-claro truncate">{c.empresa.nombre}</div>}
+                  {c.empresa?.nombre && <div className="text-[11px] text-tg-accent-text truncate">{c.empresa.nombre}</div>}
                 </div>
               </div>
               {(c.correo || c.telefono) && (
-                <div className="text-[11px] text-neutral-500 mt-1.5 truncate">{[c.correo, c.telefono].filter(Boolean).join(' · ')}</div>
+                <div className="text-[11px] text-tg-muted mt-1.5 truncate">{[c.correo, c.telefono].filter(Boolean).join(' · ')}</div>
               )}
             </div>
           )}
@@ -288,7 +285,7 @@ export default function Contactos() {
         {importar && (
           <div className="space-y-3">
             <ErrorAviso error={error} />
-            <p className="text-sm text-neutral-500">Pega un arreglo JSON o un CSV con cabecera. Columnas: nombre, correo, telefono, estado, empresa.</p>
+            <p className="text-sm text-tg-muted">Pega un arreglo JSON o un CSV con cabecera. Columnas: nombre, correo, telefono, estado, empresa.</p>
             <textarea
               className="campo font-mono text-xs" rows={8}
               placeholder={'[{"nombre":"Ana","correo":"ana@x.com","empresa":"Toro Content Factory"}]\n— o —\nnombre,correo,telefono,estado,empresa'}

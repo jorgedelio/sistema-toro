@@ -1,4 +1,5 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useId, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Info, Pencil, Trash2, TriangleAlert, X } from 'lucide-react';
 import { moduloDePath } from '../../theme/modulos';
@@ -122,6 +123,14 @@ export function Segmentado({ opciones, valor, onCambiar, etiqueta, deshabilitado
   );
 }
 
+// Capas (modal, cajón) se montan en la raíz .tg-app: dentro del escenario, su
+// backdrop-filter haría de bloque contenedor de los `fixed` y la capa no cubriría
+// barra superior ni sidebar.
+function enRaiz(nodo) {
+  const raiz = typeof document !== 'undefined' && (document.querySelector('.tg-app') || document.body);
+  return raiz ? createPortal(nodo, raiz) : nodo;
+}
+
 export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' }) {
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onCerrar();
@@ -130,7 +139,7 @@ export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' 
   }, [abierto, onCerrar]);
 
   if (!abierto) return null;
-  return (
+  return enRaiz(
     <div className="tg-capa flex items-start justify-center p-3 sm:p-4 overflow-y-auto" onClick={onCerrar}>
       <div
         className={`tg-dialogo w-full ${ancho} mt-6 sm:mt-10 p-5 sm:p-6`}
@@ -146,6 +155,72 @@ export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' 
         {children}
       </div>
     </div>
+  );
+}
+
+// Cajón lateral (oportunidad, contacto). `pestanas` = lista de nombres; con ellas el
+// cuerpo es el tabpanel de la activa. `acciones` va junto al botón de cerrar y
+// `extra` debajo del título (etapa, valor…). Esc y clic en la capa cierran.
+export function Cajon({ titulo, subtitulo, onCerrar, acciones, extra, pestanas, pestana, onPestana, children }) {
+  const id = useId();
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && onCerrar();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onCerrar]);
+
+  // Flechas izquierda/derecha entre pestañas (patrón ARIA de tabs)
+  const teclaPestana = (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = pestanas.indexOf(pestana);
+    const sig = pestanas[(i + (e.key === 'ArrowRight' ? 1 : -1) + pestanas.length) % pestanas.length];
+    onPestana(sig);
+    document.getElementById(`${id}-tab-${sig}`)?.focus();
+  };
+
+  return enRaiz(
+    <>
+      <div className="tg-capa" onClick={onCerrar} aria-hidden="true" />
+      <aside className="tg-cajon" role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : undefined}>
+        <header className="tg-cajon-cabeza" data-pestanas={pestanas ? '' : undefined}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="truncate">{titulo}</h2>
+              {subtitulo && <p className="text-sm text-tg-muted mt-0.5">{subtitulo}</p>}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {acciones}
+              <button type="button" onClick={onCerrar} className="tg-icono-boton" aria-label="Cerrar"><X /></button>
+            </div>
+          </div>
+          {extra && <div className="mt-3">{extra}</div>}
+          {pestanas && (
+            <div className="tg-pestanas" role="tablist" onKeyDown={teclaPestana}>
+              {pestanas.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="tab"
+                  id={`${id}-tab-${p}`}
+                  aria-selected={p === pestana}
+                  aria-controls={`${id}-panel`}
+                  tabIndex={p === pestana ? 0 : -1}
+                  onClick={() => onPestana(p)}
+                >{p}</button>
+              ))}
+            </div>
+          )}
+        </header>
+        <div
+          className="tg-cajon-cuerpo"
+          id={`${id}-panel`}
+          role={pestanas ? 'tabpanel' : undefined}
+          aria-labelledby={pestanas ? `${id}-tab-${pestana}` : undefined}
+        >
+          {children}
+        </div>
+      </aside>
+    </>
   );
 }
 

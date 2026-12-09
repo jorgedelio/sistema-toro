@@ -173,6 +173,17 @@ Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna
   - `.tg-filtros`: barra de filtros que envuelve (labels con `htmlFor`); dentro, ningún campo excede el ancho. El `Segmentado` admite nodos como etiqueta y `.tg-cuenta` para conteos ("Vencida 6"); sus botones no se encogen y el grupo se desplaza en móvil.
   - `Paginacion` → `.tg-paginacion`: tamaño de página en píldora, Anterior/Siguiente y páginas de 40px con `aria-current="page"`.
   - `.tg-linea` + `.tg-linea-punto`: línea de tiempo (historial de la ficha de cliente); el punto interior puede llevar el color del módulo (es orientación, no texto).
+- **Piezas comerciales** (Fase 3):
+  - `Cajon` → `.tg-capa` + `.tg-cajon` (`role="dialog"`): panel lateral de oportunidad y contacto. En móvil ocupa la pantalla; desde `sm` flota a 10px del borde (`clamp(420px, 40vw, 640px)`). Cabecera con título, subtítulo, `acciones`, `extra` (etapa, valor) y `pestanas` opcionales (`.tg-pestanas`, `role="tablist"`, flechas ←/→, subrayado primario). Esc y clic en la capa cierran.
+  - **Capas en la raíz:** `Modal` y `Cajon` se montan con portal en `.tg-app`. Dentro del escenario, su `backdrop-filter` hace de bloque contenedor de los `fixed` y la capa no cubriría barra superior ni sidebar.
+  - `.tg-item`: fila de lista sobre superficie hundida (contactos asociados, archivos, notas); `button.tg-item` con hover; `[data-fijada]` = borde de acento a la izquierda.
+  - `.tg-rotulo`: rótulo de sección dentro de paneles y cajones (12px/600 muted, sin mayúsculas).
+  - `.tg-soltar[data-activa]`: zona de soltar archivos (borde punteado de acento).
+  - `.tg-revelar`: acción que aparece al pasar sobre `.kanban-card` o `.group` (eliminar tarjeta, menú de nota); visible siempre con foco, menú abierto (`aria-expanded`) o en táctil.
+  - Kanban: cada columna declara `tono` y el carril pinta un `.tg-punto[data-tono]`. Etapas de venta: neutro → info → info → acento → ocre → éxito / peligro; producción: neutro → info → acento → ocre → éxito; contactos: `ESTADO_TONO` (`utils/estadosContacto.js`). Las clases `bg-*` por etapa ya no existen.
+  - `Segmentado` acepta íconos (16px) y también sirve de sub-navegación con `NavLink` (`a[aria-current="page"]`, p. ej. Cotizaciones / Plantillas). El selector Tabla/Tablero de Ventas y Contactos es un `Segmentado`.
+  - `ESTADOS_COTIZACION` (`utils/formato.js`) declara `tono` en vez de clases Tailwind.
+  - La vista previa del editor de plantillas es "papel": colores fijos en hex, porque el PDF siempre es claro y `neutral-*` ahora depende del tema.
 - **Estados** (`Badge` → `.tg-estado[data-tono]`): `tono` = success | warning | danger | info | accent. Compatibilidad: si una página aún pasa `clase` con colores Tailwind, `utils/tonos.js#tonoDeClase` lo traduce y descarta las clases de color. `EstadoDropdown`: PAGADA success, PENDIENTE warning, ENVIADA info, VENCIDA danger.
 - **Métricas** (`KpiCard` → `.tg-metrica`): etiqueta + ícono lucide opcional (`Icono`), valor 700, pie, barra `progreso` (`.tg-pista`). `tono="vino|naranja"` = variante destacada sólida con texto crema; `destacado` = solo borde de acento; `color` hex heredado se traduce al token semántico (`utils/tonos.js#colorSemantico`); `conteo={{ valor, formato }}` anima el número.
 - **Modales** (`Modal` → `.tg-capa` + `.tg-dialogo`, `role="dialog"`, `aria-modal`, cerrar con X de 40px y Esc). **Menús** `.tg-menu` / `.tg-menu-item` (40px). **Toasts** `.tg-toast[data-tipo]` sólidos con punto de estado, `aria-live`. **Tooltips de gráficas** `.tg-tooltip`.
