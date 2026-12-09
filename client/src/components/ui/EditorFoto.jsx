@@ -91,9 +91,9 @@ export default function EditorFoto({ archivo, onCancelar, onConfirmar, subiendo 
   return (
     <Modal abierto={!!archivo} titulo="Recortar foto de perfil" onCerrar={onCancelar}>
       <div className="space-y-4">
-        <p className="text-sm text-neutral-500">Arrastra para reposicionar y usa el control para acercar.</p>
+        <p className="text-sm text-tg-muted">Arrastra para reposicionar y usa el control para acercar.</p>
         <div
-          className="relative mx-auto overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800 cursor-move touch-none select-none"
+          className="relative mx-auto overflow-hidden rounded-full bg-tg-inner border border-tg-rim cursor-move touch-none select-none"
           style={{ width: VISTA, height: VISTA }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -111,8 +111,8 @@ export default function EditorFoto({ archivo, onCancelar, onConfirmar, subiendo 
           <div className="absolute inset-0 rounded-full ring-2 ring-white/70 pointer-events-none" />
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-neutral-500">Zoom</span>
-          <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => cambiarZoom(e.target.value)} className="flex-1 accent-[color:var(--accent-from)]" />
+          <label htmlFor="editor-foto-zoom" className="text-xs font-medium text-tg-muted">Zoom</label>
+          <input id="editor-foto-zoom" type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => cambiarZoom(e.target.value)} className="flex-1 accent-[color:var(--tg-primary)]" />
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" className="boton-secundario" onClick={onCancelar} disabled={subiendo}>Cancelar</button>

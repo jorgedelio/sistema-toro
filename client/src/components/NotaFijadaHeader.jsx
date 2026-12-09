@@ -11,7 +11,7 @@ export default function NotaFijadaHeader({ entidadTipo, entidadId }) {
   });
   const fijadas = notas.filter((n) => n.fijada);
   if (!fijadas.length) return null;
-  const tooltip = fijadas.map((n) => `📌 ${n.contenido}`).join('\n\n');
+  const tooltip = fijadas.map((n) => `Nota fijada: ${n.contenido}`).join('\n\n');
   return (
     <span title={tooltip} className="inline-flex items-center text-tg-accent-text cursor-help align-middle" aria-label="Notas fijadas">
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

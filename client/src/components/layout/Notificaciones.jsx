@@ -56,7 +56,7 @@ export default function Notificaciones() {
       >
         <Bell aria-hidden="true" />
         {noLeidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 grid place-items-center rounded-full bg-tg-accent text-white text-[11px] font-semibold ring-2 ring-[color:var(--tg-surface)]" aria-hidden="true">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 grid place-items-center rounded-full bg-tg-accent text-white dark:text-tg-primary-ink text-[11px] font-semibold ring-2 ring-[color:var(--tg-surface)]" aria-hidden="true">
             {noLeidas > 9 ? '9+' : noLeidas}
           </span>
         )}

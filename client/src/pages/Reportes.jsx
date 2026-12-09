@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useEmpresa } from '../context/EmpresaContext';
-import { dinero, fechaCorta } from '../utils/formato';
-import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio } from '../components/ui/Basicos';
+import { Landmark, TrendingUp, Wallet } from 'lucide-react';
+import { dinero } from '../utils/formato';
+import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, Segmentado } from '../components/ui/Basicos';
 import FlujoCaja from './FlujoCaja';
 
 const inicioAnio = `${new Date().getFullYear()}-01-01`;
@@ -28,44 +29,47 @@ export default function Reportes() {
 
   return (
     <div>
-      <Titulo>Reportes</Titulo>
+      <Titulo descripcion="Rentabilidad por proyecto, impuestos del período y flujo de caja mensual. Montos en GTQ.">Reportes</Titulo>
 
-      <div className="flex gap-2 mb-4">
-        {[['utilidad', 'Utilidad por proyecto'], ['impuestos', 'IVA e ISR por período'], ['flujo', 'Flujo de caja']].map(([v, nombre]) => (
-          <button key={v} onClick={() => setVista(v)}
-            className={`px-3 py-1.5 rounded-lg text-sm border transition ${vista === v ? 'bg-[image:var(--accent-grad)] text-white border-transparent shadow-suave' : 'border-neutral-300 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}>
-            {nombre}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Segmentado
+          etiqueta="Reporte"
+          valor={vista}
+          onCambiar={setVista}
+          opciones={[
+            { valor: 'utilidad', etiqueta: <><TrendingUp aria-hidden="true" /> Utilidad por proyecto</> },
+            { valor: 'impuestos', etiqueta: <><Landmark aria-hidden="true" /> IVA e ISR</> },
+            { valor: 'flujo', etiqueta: <><Wallet aria-hidden="true" /> Flujo de caja</> },
+          ]}
+        />
       </div>
 
       {vista === 'utilidad' && (
         cargandoU ? <Cargando /> : !utilidades?.length ? <Vacio>Sin proyectos para analizar.</Vacio> : (
           <>
-            <p className="text-sm text-neutral-500 mb-3">
-              Todos los montos en GTQ. Utilidad neta = ingreso − IVA − ISR − costos directos − overhead (costos fijos prorrateados por peso del ingreso).
+            <p className="text-sm text-tg-muted mb-3 max-w-[80ch]">
+              Utilidad neta = ingreso − IVA − ISR − costos directos − overhead (costos fijos prorrateados por el peso del ingreso).
             </p>
-            <Tabla columnas={['Proyecto', 'Cliente', 'Tipo', 'Ingreso', 'IVA', 'ISR', 'C. directos', 'Overhead', 'Utilidad neta', 'Margen']}>
+            <Tabla columnas={['Proyecto', 'Tipo', 'Ingreso', 'IVA', 'ISR', 'C. directos', 'Overhead', 'Utilidad neta', 'Margen']}>
               {utilidades.map((u) => (
                 <Fila key={u.id}>
-                  <Celda><Link className="text-[color:var(--accent-from)] hover:underline font-semibold" to={`/proyectos/${u.id}`}>{u.nombre}</Link>
-                    <div className="text-xs text-neutral-500">{u.empresa}</div></Celda>
-                  <Celda>{u.cliente}</Celda>
-                  <Celda>
-                    <Badge clase={u.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
-                      {u.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
-                    </Badge>
+                  <Celda className="min-w-[200px]">
+                    <Link className="tg-enlace font-semibold" to={`/proyectos/${u.id}`}>{u.nombre}</Link>
+                    <div className="text-xs text-tg-muted mt-0.5">{u.cliente} · {u.empresa}</div>
                   </Celda>
-                  <Celda>{dinero(u.ingreso)}</Celda>
-                  <Celda className="text-neutral-500">−{dinero(u.iva)}</Celda>
-                  <Celda className="text-neutral-500">−{dinero(u.isr)}</Celda>
-                  <Celda className="text-neutral-500">−{dinero(u.costosDirectos)}</Celda>
-                  <Celda className="text-neutral-500">−{dinero(u.overhead)}</Celda>
-                  <Celda className={`font-bold ${u.utilidadNeta >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>{dinero(u.utilidadNeta)}</Celda>
-                  <Celda>
+                  <Celda><Badge tono={u.tipo === 'RECURRENTE' ? 'accent' : 'info'}>{u.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}</Badge></Celda>
+                  <Celda className="whitespace-nowrap tabular-nums">{dinero(u.ingreso)}</Celda>
+                  <Celda className="whitespace-nowrap tabular-nums text-tg-muted">−{dinero(u.iva)}</Celda>
+                  <Celda className="whitespace-nowrap tabular-nums text-tg-muted">−{dinero(u.isr)}</Celda>
+                  <Celda className="whitespace-nowrap tabular-nums text-tg-muted">−{dinero(u.costosDirectos)}</Celda>
+                  <Celda className="whitespace-nowrap tabular-nums text-tg-muted">−{dinero(u.overhead)}</Celda>
+                  <Celda className={`whitespace-nowrap tabular-nums font-bold ${u.utilidadNeta >= 0 ? 'text-tg-success' : 'text-tg-danger'}`}>{dinero(u.utilidadNeta)}</Celda>
+                  <Celda className="whitespace-nowrap tabular-nums">
                     {u.margen}%
                     {u.margenObjetivo && (
-                      <span className={`block text-xs ${u.margen >= u.margenObjetivo ? 'text-green-600' : 'text-red-500'}`}>obj. {u.margenObjetivo}%</span>
+                      <span className={`block text-xs ${u.margen >= u.margenObjetivo ? 'text-tg-success' : 'text-tg-danger'}`}>
+                        {u.margen >= u.margenObjetivo ? 'Cumple' : 'Bajo'} obj. {u.margenObjetivo}%
+                      </span>
                     )}
                   </Celda>
                 </Fila>
@@ -79,35 +83,39 @@ export default function Reportes() {
 
       {vista === 'impuestos' && (
         <>
-          <div className="flex flex-wrap items-end gap-3 mb-4">
+          <div className="tg-filtros">
             <div>
-              <label className="etiqueta">Desde</label>
-              <input type="date" className="campo !w-auto" value={periodo.desde} onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })} />
+              <label className="etiqueta" htmlFor="impuestos-desde">Desde</label>
+              <input id="impuestos-desde" type="date" className="campo" value={periodo.desde} onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })} />
             </div>
             <div>
-              <label className="etiqueta">Hasta</label>
-              <input type="date" className="campo !w-auto" value={periodo.hasta} onChange={(e) => setPeriodo({ ...periodo, hasta: e.target.value })} />
+              <label className="etiqueta" htmlFor="impuestos-hasta">Hasta</label>
+              <input id="impuestos-hasta" type="date" className="campo" value={periodo.hasta} onChange={(e) => setPeriodo({ ...periodo, hasta: e.target.value })} />
             </div>
-            <span className="text-xs text-neutral-500 pb-2.5">Criterio de lo percibido: cuotas pagadas en el período (fecha de pago).</span>
+            <p className="text-xs text-tg-muted self-end pb-3 max-w-[48ch]">Criterio de lo percibido: cuotas pagadas en el período (por fecha de pago).</p>
           </div>
           {cargandoI ? <Cargando /> : !impuestos?.filas.length ? <Vacio>No hay pagos registrados en el período.</Vacio> : (
-            <Tabla columnas={['Empresa', 'Ingreso (con IVA)', 'Base imponible', 'IVA (12%)', 'ISR (5%)']}>
+            <Tabla
+              columnas={['Empresa', 'Ingreso (con IVA)', 'Base imponible', 'IVA (12%)', 'ISR (5%)']}
+              pie={(
+                <tr>
+                  <td className="px-4 py-3 font-bold">Total</td>
+                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap">{dinero(impuestos.total.precio)}</td>
+                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap">{dinero(impuestos.total.base)}</td>
+                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap text-tg-accent-text">{dinero(impuestos.total.iva)}</td>
+                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap text-tg-accent-text">{dinero(impuestos.total.isr)}</td>
+                </tr>
+              )}
+            >
               {impuestos.filas.map((f) => (
                 <Fila key={f.empresa}>
                   <Celda className="font-semibold">{f.empresa}</Celda>
-                  <Celda>{dinero(f.precio)}</Celda>
-                  <Celda>{dinero(f.base)}</Celda>
-                  <Celda>{dinero(f.iva)}</Celda>
-                  <Celda>{dinero(f.isr)}</Celda>
+                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.precio)}</Celda>
+                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.base)}</Celda>
+                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.iva)}</Celda>
+                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.isr)}</Celda>
                 </Fila>
               ))}
-              <Fila>
-                <Celda className="font-bold">TOTAL</Celda>
-                <Celda className="font-bold">{dinero(impuestos.total.precio)}</Celda>
-                <Celda className="font-bold">{dinero(impuestos.total.base)}</Celda>
-                <Celda className="font-bold text-[color:var(--accent-from)]">{dinero(impuestos.total.iva)}</Celda>
-                <Celda className="font-bold text-[color:var(--accent-from)]">{dinero(impuestos.total.isr)}</Celda>
-              </Fila>
             </Tabla>
           )}
         </>

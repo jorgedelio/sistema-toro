@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Info, Pencil, Trash2, TriangleAlert, X } from 'lucide-react';
 import { moduloDePath } from '../../theme/modulos';
-import { tonoDeClase } from '../../utils/tonos';
 
 // Operaciones de la celda de resumen (patrón Notion), reutilizadas por las tablas
 export const CALCULOS = {
@@ -234,15 +233,12 @@ export function Campo({ etiqueta, children }) {
 }
 
 // Clases de color heredadas que Badge descarta: el tono lo pone .tg-estado
-const COLOR_HEREDADO = /^!?(?:dark:)?(?:bg|text)-(?:white|black|neutral|gray|slate|green|emerald|lime|teal|yellow|amber|orange|red|rose|blue|sky|indigo|cyan|violet|purple|pink|fuchsia|toro-[a-z-]+)(?:-\d+)?(?:\/\d+)?$/;
 
 // Badge de estado (.gd-status). `tono`: success | warning | danger | info | accent.
 // Compatibilidad: si una página todavía pasa `clase` con colores Tailwind
 // (bg-green-100 text-green-700…), se traduce al tono semántico equivalente.
 export function Badge({ children, clase = '', tono }) {
-  const t = tono || tonoDeClase(clase) || undefined;
-  const resto = clase.split(/\s+/).filter((c) => c && !COLOR_HEREDADO.test(c)).join(' ');
-  return <span className={`tg-estado ${resto}`} data-tono={t}>{children}</span>;
+  return <span className={`tg-estado ${clase}`} data-tono={tono}>{children}</span>;
 }
 
 // `plana`: sin tarjeta propia, para meter la tabla dentro de un Panel (no se anidan tarjetas)
@@ -351,13 +347,16 @@ export function Aviso({ tono = 'info', children, className = '' }) {
 }
 
 // Interruptor accesible (role="switch"). `etiquetas`: [encendido, apagado].
+// `nombre`: nombre accesible cuando el texto visible (Activo/Inactivo) no dice QUÉ
+// se activa (p. ej. en filas de ajustes, donde la etiqueta va a la izquierda).
 // Detiene la propagación para poder vivir dentro de una fila clicable.
-export function Interruptor({ activo, onCambiar, etiquetas = ['Activo', 'Inactivo'], titulo, deshabilitado }) {
+export function Interruptor({ activo, onCambiar, etiquetas = ['Activo', 'Inactivo'], titulo, deshabilitado, nombre }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={!!activo}
+      aria-label={nombre}
       title={titulo}
       disabled={deshabilitado}
       onClick={(e) => { e.stopPropagation(); onCambiar(!activo); }}

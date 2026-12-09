@@ -48,12 +48,6 @@ export const GRAD_POR_MODELO = {
 
 const POR_DEFECTO = MODULOS['/'];
 
-export const gradiente = (m, deg = 135) => `linear-gradient(${deg}deg, ${m.from}, ${m.to})`;
-
-// Versión translúcida del gradiente (para headers sutiles). `op` = opacidad 0..1.
-export const gradienteSuave = (m, op = 0.12, deg = 135) =>
-  `linear-gradient(${deg}deg, ${hexA(m.from, op)}, ${hexA(m.to, op)})`;
-
 // Resuelve el módulo de una ruta tomando el prefijo más específico (p. ej. /proyectos/5)
 export function moduloDePath(pathname) {
   if (MODULOS[pathname]) return MODULOS[pathname];
@@ -63,10 +57,4 @@ export function moduloDePath(pathname) {
     if (pathname.startsWith(ruta) && (!mejor || ruta.length > mejor.length)) mejor = ruta;
   }
   return mejor ? MODULOS[mejor] : POR_DEFECTO;
-}
-
-// Hex (#rrggbb) → rgba con la opacidad indicada
-function hexA(hex, op) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${op})`;
 }

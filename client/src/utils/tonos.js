@@ -1,9 +1,8 @@
-// Traducción de colores "semáforo" heredados a los tonos semánticos de Toro Glass.
-//
-// Muchas páginas todavía pasan hex de Tailwind (#22c55e, #ef4444, #f97316…) o clases
-// (bg-green-100 text-green-700…) que no pasan AA sobre el vidrio crema/vino. En vez
-// de reescribir cada página ahora, KpiCard y Badge las traducen acá al token del
-// mismo significado (success/warning/danger/info), que sí pasa AA en ambos temas.
+// Red de seguridad para el `color` de KpiCard: si llega un hex "semáforo" de Tailwind
+// (#22c55e, #ef4444…), que no pasa AA sobre el vidrio crema/vino, se traduce al token
+// del mismo significado (success/warning/danger/info). Las páginas ya pasan
+// var(--tg-…) directamente; esto solo cubre código nuevo que use hex por costumbre.
+// (Los badges ya no traducen clases: usan `tono`.)
 
 const VAR = {
   success: 'var(--tg-success)',
@@ -45,14 +44,4 @@ export function colorSemantico(color) {
   if (String(color).startsWith('var(')) return color;
   const t = tonoDeHex(color);
   return t ? VAR[t] : color;
-}
-
-// Tono semántico de un string de clases Tailwind de badge ("bg-green-100 text-green-700…")
-export function tonoDeClase(clase = '') {
-  if (/\b(?:bg|text)-(green|emerald|lime|teal)-/.test(clase)) return 'success';
-  if (/\b(?:bg|text)-(yellow|amber|orange)-/.test(clase)) return 'warning';
-  if (/\b(?:bg|text)-(red|rose)-/.test(clase)) return 'danger';
-  if (/\b(?:bg|text)-(blue|sky|indigo|cyan|violet|purple|pink|fuchsia)-/.test(clase)) return 'info';
-  if (/toro-naranja/.test(clase)) return 'accent';
-  return null;
 }

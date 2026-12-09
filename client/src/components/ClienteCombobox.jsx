@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { X } from 'lucide-react';
 
 const IconoLupa = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -31,7 +32,7 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
 
   return (
     <div className="relative w-56" ref={ref}>
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none"><IconoLupa /></span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-tg-muted pointer-events-none"><IconoLupa /></span>
       <input
         aria-label="Cliente"
         className={`campo !rounded-full text-sm pl-9 ${seleccionado && !abierto ? 'pr-8' : ''}`}
@@ -47,7 +48,7 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
           onMouseDown={(e) => { e.preventDefault(); elegir(''); }}
           className="absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-tg-muted hover:text-tg-ink hover:bg-tg-raised"
           title="Limpiar" aria-label="Limpiar selección"
-        >✕</button>
+        ><X className="w-4 h-4" aria-hidden="true" /></button>
       )}
 
       {abierto && (
@@ -65,7 +66,7 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
               className={`tg-menu-item !min-h-[36px] ${String(c.id) === String(value) ? 'font-semibold text-tg-accent-text' : ''}`}
             >{c.nombre}</button>
           ))}
-          {q && resultados.length === 0 && <div className="px-3 py-1.5 text-sm text-neutral-500">Sin resultados.</div>}
+          {q && resultados.length === 0 && <div className="px-3 py-1.5 text-sm text-tg-muted">Sin resultados.</div>}
         </div>
       )}
     </div>

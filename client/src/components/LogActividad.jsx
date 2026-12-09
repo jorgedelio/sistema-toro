@@ -3,42 +3,33 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { ArrowRight, FileDown, X } from 'lucide-react';
+import { Panel, Badge, Aviso, Paginacion } from './ui/Basicos';
 
-// Acción → etiqueta + clases de color del badge
+// Acción → etiqueta + tono del badge (sin tono = neutro)
 const ACCION_INFO = {
-  CREAR: ['Creó', 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'],
-  EDITAR: ['Editó', 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'],
-  ELIMINAR: ['Eliminó', 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'],
-  RESTAURAR: ['Restauró', 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300'],
-  DUPLICAR: ['Duplicó', 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'],
-  MARCAR_PAGADA: ['Marcó pagada', 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'],
-  DESHACER_PAGO: ['Deshizo pago', 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'],
-  CAMBIAR_ETAPA: ['Cambió etapa', 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300'],
-  SUBIR_ARCHIVO: ['Subió archivo', 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300'],
-  ELIMINAR_ARCHIVO: ['Quitó archivo', 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'],
-  LOGIN: ['Inició sesión', 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'],
-  LOGOUT: ['Cerró sesión', 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'],
-  EXPORTAR_PDF: ['Exportó PDF', 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'],
-  ENVIAR_COTIZACION: ['Envió cotización', 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'],
-  CAMBIAR_ESTADO: ['Cambió estado', 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'],
+  CREAR: ['Creó', 'success'],
+  EDITAR: ['Editó', 'info'],
+  ELIMINAR: ['Eliminó', 'danger'],
+  RESTAURAR: ['Restauró', 'success'],
+  DUPLICAR: ['Duplicó', 'info'],
+  MARCAR_PAGADA: ['Marcó pagada', 'success'],
+  DESHACER_PAGO: ['Deshizo pago', 'warning'],
+  CAMBIAR_ETAPA: ['Cambió etapa', 'accent'],
+  SUBIR_ARCHIVO: ['Subió archivo', 'info'],
+  ELIMINAR_ARCHIVO: ['Quitó archivo', 'danger'],
+  LOGIN: ['Inició sesión'],
+  LOGOUT: ['Cerró sesión'],
+  EXPORTAR_PDF: ['Exportó PDF'],
+  ENVIAR_COTIZACION: ['Envió cotización', 'accent'],
+  CAMBIAR_ESTADO: ['Cambió estado', 'accent'],
 };
 const ACCIONES = Object.keys(ACCION_INFO);
 
-const MODULO_COLOR = {
-  PROYECTO: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  CLIENTE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  FACTURA: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  COTIZACION: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
-  PAUTA: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-  'CAMPAÑA': 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300',
-  COSTO: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-  EQUIPO: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
-  USUARIO: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-  OPORTUNIDAD: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  EMPRESA: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
-  SISTEMA: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
-};
-const MODULOS = Object.keys(MODULO_COLOR);
+// Módulos del log (badge neutro: el color de módulo es solo para íconos de orientación)
+const MODULOS = ['PROYECTO', 'CLIENTE', 'FACTURA', 'COTIZACION', 'PAUTA', 'CAMPAÑA', 'COSTO', 'EQUIPO', 'USUARIO', 'OPORTUNIDAD', 'EMPRESA', 'SISTEMA'];
+const NOMBRE_MODULO = { COTIZACION: 'Cotización' };
+const nombreModulo = (m) => NOMBRE_MODULO[m] || (m ? m.charAt(0) + m.slice(1).toLowerCase() : '—');
 
 // Rutas de detalle para hacer clickeable el elemento afectado
 const RUTA_DETALLE = { PROYECTO: '/proyectos/', CLIENTE: '/clientes/', COTIZACION: '/cotizaciones/', PAUTA: '/pautas/', EQUIPO: '/colaboradores/' };
@@ -91,99 +82,101 @@ export default function LogActividad() {
   const elementoCelda = (l) => {
     const nombre = l.entidadNombre || (l.entidadId != null ? `#${l.entidadId}` : '—');
     const ruta = RUTA_DETALLE[l.entidadTipo];
-    if (ruta && l.entidadId != null) return <Link to={`${ruta}${l.entidadId}`} className="text-[color:var(--accent-from)] hover:underline">{nombre}</Link>;
+    if (ruta && l.entidadId != null) return <Link to={`${ruta}${l.entidadId}`} className="tg-enlace">{nombre}</Link>;
     return <span>{nombre}</span>;
   };
 
   return (
-    <div className="tarjeta mb-6">
-      <h2 className="!text-xl mb-3">Log de actividad</h2>
-
+    <Panel
+      titulo="Log de actividad"
+      subtitulo={esAdmin ? 'Quién hizo qué y cuándo en el sistema.' : 'Tus acciones recientes en el sistema.'}
+      className="mb-3"
+      accion={<button className="boton-secundario" onClick={exportarCSV} disabled={!total}><FileDown aria-hidden="true" /> Exportar CSV</button>}
+    >
       {/* Filtros */}
-      <div className="flex flex-wrap items-end gap-3 mb-4">
+      <div className="tg-filtros">
         {esAdmin && (
           <div>
-            <label className="etiqueta">Usuario</label>
-            <select className="campo !w-auto text-sm" value={filtros.usuarioId} onChange={(e) => set('usuarioId', e.target.value)}>
+            <label className="etiqueta" htmlFor="log-usuario">Usuario</label>
+            <select id="log-usuario" className="campo" value={filtros.usuarioId} onChange={(e) => set('usuarioId', e.target.value)}>
               <option value="">Todos</option>
               {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
             </select>
           </div>
         )}
         <div>
-          <label className="etiqueta">Módulo</label>
-          <select className="campo !w-auto text-sm" value={filtros.entidadTipo} onChange={(e) => set('entidadTipo', e.target.value)}>
+          <label className="etiqueta" htmlFor="log-modulo">Módulo</label>
+          <select id="log-modulo" className="campo" value={filtros.entidadTipo} onChange={(e) => set('entidadTipo', e.target.value)}>
             <option value="">Todos</option>
-            {MODULOS.map((m) => <option key={m} value={m}>{m}</option>)}
+            {MODULOS.map((m) => <option key={m} value={m}>{nombreModulo(m)}</option>)}
           </select>
         </div>
         <div>
-          <label className="etiqueta">Acción</label>
-          <select className="campo !w-auto text-sm" value={filtros.accion} onChange={(e) => set('accion', e.target.value)}>
+          <label className="etiqueta" htmlFor="log-accion">Acción</label>
+          <select id="log-accion" className="campo" value={filtros.accion} onChange={(e) => set('accion', e.target.value)}>
             <option value="">Todas</option>
             {ACCIONES.map((a) => <option key={a} value={a}>{ACCION_INFO[a][0]}</option>)}
           </select>
         </div>
         <div>
-          <label className="etiqueta">Desde</label>
-          <input type="date" className="campo !w-auto text-sm" value={filtros.desde} onChange={(e) => set('desde', e.target.value)} />
+          <label className="etiqueta" htmlFor="log-desde">Desde</label>
+          <input id="log-desde" type="date" className="campo" value={filtros.desde} onChange={(e) => set('desde', e.target.value)} />
         </div>
         <div>
-          <label className="etiqueta">Hasta</label>
-          <input type="date" className="campo !w-auto text-sm" value={filtros.hasta} onChange={(e) => set('hasta', e.target.value)} />
+          <label className="etiqueta" htmlFor="log-hasta">Hasta</label>
+          <input id="log-hasta" type="date" className="campo" value={filtros.hasta} onChange={(e) => set('hasta', e.target.value)} />
         </div>
-        <button className="boton-secundario !py-1.5 text-sm" onClick={limpiar}>Limpiar filtros</button>
-        <button className="boton !py-1.5 text-sm ml-auto" onClick={exportarCSV} disabled={!total}>Exportar CSV</button>
+        <button className="tg-boton-texto self-end mb-0.5" onClick={limpiar}><X className="w-4 h-4" aria-hidden="true" /> Limpiar filtros</button>
       </div>
 
       {entidadId && (
-        <div className="mb-3 text-sm rounded-lg px-3 py-2 bg-[color:var(--accent-from)]/10 text-[color:var(--accent-from)] flex items-center gap-2">
-          Filtrando por un elemento específico ({filtros.entidadTipo || 'elemento'} #{entidadId}).
-          <button className="underline" onClick={limpiar}>Ver todo</button>
-        </div>
+        <Aviso tono="info" className="mb-3">
+          Filtrando por un elemento específico ({nombreModulo(filtros.entidadTipo) || 'elemento'} #{entidadId}).{' '}
+          <button className="tg-enlace font-semibold" onClick={limpiar}>Ver todo</button>
+        </Aviso>
       )}
 
       {/* Tabla */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="tg-tabla !p-0">
+        <table>
           <thead>
-            <tr className="text-left text-neutral-500 border-b border-neutral-200 dark:border-neutral-800">
-              {['Fecha/hora', 'Usuario', 'Acción', 'Módulo', 'Elemento', 'Detalle'].map((h) => (
-                <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+            <tr>
+              {['Fecha y hora', 'Usuario', 'Acción', 'Módulo', 'Elemento', 'Detalle'].map((h) => (
+                <th key={h} scope="col">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {!logs.length && (
-              <tr><td colSpan={6} className="px-3 py-6 text-center text-neutral-500">{isFetching ? 'Cargando…' : 'No hay actividad para los filtros seleccionados.'}</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-tg-muted">{isFetching ? 'Cargando…' : 'No hay actividad para los filtros seleccionados.'}</td></tr>
             )}
             {logs.map((l) => {
-              const [etq, clase] = ACCION_INFO[l.accion] || [l.accion, 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'];
+              const [etq, tono] = ACCION_INFO[l.accion] || [l.accion];
               const hayCambios = l.valorAntes || l.valorDespues;
               const abierto = expandido === l.id;
               return (
                 <Fragment key={l.id}>
-                  <tr className="border-b border-neutral-100 dark:border-neutral-900">
-                    <td className="px-3 py-2 whitespace-nowrap text-neutral-500">{fmtFecha(l.creadoEn)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                  <tr>
+                    <td className="px-4 py-3 whitespace-nowrap text-tg-muted">{fmtFecha(l.creadoEn)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <span className="inline-flex items-center gap-2">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ backgroundImage: 'var(--accent-grad)' }}>{iniciales(l.usuarioNombre)}</span>
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold bg-tg-primary text-tg-primary-ink" aria-hidden="true">{iniciales(l.usuarioNombre)}</span>
                         {l.usuarioNombre}
                       </span>
                     </td>
-                    <td className="px-3 py-2"><span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${clase}`}>{etq}</span></td>
-                    <td className="px-3 py-2"><span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${MODULO_COLOR[l.entidadTipo] || 'bg-neutral-200 text-neutral-600'}`}>{l.entidadTipo}</span></td>
-                    <td className="px-3 py-2 max-w-[220px] truncate">{elementoCelda(l)}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-3 whitespace-nowrap"><Badge tono={tono}>{etq}</Badge></td>
+                    <td className="px-4 py-3 whitespace-nowrap"><Badge>{nombreModulo(l.entidadTipo)}</Badge></td>
+                    <td className="px-4 py-3 max-w-[240px] truncate">{elementoCelda(l)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {hayCambios
-                        ? <button className="text-xs text-[color:var(--accent-from)] hover:underline" onClick={() => setExpandido(abierto ? null : l.id)}>{abierto ? 'Ocultar' : 'Ver cambios'}</button>
-                        : <span className="text-neutral-500">—</span>}
+                        ? <button className="tg-boton-texto chico" aria-expanded={abierto} onClick={() => setExpandido(abierto ? null : l.id)}>{abierto ? 'Ocultar' : 'Ver cambios'}</button>
+                        : <span className="text-tg-muted">—</span>}
                     </td>
                   </tr>
                   {abierto && hayCambios && (
-                    <tr className="bg-neutral-50 dark:bg-neutral-900/50">
-                      <td colSpan={6} className="px-3 py-2">
-                        <Diff antes={l.valorAntes} despues={l.valorDespues} />
+                    <tr>
+                      <td colSpan={6} className="px-4 py-3">
+                        <div className="tg-hundida p-3"><Diff antes={l.valorAntes} despues={l.valorDespues} /></div>
                       </td>
                     </tr>
                   )}
@@ -195,17 +188,15 @@ export default function LogActividad() {
       </div>
 
       {/* Paginación */}
-      <div className="flex items-center justify-between mt-3 text-sm">
-        <span className="text-neutral-500">Mostrando {desde}-{hasta} de {total} registros</span>
-        <div className="flex gap-2">
-          <button className="boton-secundario !py-1 text-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</button>
-          <button className="boton-secundario !py-1 text-sm" disabled={page >= totalPaginas} onClick={() => setPage((p) => p + 1)}>Siguiente</button>
+      {total > 0 && (
+        <div className="mt-3">
+          <Paginacion pagina={page} totalPaginas={totalPaginas} onPagina={setPage} desde={desde} hasta={hasta} total={total} />
         </div>
-      </div>
-      {data?.totalReal > 100 && (
-        <p className="text-xs text-neutral-500 mt-2">Mostrando los últimos 100 registros. Usa Exportar CSV para ver el historial completo.</p>
       )}
-    </div>
+      {data?.totalReal > 100 && (
+        <p className="text-xs text-tg-muted mt-2">Mostrando los últimos 100 registros. Usa Exportar CSV para ver el historial completo.</p>
+      )}
+    </Panel>
   );
 }
 
@@ -214,17 +205,19 @@ function Diff({ antes, despues }) {
   const a = antes || {}, d = despues || {};
   const claves = [...new Set([...Object.keys(a), ...Object.keys(d)])];
   const fmt = (v) => (v == null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-  if (!claves.length) return <span className="text-neutral-500 text-xs">Sin detalle de cambios.</span>;
+  if (!claves.length) return <span className="text-tg-muted text-xs">Sin detalle de cambios.</span>;
   return (
-    <div className="space-y-1 text-xs">
+    <dl className="space-y-1.5 text-xs">
       {claves.map((k) => (
         <div key={k} className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-neutral-500 min-w-[120px]">{k}</span>
-          <span className="text-red-500 line-through">{fmt(a[k])}</span>
-          <span className="text-neutral-500">→</span>
-          <span className="text-green-600 dark:text-green-400">{fmt(d[k])}</span>
+          <dt className="font-semibold text-tg-muted min-w-[120px]">{k}</dt>
+          <dd className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-tg-danger line-through break-all"><span className="sr-only">Antes: </span>{fmt(a[k])}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-tg-muted shrink-0" aria-hidden="true" />
+            <span className="text-tg-success break-all"><span className="sr-only">Después: </span>{fmt(d[k])}</span>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

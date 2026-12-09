@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
-import { GRAD_POR_MODELO, gradiente } from '../theme/modulos';
-import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, Confirmar } from '../components/ui/Basicos';
+import { RotateCcw, Search, Trash2 } from 'lucide-react';
+import { GRAD_POR_MODELO } from '../theme/modulos';
+import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, Confirmar, Volver, Segmentado } from '../components/ui/Basicos';
 
 const fechaHora = (f) => (f ? new Date(f).toLocaleString('es-GT', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
@@ -44,43 +44,52 @@ export default function Papelera() {
 
   return (
     <div>
-      <Link to="/configuracion" className="text-sm text-[color:var(--accent-from)] hover:underline">← Configuración</Link>
-      <Titulo>Papelera</Titulo>
+      <Volver to="/configuracion">Configuración</Volver>
+      <Titulo descripcion="Elementos eliminados: restáuralos o bórralos definitivamente. Se vacía sola a los 30 días.">Papelera</Titulo>
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <input className="campo !w-auto flex-1 min-w-[200px]" placeholder="Buscar por nombre o tipo…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-      </div>
-      <div className="flex flex-wrap gap-2 mb-4">
-        {tipos.map((t) => (
-          <button key={t} onClick={() => setTipoFiltro(t)}
-            style={tipoFiltro === t ? { backgroundImage: 'var(--accent-grad)' } : undefined}
-            className={`px-3.5 py-1.5 rounded-xl text-sm border transition ${tipoFiltro === t ? 'text-white border-transparent shadow-suave' : 'border-neutral-200 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}>
-            {t === 'TODOS' ? 'Todos' : t}
-          </button>
-        ))}
+      <div className="tg-filtros !items-center">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-tg-muted pointer-events-none" aria-hidden="true" />
+          <input className="campo !pl-10" aria-label="Buscar en la papelera" placeholder="Buscar por nombre o tipo…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        {tipos.length > 2 && (
+          <Segmentado
+            etiqueta="Tipo de elemento"
+            valor={tipoFiltro}
+            onCambiar={setTipoFiltro}
+            opciones={tipos.map((t) => ({ valor: t, etiqueta: t === 'TODOS' ? 'Todos' : t }))}
+          />
+        )}
       </div>
 
-      {filtrados.length === 0 ? <Vacio>La papelera está vacía.</Vacio> : (
-        <Tabla columnas={['', 'Elemento', 'Tipo', 'Eliminado por', 'Fecha de eliminación', '']}>
+      {filtrados.length === 0 ? <Vacio>{items.length ? 'Nada coincide con la búsqueda.' : 'La papelera está vacía.'}</Vacio> : (
+        <Tabla columnas={['Elemento', 'Eliminado por', 'Fecha de eliminación', '']}>
           {filtrados.map((it) => {
-            const mod = GRAD_POR_MODELO[it.modelo] || { from: '#6b7280', to: '#374151', icono: '•' };
+            const mod = GRAD_POR_MODELO[it.modelo];
             return (
               <Fila key={`${it.modelo}-${it.id}`}>
-                <Celda>
-                  <span className="grid place-items-center w-8 h-8 rounded-xl text-white text-sm shadow-suave" style={{ backgroundImage: gradiente(mod) }}>{mod.icono}</span>
+                <Celda className="min-w-[220px]">
+                  <span className="flex items-center gap-3">
+                    {/* Ícono del módulo = orientación (color de módulo permitido solo en íconos) */}
+                    <span className="grid place-items-center w-9 h-9 rounded-xl border border-tg-rim bg-tg-inner shrink-0" aria-hidden="true">
+                      {mod?.Icono ? <mod.Icono size={17} style={{ color: mod.from }} /> : <Trash2 className="w-4 h-4 text-tg-muted" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="font-semibold block">{it.nombre}</span>
+                      <Badge>{it.tipo}</Badge>
+                    </span>
+                  </span>
                 </Celda>
-                <Celda className="font-semibold">{it.nombre}</Celda>
-                <Celda><Badge clase="bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{it.tipo}</Badge></Celda>
                 <Celda>{it.eliminadoPor || '—'}</Celda>
                 <Celda className="whitespace-nowrap">{fechaHora(it.fechaEliminacion)}</Celda>
                 <Celda>
-                  <div className="flex gap-1 justify-end">
-                    <button type="button" title="Restaurar"
-                      className="px-2 py-1 rounded-lg text-neutral-400 hover:text-[color:var(--accent-from)] hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-                      onClick={() => restaurar.mutate(it)}>↩</button>
-                    <button type="button" title="Eliminar definitivamente"
-                      className="px-2 py-1 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-                      onClick={() => { setErrorEliminar(null); setEliminando(it); }}>🗑</button>
+                  <div className="flex gap-1 justify-end whitespace-nowrap">
+                    <button type="button" className="tg-boton-texto chico" onClick={() => restaurar.mutate(it)} disabled={restaurar.isPending}>
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Restaurar
+                    </button>
+                    <button type="button" title="Eliminar definitivamente" aria-label={`Eliminar definitivamente ${it.nombre}`}
+                      className="tg-icono-boton chico hover:!text-tg-danger"
+                      onClick={() => { setErrorEliminar(null); setEliminando(it); }}><Trash2 /></button>
                   </div>
                 </Celda>
               </Fila>
@@ -88,8 +97,6 @@ export default function Papelera() {
           })}
         </Tabla>
       )}
-
-      <p className="text-xs text-neutral-500 mt-4">Los elementos en la papelera se eliminan automáticamente después de 30 días.</p>
 
       <Confirmar
         abierto={!!eliminando}

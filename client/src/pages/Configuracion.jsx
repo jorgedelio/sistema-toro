@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso } from '../components/ui/Basicos';
+import { Check, ChevronRight, ExternalLink, ImageUp, KeyRound, Plus, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso, Aviso, Panel, Interruptor } from '../components/ui/Basicos';
 import { Avatar } from '../components/layout/MenuUsuario';
 import { useFotoPerfil } from '../hooks/useFotoPerfil';
 import EditorFoto from '../components/ui/EditorFoto';
@@ -13,12 +14,9 @@ import LogActividad from '../components/LogActividad';
 const MAX_FOTO = 5 * 1024 * 1024;
 const TIPOS_FOTO = ['image/png', 'image/jpeg'];
 
-// Íconos (SVG inline, estilo lucide: KeyRound y Trash2)
-const IconoLlave = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /><circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg>
-);
-const IconoPapelera = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
+// Confirmación breve de guardado (texto + ícono, no solo color)
+const Guardado = () => (
+  <span className="inline-flex items-center gap-1 text-sm text-tg-success" role="status"><Check className="w-4 h-4" aria-hidden="true" /> Guardado</span>
 );
 
 // Mi perfil: foto de perfil con recorte cuadrado (sube a R2) y opción de quitarla
@@ -57,21 +55,20 @@ function SeccionPerfil() {
   };
 
   return (
-    <div className="tarjeta mb-6">
-      <h2 className="!text-xl mb-3">Mi perfil</h2>
+    <Panel titulo="Mi perfil" className="mb-3">
       <ErrorAviso error={error} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Avatar nombre={usuario.nombre} foto={foto} size="w-20 h-20 text-2xl" />
-        <div className="flex-1">
-          <div className="font-medium">{usuario.nombre}</div>
-          <div className="text-sm text-neutral-500 mb-2">{usuario.email}</div>
+        <div className="flex-1 min-w-[200px]">
+          <div className="font-semibold">{usuario.nombre}</div>
+          <div className="text-sm text-tg-muted mb-3 break-all">{usuario.email}</div>
           <div className="flex flex-wrap gap-2">
-            <label className="boton-secundario text-sm cursor-pointer">
-              Cambiar foto de perfil
-              <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" className="hidden" onChange={elegir} />
+            <label className="boton-secundario cursor-pointer focus-within:ring-2 focus-within:ring-tg-primary">
+              <ImageUp aria-hidden="true" /> Cambiar foto
+              <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" className="sr-only" onChange={elegir} />
             </label>
             {foto && (
-              <button className="boton-secundario text-sm" onClick={() => quitar.mutate()} disabled={quitar.isPending}>
+              <button className="tg-boton-texto" data-tono="danger" onClick={() => quitar.mutate()} disabled={quitar.isPending}>
                 {quitar.isPending ? 'Quitando…' : 'Quitar foto'}
               </button>
             )}
@@ -84,7 +81,7 @@ function SeccionPerfil() {
         onConfirmar={(blob) => subir.mutate(blob)}
         subiendo={subir.isPending}
       />
-    </div>
+    </Panel>
   );
 }
 
@@ -123,21 +120,23 @@ function SeccionLogos({ config }) {
     lector.readAsDataURL(archivo);
   };
 
-  const Uploader = ({ clave, titulo, fondo }) => (
+  // Vistas previas con fondo FIJO (hex): muestran el logo como se verá en cada tema,
+  // sin depender del tema actual (neutral-* ahora es un alias por tema).
+  const Uploader = ({ clave, titulo, oscuro }) => (
     <div>
       <div className="etiqueta">{titulo}</div>
-      <div className={`rounded-lg border border-neutral-300 dark:border-neutral-700 p-4 flex items-center justify-center min-h-24 ${fondo}`}>
+      <div className={`rounded-2xl border border-tg-rim p-4 flex items-center justify-center min-h-24 ${oscuro ? 'bg-[#2A0A10]' : 'bg-white'}`}>
         {config[clave]
           ? <img src={config[clave]} alt={titulo} className="max-h-16 max-w-full object-contain" />
-          : <span className={`text-sm ${fondo === 'bg-neutral-950' ? 'text-neutral-400' : 'text-neutral-600'}`}>Sin logo — se muestra el texto "Sistema Toro"</span>}
+          : <span className={`text-sm ${oscuro ? 'text-[#DCC6A2]' : 'text-[#5E3B33]'}`}>Sin logo: se muestra el texto "Sistema Toro"</span>}
       </div>
-      <div className="flex gap-2 mt-2">
-        <label className="boton-secundario !py-1.5 text-sm cursor-pointer">
-          {config[clave] ? 'Reemplazar…' : 'Subir PNG/SVG…'}
-          <input type="file" accept="image/png,image/svg+xml,.svg,.png" className="hidden" onChange={subir(clave)} />
+      <div className="flex flex-wrap gap-1 mt-2">
+        <label className="boton-secundario cursor-pointer focus-within:ring-2 focus-within:ring-tg-primary">
+          <Upload aria-hidden="true" /> {config[clave] ? 'Reemplazar' : 'Subir PNG o SVG'}
+          <input type="file" accept="image/png,image/svg+xml,.svg,.png" className="sr-only" onChange={subir(clave)} />
         </label>
         {config[clave] && (
-          <button type="button" className="text-sm text-red-500 hover:underline" onClick={() => guardar.mutate({ [clave]: '' })}>
+          <button type="button" className="tg-boton-texto" data-tono="danger" onClick={() => guardar.mutate({ [clave]: '' })}>
             Quitar
           </button>
         )}
@@ -146,20 +145,18 @@ function SeccionLogos({ config }) {
   );
 
   return (
-    <div className="tarjeta mb-6">
-      <div className="flex items-center gap-3 mb-1">
-        <h2 className="!text-xl">Logo de la empresa</h2>
-        {guardadoLogo && <span className="text-sm text-green-600 dark:text-green-400">Guardado ✓</span>}
-      </div>
-      <p className="text-sm text-neutral-500 mb-4">
-        Se muestra en la barra lateral y en la pantalla de inicio de sesión. Si no hay logo, se usa el texto como respaldo.
-      </p>
+    <Panel
+      titulo="Logo de la empresa"
+      subtitulo="Se muestra en la barra lateral y en la pantalla de inicio de sesión. Sin logo, se usa el texto como respaldo."
+      accion={guardadoLogo && <Guardado />}
+      className="mb-3"
+    >
       <ErrorAviso error={error} />
       <div className="grid sm:grid-cols-2 gap-4">
-        <Uploader clave="logoOscuro" titulo="Versión para modo oscuro (fondo oscuro)" fondo="bg-neutral-950" />
-        <Uploader clave="logoClaro" titulo="Versión para modo claro (fondo blanco)" fondo="bg-white" />
+        <Uploader clave="logoOscuro" titulo="Para modo oscuro (fondo oscuro)" oscuro />
+        <Uploader clave="logoClaro" titulo="Para modo claro (fondo claro)" />
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -171,34 +168,30 @@ function SeccionAlmacenamiento() {
   });
   const activo = data?.disponible;
   return (
-    <div className="tarjeta mb-6">
-      <h2 className="!text-xl mb-3">Almacenamiento de archivos</h2>
+    <Panel titulo="Almacenamiento de archivos" className="mb-3">
       {data === undefined ? (
-        <p className="text-sm text-neutral-500">Comprobando…</p>
+        <p className="text-sm text-tg-muted" role="status">Comprobando…</p>
       ) : activo ? (
-        <div className="flex items-center gap-2 text-sm">
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-green-500" />
-          <span>Cloudflare R2 activo. Las facturas y comprobantes se guardan en el bucket configurado.</span>
-        </div>
+        <Aviso tono="success">Cloudflare R2 activo. Las facturas y comprobantes se guardan en el bucket configurado.</Aviso>
       ) : (
-        <div className="px-4 py-3 rounded-lg bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-200 text-sm">
+        <Aviso tono="warning">
           El almacenamiento de archivos (Cloudflare R2) no está activo. Define las variables
           <code className="font-mono"> R2_ACCOUNT_ID</code>, <code className="font-mono">R2_ACCESS_KEY_ID</code>,
           <code className="font-mono"> R2_SECRET_ACCESS_KEY</code> y <code className="font-mono">R2_BUCKET_NAME</code>
-          en el servidor para poder subir y descargar facturas y comprobantes.
-        </div>
+          {' '}en el servidor para poder subir y descargar facturas y comprobantes.
+        </Aviso>
       )}
-    </div>
+    </Panel>
   );
 }
 
 const EVENTOS_NOTIF = [
-  ['proyectoPorTerminar', '⚠️ Proyecto por terminar (7 y 30 días)'],
-  ['facturaVencida', '🔴 Factura vencida'],
-  ['cotizacionSinRespuesta', '📋 Cotización sin respuesta (5 y 10 días)'],
-  ['resumenSemanal', '📊 Resumen semanal (lunes)'],
-  ['facturaPagada', '✅ Factura pagada'],
-  ['proyectoCreado', '🎉 Proyecto creado'],
+  ['proyectoPorTerminar', 'Proyecto por terminar', 'Avisos a 30 y 7 días del cierre'],
+  ['facturaVencida', 'Factura vencida'],
+  ['cotizacionSinRespuesta', 'Cotización sin respuesta', 'Recordatorios a los 5 y 10 días'],
+  ['resumenSemanal', 'Resumen semanal', 'Cada lunes'],
+  ['facturaPagada', 'Factura pagada'],
+  ['proyectoCreado', 'Proyecto creado'],
 ];
 
 function SeccionNotificaciones() {
@@ -213,7 +206,7 @@ function SeccionNotificaciones() {
   });
   const probar = useMutation({
     mutationFn: (correo) => api.post('/config/notificaciones/prueba', { correo }).then((r) => r.data),
-    onSuccess: (res) => setPruebaMsg(res.enviado ? { ok: true, t: 'Correo de prueba enviado ✓' } : { ok: false, t: res.motivo || 'No se pudo enviar' }),
+    onSuccess: (res) => setPruebaMsg(res.enviado ? { ok: true, t: 'Correo de prueba enviado' } : { ok: false, t: res.motivo || 'No se pudo enviar' }),
     onError: () => setPruebaMsg({ ok: false, t: 'No se pudo enviar' }),
   });
 
@@ -223,51 +216,44 @@ function SeccionNotificaciones() {
   const setEvento = (k, val) => setBorrador({ ...p, eventos: { ...p.eventos, [k]: val } });
   const hayCambios = borrador !== null;
 
-  const Switch = ({ on, onToggle }) => (
-    <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="shrink-0">
-      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${on ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`} style={on ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${on ? 'translate-x-4' : 'translate-x-0.5'}`} />
-      </span>
-    </button>
-  );
-
   return (
-    <div className="tarjeta mb-6">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="!text-xl">Notificaciones por correo</h2>
-        <Badge clase={data.smtpConfigurado ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}>
-          {data.smtpConfigurado ? 'SMTP conectado' : 'SMTP no configurado'}
-        </Badge>
-      </div>
-
-      <div className="flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800">
+    <Panel
+      titulo="Notificaciones por correo"
+      className="mb-3"
+      accion={<Badge tono={data.smtpConfigurado ? 'success' : 'danger'}>{data.smtpConfigurado ? 'SMTP conectado' : 'SMTP no configurado'}</Badge>}
+    >
+      <div className="tg-ajuste">
         <span className="font-medium">Activar notificaciones por correo</span>
-        <Switch on={p.activo} onToggle={() => set({ activo: !p.activo })} />
+        <Interruptor activo={p.activo} onCambiar={() => set({ activo: !p.activo })} etiquetas={['Activadas', 'Desactivadas']} nombre="Activar notificaciones por correo" />
       </div>
 
       <div className="py-3">
         <Campo etiqueta="Correo de notificaciones">
-          <input className="campo" type="email" value={p.correo} onChange={(e) => set({ correo: e.target.value })} />
+          <input className="campo max-w-md" type="email" value={p.correo} onChange={(e) => set({ correo: e.target.value })} />
         </Campo>
       </div>
 
-      <div className={`space-y-1 ${p.activo ? '' : 'opacity-50 pointer-events-none'}`}>
-        {EVENTOS_NOTIF.map(([k, label]) => (
-          <div key={k} className="flex items-center justify-between py-1.5">
-            <span className="text-sm">{label}</span>
-            <Switch on={!!p.eventos[k]} onToggle={() => setEvento(k, !p.eventos[k])} />
+      <div className={`tg-hundida px-4 ${p.activo ? '' : 'opacity-50'}`} aria-disabled={!p.activo || undefined}>
+        {EVENTOS_NOTIF.map(([k, label, ayuda]) => (
+          <div key={k} className="tg-ajuste">
+            <span className="text-sm">{label}{ayuda && <small>{ayuda}</small>}</span>
+            <Interruptor activo={!!p.eventos[k]} onCambiar={() => setEvento(k, !p.eventos[k])} etiquetas={['Sí', 'No']} nombre={label} deshabilitado={!p.activo} />
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mt-4">
+      <div className="flex flex-wrap items-center gap-2 mt-4">
         <button className="boton" disabled={!hayCambios || guardar.isPending} onClick={() => guardar.mutate(p)}>Guardar preferencias</button>
         <button className="boton-secundario" disabled={probar.isPending} onClick={() => { setPruebaMsg(null); probar.mutate(p.correo); }}>
           {probar.isPending ? 'Enviando…' : 'Enviar correo de prueba'}
         </button>
-        {pruebaMsg && <span className={`text-sm ${pruebaMsg.ok ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>{pruebaMsg.t}</span>}
+        {pruebaMsg && (
+          <span className={`inline-flex items-center gap-1 text-sm ${pruebaMsg.ok ? 'text-tg-success' : 'text-tg-danger'}`} role="status">
+            {pruebaMsg.ok && <Check className="w-4 h-4" aria-hidden="true" />}{pruebaMsg.t}
+          </span>
+        )}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -306,78 +292,68 @@ function SeccionBackups() {
   const toggleAlerta = () => notif && guardarPref.mutate({ ...notif.prefs, eventos: { ...notif.prefs.eventos, alertaBackup: !alertaOn } });
 
   return (
-    <div className="tarjeta mb-6">
-      <h2 className="!text-xl mb-3">Respaldos y salud del sistema</h2>
-
-      {/* Estado actual */}
-      <div className="flex flex-wrap items-center gap-4 p-4 rounded-xl bg-neutral-50 dark:bg-neutral-900/50">
-        <div className={`text-3xl ${alDia ? '' : ''}`}>{alDia ? '🟢' : '🔴'}</div>
+    <Panel titulo="Respaldos y salud del sistema" className="mb-3">
+      {/* Estado actual: ícono + texto (el color no es la única señal) */}
+      <div className="tg-hundida flex flex-wrap items-center gap-4 p-4">
+        <span className={`grid place-items-center w-11 h-11 rounded-2xl border border-tg-rim bg-tg-raised ${alDia ? 'text-tg-success' : 'text-tg-danger'}`} aria-hidden="true">
+          {alDia ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
+        </span>
         <div className="flex-1 min-w-[200px]">
-          <div className="font-semibold text-lg">{alDia ? 'Backup al día' : 'Sin backup reciente'}</div>
-          <div className="text-sm text-neutral-500">
+          <div className="font-semibold">{alDia ? 'Backup al día' : 'Sin backup reciente'}</div>
+          <div className="text-sm text-tg-muted">
             Último backup verificado: {ultimo ? rel(ultimo.ultimoBackup) : 'aún sin verificar'}
             {horas != null && <span> · {horas} h</span>}
           </div>
-          <div className="text-xs text-neutral-500 mt-0.5">Próxima verificación: mañana a las 7:00am</div>
+          <div className="text-xs text-tg-muted mt-0.5">Próxima verificación: mañana a las 7:00 a. m.</div>
         </div>
       </div>
 
       {!data.railwayConfigurado && (
-        <div className="mt-3 text-sm rounded-lg px-3 py-2 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+        <Aviso tono="warning" className="mt-3">
           Para activar la verificación automática, agrega <code className="font-mono">RAILWAY_TOKEN</code> en las variables de Railway.
-        </div>
+        </Aviso>
       )}
 
       {/* Acciones */}
-      <div className="flex flex-wrap items-center gap-3 mt-4">
+      <div className="flex flex-wrap items-center gap-2 mt-4">
         <button className="boton" disabled={verificar.isPending} onClick={() => verificar.mutate()}>
           {verificar.isPending ? 'Verificando…' : 'Verificar ahora'}
         </button>
-        <a className="boton-secundario" href="https://railway.app" target="_blank" rel="noopener noreferrer">Ir a Railway Backups</a>
+        <a className="boton-secundario" href="https://railway.app" target="_blank" rel="noopener noreferrer">
+          Ir a Railway Backups <ExternalLink aria-hidden="true" /><span className="sr-only"> (abre en otra pestaña)</span>
+        </a>
       </div>
 
       {/* Toggle de alerta */}
-      <div className="flex items-center justify-between py-3 mt-3 border-t border-neutral-200 dark:border-neutral-800">
-        <span className="text-sm">Recibir alerta por correo si no hay backup en 24h</span>
-        <button type="button" role="switch" aria-checked={alertaOn} onClick={toggleAlerta} disabled={!notif} className="shrink-0">
-          <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${alertaOn ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`} style={alertaOn ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${alertaOn ? 'translate-x-4' : 'translate-x-0.5'}`} />
-          </span>
-        </button>
+      <div className="tg-ajuste mt-3 border-t border-tg-line">
+        <span className="text-sm">Recibir alerta por correo si no hay backup en 24 h</span>
+        <Interruptor activo={alertaOn} onCambiar={toggleAlerta} deshabilitado={!notif} etiquetas={['Sí', 'No']} nombre="Alerta por correo si no hay backup en 24 horas" />
       </div>
 
       {/* Historial */}
-      <h3 className="font-semibold mt-4 mb-2 text-sm text-neutral-500">Historial de verificaciones {isFetching && <span className="text-xs">(actualizando…)</span>}</h3>
+      <h3 className="tg-rotulo mt-4 mb-2">Historial de verificaciones {isFetching && <span className="font-normal">(actualizando…)</span>}</h3>
       {!registros.length ? (
-        <p className="text-sm text-neutral-500">Aún no hay verificaciones registradas. Pulsa “Verificar ahora”.</p>
+        <p className="text-sm text-tg-muted">Aún no hay verificaciones registradas. Pulsa "Verificar ahora".</p>
       ) : (
-        <div className="overflow-x-auto">
-          <Tabla columnas={['Fecha', 'Estado', 'Horas desde backup', 'Mensaje']}>
+        <>
+          <Tabla plana columnas={['Fecha', 'Estado', 'Horas desde backup', 'Mensaje']}>
             {(verTodos ? registros : registros.slice(0, 1)).map((reg) => (
               <Fila key={reg.id}>
                 <Celda className="whitespace-nowrap">{fechaHora(reg.fecha)}</Celda>
-                <Celda>
-                  <Badge clase={reg.ok ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}>
-                    {reg.ok ? 'OK' : 'Falla'}
-                  </Badge>
-                </Celda>
-                <Celda>{reg.horasDesdeUltimoBackup != null ? `${reg.horasDesdeUltimoBackup} h` : '—'}</Celda>
-                <Celda className="text-sm text-neutral-500">{reg.mensaje}</Celda>
+                <Celda><Badge tono={reg.ok ? 'success' : 'danger'}>{reg.ok ? 'OK' : 'Falla'}</Badge></Celda>
+                <Celda className="tabular-nums">{reg.horasDesdeUltimoBackup != null ? `${reg.horasDesdeUltimoBackup} h` : '—'}</Celda>
+                <Celda className="text-sm text-tg-muted min-w-[200px]">{reg.mensaje}</Celda>
               </Fila>
             ))}
           </Tabla>
           {registros.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setVerTodos((v) => !v)}
-              className="mt-2 text-xs text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 underline"
-            >
+            <button type="button" onClick={() => setVerTodos((v) => !v)} className="tg-boton-texto chico mt-2" aria-expanded={verTodos}>
               {verTodos ? 'Ver menos' : 'Ver todos los registros'}
             </button>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -464,14 +440,13 @@ export default function Configuracion() {
   return (
     <>
     <div>
-      <Titulo>Configuración</Titulo>
+      <Titulo descripcion={esAdmin ? 'Tu perfil, parámetros del sistema, integraciones, respaldos y usuarios.' : 'Tu perfil, la papelera y el registro de actividad.'}>Configuración</Titulo>
       <ErrorAviso error={error} />
 
       <SeccionPerfil />
 
       {esAdmin && (<>
-      <div className="tarjeta mb-6">
-        <h2 className="!text-xl mb-3">Parámetros globales</h2>
+      <Panel titulo="Parámetros globales" className="mb-3">
         <form
           onSubmit={(e) => { e.preventDefault(); guardarConfig.mutate(v); }}
           className="grid sm:grid-cols-2 gap-4 items-end"
@@ -480,16 +455,16 @@ export default function Configuracion() {
             <input type="number" step="0.01" min="0" className="campo" value={v.tipoCambio}
               onChange={(e) => setValores({ ...v, tipoCambio: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Umbral de caja objetivo (GTQ) — dispara alerta">
+          <Campo etiqueta="Umbral de caja objetivo (GTQ), dispara alerta">
             <input type="number" step="100" min="0" className="campo" value={v.umbralCaja}
               onChange={(e) => setValores({ ...v, umbralCaja: e.target.value })} />
           </Campo>
           <div className="sm:col-span-2 flex items-center gap-3">
             <button className="boton" disabled={guardarConfig.isPending}>Guardar parámetros</button>
-            {guardado && <span className="text-sm text-green-600 dark:text-green-400">Guardado ✓</span>}
+            {guardado && <Guardado />}
           </div>
         </form>
-      </div>
+      </Panel>
 
       <SeccionLogos config={config} />
 
@@ -500,57 +475,57 @@ export default function Configuracion() {
       <SeccionBackups />
       </>)}
 
-      <Link to="/papelera" className="tarjeta mb-6 flex items-center gap-3 hover:border-[color:var(--accent-from)] transition">
-        <span className="grid place-items-center w-11 h-11 rounded-2xl text-white text-xl shadow-suave" style={{ backgroundImage: 'linear-gradient(135deg,#6b7280,#374151)' }}>🗑</span>
-        <div className="flex-1">
+      <Link to="/papelera" className="tarjeta mb-3 flex items-center gap-3 hover:border-tg-line group">
+        <span className="tg-vista-icono text-tg-muted" aria-hidden="true"><Trash2 className="w-5 h-5" /></span>
+        <div className="flex-1 min-w-0">
           <div className="font-semibold">Papelera</div>
-          <div className="text-sm text-neutral-500">Elementos eliminados: restaurar o borrar definitivamente</div>
+          <div className="text-sm text-tg-muted">Elementos eliminados: restaurar o borrar definitivamente</div>
         </div>
-        <span className="text-neutral-500">→</span>
+        <ChevronRight className="w-5 h-5 text-tg-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </Link>
 
       {esAdmin && (<>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="!text-xl">Usuarios y permisos</h2>
-        <button className="boton" onClick={() => setEditandoUsuario({ nombre: '', email: '', rol: 'EDITOR', empresaIds: [], restriccionFinanciera: false })}>+ Nuevo usuario</button>
-      </div>
-      {msgUsuarios && (
-        <div className={`mb-3 text-sm rounded-lg px-3 py-2 ${msgUsuarios.ok ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}`}>
-          {msgUsuarios.t}
-        </div>
-      )}
-      <Tabla columnas={['Nombre', 'Correo', 'Rol', 'Estado', '']}>
+      <Panel
+        titulo="Usuarios y permisos"
+        subtitulo="Administrador: todo. Editor: opera el sistema sin tocar usuarios ni configuración. Lector: solo consulta."
+        className="mb-3"
+        accion={<button className="boton" onClick={() => setEditandoUsuario({ nombre: '', email: '', rol: 'EDITOR', empresaIds: [], restriccionFinanciera: false })}><Plus aria-hidden="true" /> Nuevo usuario</button>}
+      >
+      {msgUsuarios && <Aviso tono={msgUsuarios.ok ? 'success' : 'danger'} className="mb-3">{msgUsuarios.t}</Aviso>}
+      <Tabla plana columnas={['Usuario', 'Rol', 'Estado', '']}>
         {usuarios.map((u) => (
           <Fila key={u.id} onClick={() => abrirEdicion(u)}>
-            <Celda className="font-semibold">{u.nombre}</Celda>
-            <Celda>{u.email}</Celda>
+            <Celda className="min-w-[200px]">
+              <span className="font-semibold">{u.nombre}</span>
+              <div className="text-xs text-tg-muted mt-0.5 break-all">{u.email}</div>
+            </Celda>
             <Celda>
-              <Badge clase={u.rol === 'ADMIN' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : u.rol === 'EDITOR' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
+              <Badge tono={u.rol === 'ADMIN' ? 'accent' : u.rol === 'EDITOR' ? 'info' : undefined}>
                 {u.rol === 'ADMIN' ? 'Administrador' : u.rol === 'EDITOR' ? 'Editor' : 'Lector'}
               </Badge>
             </Celda>
             <Celda>
-              <Badge clase={u.estado === 'pendiente' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'}>
+              <Badge tono={u.estado === 'pendiente' ? 'warning' : 'success'}>
                 {u.estado === 'pendiente' ? 'Pendiente' : 'Activo'}
               </Badge>
             </Celda>
             <Celda>
-              <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
                 <button
-                  className="p-1.5 rounded-lg text-neutral-400 hover:text-[color:var(--accent-from)] hover:bg-neutral-100 dark:hover:bg-neutral-800 transition disabled:opacity-40"
-                  title="Reiniciar contraseña" aria-label="Reiniciar contraseña"
+                  className="tg-icono-boton chico disabled:opacity-40"
+                  title="Reiniciar contraseña" aria-label={`Reiniciar contraseña de ${u.nombre}`}
                   disabled={reiniciarUsuario.isPending}
                   onClick={() => reiniciarUsuario.mutate(u.id)}
                 >
-                  <IconoLlave />
+                  <KeyRound />
                 </button>
                 {u.id !== usuarioActual?.id && (
                   <button
-                    className="p-1.5 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
-                    title="Eliminar usuario" aria-label="Eliminar usuario"
+                    className="tg-icono-boton chico hover:!text-tg-danger"
+                    title="Eliminar usuario" aria-label={`Eliminar a ${u.nombre}`}
                     onClick={() => setEliminandoUsuario(u)}
                   >
-                    <IconoPapelera />
+                    <Trash2 />
                   </button>
                 )}
               </div>
@@ -558,9 +533,7 @@ export default function Configuracion() {
           </Fila>
         ))}
       </Tabla>
-      <p className="text-xs text-neutral-500 mt-2">
-        Administrador: todo. Editor: opera el sistema sin tocar usuarios ni configuración. Lector: solo consulta.
-      </p>
+      </Panel>
 
       <Modal abierto={!!editandoUsuario} titulo={editandoUsuario?.id ? 'Editar usuario' : 'Nuevo usuario'} onCerrar={() => setEditandoUsuario(null)}>
         {editandoUsuario && (() => {
@@ -580,7 +553,7 @@ export default function Configuracion() {
           return (
           <form onSubmit={(e) => { e.preventDefault(); if (!bloqueado) guardarUsuario.mutate(u); }} className="space-y-3">
             <ErrorAviso error={error} />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Nombre">
                 <input className="campo" value={u.nombre} onChange={(e) => setEditandoUsuario({ ...u, nombre: e.target.value })} required />
               </Campo>
@@ -596,59 +569,54 @@ export default function Configuracion() {
               </Campo>
             </div>
             {promocionAAdmin && (
-              <p className="text-xs rounded-lg px-3 py-2 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                ⚠️ Administrador tiene acceso total al sistema: todas las empresas, datos financieros, configuración y usuarios.
-              </p>
+              <Aviso tono="warning">Administrador tiene acceso total al sistema: todas las empresas, datos financieros, configuración y usuarios.</Aviso>
             )}
             {degradaUltimoAdmin && (
-              <p className="text-xs rounded-lg px-3 py-2 bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                Es el único administrador activo del sistema: no puede perder el rol Admin.
-              </p>
+              <Aviso tono="danger">Es el único administrador activo del sistema: no puede perder el rol Admin.</Aviso>
             )}
 
             {/* ── Permisos y acceso ── */}
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
-              <div className="text-sm font-semibold">Permisos y acceso</div>
+            <fieldset className="tg-hundida p-3 space-y-3">
+              <legend className="sr-only">Permisos y acceso</legend>
+              <div className="text-sm font-semibold" aria-hidden="true">Permisos y acceso</div>
               {config.permisosGranulares === false && (
-                <p className="text-xs rounded-lg px-3 py-2 bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                  Los permisos granulares están desactivados actualmente; estas asignaciones quedan guardadas para cuando se activen.
-                </p>
+                <Aviso tono="info">Los permisos granulares están desactivados actualmente; estas asignaciones quedan guardadas para cuando se activen.</Aviso>
               )}
               {esRolAdmin ? (
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-tg-muted">
                   Admin tiene acceso total: ve todas las empresas y los datos financieros. No es restringible por diseño.
                 </p>
               ) : (
                 <>
                   <div>
-                    <div className="etiqueta">Empresas a las que accede</div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="etiqueta" id="empresas-acceso">Empresas a las que accede</div>
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-1" role="group" aria-labelledby="empresas-acceso">
                       {empresas.map((e) => (
-                        <label key={e.id} className="flex items-center gap-2 text-sm">
+                        <label key={e.id} className="flex items-center gap-2 text-sm min-h-[40px] cursor-pointer">
                           <input type="checkbox" checked={(u.empresaIds || []).includes(e.id)} onChange={() => toggleEmpresa(e.id)} />
                           {e.nombre}
                         </label>
                       ))}
                     </div>
                     {sinEmpresas && (
-                      <p className="text-xs text-red-500 mt-1.5">Asigná al menos una empresa: sin empresas no vería ningún dato.</p>
+                      <p className="text-xs text-tg-danger mt-1.5">Asigna al menos una empresa: sin empresas no vería ningún dato.</p>
                     )}
                   </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={!!u.restriccionFinanciera} onChange={(e) => setEditandoUsuario({ ...u, restriccionFinanciera: e.target.checked })} />
-                    Ocultar montos y datos financieros
-                  </label>
+                  <div className="tg-ajuste !min-h-0 !py-1">
+                    <span className="text-sm">Ocultar montos y datos financieros</span>
+                    <Interruptor activo={!!u.restriccionFinanciera} onCambiar={(val) => setEditandoUsuario({ ...u, restriccionFinanciera: val })} etiquetas={['Sí', 'No']} nombre="Ocultar montos y datos financieros" />
+                  </div>
                 </>
               )}
-            </div>
+            </fieldset>
 
             {u.id ? (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={u.activo} onChange={(e) => setEditandoUsuario({ ...u, activo: e.target.checked })} />
-                Usuario activo
-              </label>
+              <div className="tg-ajuste !min-h-0 !py-1 !border-0">
+                <span className="text-sm">Usuario activo</span>
+                <Interruptor activo={!!u.activo} onCambiar={(val) => setEditandoUsuario({ ...u, activo: val })} etiquetas={['Sí', 'No']} nombre="Usuario activo" />
+              </div>
             ) : (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-tg-muted">
                 Se enviará una invitación por correo para que el usuario cree su propia contraseña y active su cuenta.
               </p>
             )}
@@ -672,7 +640,7 @@ export default function Configuracion() {
               <button type="button" className="boton-secundario" onClick={() => setEliminandoUsuario(null)}>Cancelar</button>
               <button
                 type="button"
-                className="px-4 py-2 rounded-xl text-white font-semibold bg-red-500 hover:bg-red-600 transition disabled:opacity-50"
+                className="boton-peligro"
                 disabled={eliminarUsuario.isPending}
                 onClick={() => eliminarUsuario.mutate(eliminandoUsuario.id)}
               >
