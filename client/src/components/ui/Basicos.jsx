@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Pencil, Trash2, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Info, Pencil, Trash2, TriangleAlert, X } from 'lucide-react';
 import { moduloDePath } from '../../theme/modulos';
 import { tonoDeClase } from '../../utils/tonos';
 
@@ -12,9 +12,10 @@ export const CALCULOS = {
   MAXIMO: { etiqueta: 'Máximo', fn: (xs) => (xs.length ? Math.max(...xs) : 0) },
 };
 
-// Disparador tipo Notion: muestra `children` y al hacer clic abre un menú para
-// cambiar entre Suma / Promedio / Mínimo / Máximo.
-export function CalcDropdown({ calculo, setCalculo, children }) {
+// Disparador tipo Notion: al hacer clic abre un menú para cambiar entre
+// Suma / Promedio / Mínimo / Máximo. Con `valor` pinta el resumen estándar
+// (cálculo + `sufijo` arriba, cifra abajo); `children` queda para casos a medida.
+export function CalcDropdown({ calculo, setCalculo, children, valor, sufijo }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useRef(null);
 
@@ -30,10 +31,17 @@ export function CalcDropdown({ calculo, setCalculo, children }) {
       <button
         type="button"
         onClick={() => setAbierto((a) => !a)}
-        className="block text-left rounded-lg px-2 py-1 -mx-2 hover:bg-tg-inner transition"
+        className="block text-left rounded-xl px-2 py-1 -mx-2 hover:bg-tg-inner transition"
         title="Cambiar cálculo"
+        aria-haspopup="menu"
+        aria-expanded={abierto}
       >
-        {children}
+        {children ?? (
+          <>
+            <span className="block text-xs font-medium text-tg-muted">{CALCULOS[calculo].etiqueta}{sufijo ? ` ${sufijo}` : ''}</span>
+            <span className="block font-bold text-tg-ink whitespace-nowrap">{valor}</span>
+          </>
+        )}
       </button>
       {abierto && (
         <div className="tg-menu absolute bottom-full left-0 mb-1 z-20 min-w-[150px] p-1">
@@ -162,9 +170,10 @@ export function Badge({ children, clase = '', tono }) {
   return <span className={`tg-estado ${resto}`} data-tono={t}>{children}</span>;
 }
 
-export function Tabla({ columnas, children, pie }) {
+// `plana`: sin tarjeta propia, para meter la tabla dentro de un Panel (no se anidan tarjetas)
+export function Tabla({ columnas, children, pie, plana }) {
   return (
-    <div className="tarjeta tg-tabla">
+    <div className={plana ? 'tg-tabla !p-0' : 'tarjeta tg-tabla'}>
       <table>
         <thead>
           <tr>
@@ -250,5 +259,84 @@ export function Vacio({ children }) {
 
 export function ErrorAviso({ error }) {
   if (!error) return null;
-  return <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-tg-danger/10 text-tg-danger text-sm font-medium" role="alert">{error}</div>;
+  return <Aviso tono="danger" className="mb-3">{error}</Aviso>;
+}
+
+const ICONO_AVISO = { success: CheckCircle2, warning: TriangleAlert, danger: TriangleAlert, info: Info };
+
+// Aviso en línea con tono semántico (éxito de una importación, advertencia, error).
+export function Aviso({ tono = 'info', children, className = '' }) {
+  const Icono = ICONO_AVISO[tono] || Info;
+  return (
+    <div className={`tg-aviso ${className}`} data-tono={tono} role={tono === 'danger' ? 'alert' : 'status'}>
+      <Icono aria-hidden="true" />
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+// Interruptor accesible (role="switch"). `etiquetas`: [encendido, apagado].
+// Detiene la propagación para poder vivir dentro de una fila clicable.
+export function Interruptor({ activo, onCambiar, etiquetas = ['Activo', 'Inactivo'], titulo, deshabilitado }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={!!activo}
+      title={titulo}
+      disabled={deshabilitado}
+      onClick={(e) => { e.stopPropagation(); onCambiar(!activo); }}
+      className="tg-switch"
+    >
+      <span className="tg-switch-pista" aria-hidden="true" />
+      <span className="tg-switch-texto">{activo ? etiquetas[0] : etiquetas[1]}</span>
+    </button>
+  );
+}
+
+// Enlace "← Volver" de las vistas de detalle.
+export function Volver({ to, children }) {
+  return <Link to={to} className="tg-volver"><ArrowLeft aria-hidden="true" />{children}</Link>;
+}
+
+// Ficha de datos: pares etiqueta–valor en una sola superficie.
+// items: [{ etiqueta, valor, sub }]; los vacíos muestran "—".
+export function Datos({ items }) {
+  return (
+    <dl className="tg-datos">
+      {items.map((it) => (
+        <div key={it.etiqueta} className="min-w-0">
+          <dt>{it.etiqueta}</dt>
+          <dd>
+            {it.valor ?? '—'}
+            {it.sub && <small>{it.sub}</small>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// Paginación con selector de tamaño. `nombre`: sustantivo plural ("clientes").
+export function Paginacion({ pagina, totalPaginas, onPagina, desde, hasta, total, tamano, onTamano, nombre = 'registros' }) {
+  return (
+    <nav className="tg-paginacion" aria-label="Paginación">
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Mostrando {desde}–{hasta} de {total} {nombre}</span>
+        {onTamano && (
+          <select className="tg-pildora-select" aria-label="Filas por página" value={tamano} onChange={(e) => onTamano(Number(e.target.value))}>
+            {[10, 25, 50].map((n) => <option key={n} value={n}>{n} por página</option>)}
+          </select>
+        )}
+      </div>
+      <div className="tg-paginas">
+        <button type="button" className="tg-boton-texto" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} type="button" data-pagina={n} aria-current={n === pagina ? 'page' : undefined}
+            aria-label={`Página ${n}`} onClick={() => onPagina(n)}>{n}</button>
+        ))}
+        <button type="button" className="tg-boton-texto" disabled={pagina >= totalPaginas} onClick={() => onPagina(pagina + 1)}>Siguiente</button>
+      </div>
+    </nav>
+  );
 }

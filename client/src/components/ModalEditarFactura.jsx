@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { fechaInput } from '../utils/formato';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { Modal, Campo, Badge, ErrorAviso, Confirmar } from './ui/Basicos';
 import PanelNotas, { IconoNota } from './PanelNotas';
 
@@ -96,32 +97,30 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
   };
 
   const SeccionArchivo = ({ tipo, titulo, archivos }) => (
-    <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium">{titulo}</span>
+    <div className="tg-hundida p-3">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="text-sm font-semibold">{titulo}</span>
         {archivos.length > 0 && (
-          <Badge clase="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
-            {archivos.length} {archivos.length === 1 ? 'archivo' : 'archivos'}
-          </Badge>
+          <Badge tono="success">{archivos.length} {archivos.length === 1 ? 'archivo' : 'archivos'}</Badge>
         )}
       </div>
       {archivos.length === 0
-        ? <p className="text-xs text-neutral-500 mb-2">Sin archivos.</p>
+        ? <p className="text-xs text-tg-muted mb-2">Sin archivos.</p>
         : (
-          <ul className="space-y-1 mb-2">
+          <ul className="mb-2 divide-y divide-tg-line">
             {archivos.map((a) => (
-              <li key={a.idx} className="flex items-center justify-between gap-2 text-sm">
+              <li key={a.idx} className="flex items-center justify-between gap-2 text-sm py-1">
                 <span className="truncate" title={a.nombre}>{a.nombre}</span>
-                <span className="flex gap-2 shrink-0">
-                  <button type="button" className="text-[color:var(--accent-from)] hover:underline" onClick={() => descargar(tipo, a.idx)}>Descargar</button>
-                  <button type="button" className="text-red-500 hover:underline" onClick={() => quitar.mutate({ tipo, idx: a.idx })}>Quitar</button>
+                <span className="flex shrink-0">
+                  <button type="button" className="tg-icono-boton chico" title="Descargar" aria-label={`Descargar ${a.nombre}`} onClick={() => descargar(tipo, a.idx)}><Download /></button>
+                  <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Quitar" aria-label={`Quitar ${a.nombre}`} onClick={() => quitar.mutate({ tipo, idx: a.idx })}><Trash2 /></button>
                 </span>
               </li>
             ))}
           </ul>
         )}
-      <label className="boton-secundario !py-1.5 text-sm cursor-pointer inline-block">
-        {subir.isPending ? 'Subiendo…' : 'Subir archivo(s)…'}
+      <label className="boton-secundario cursor-pointer">
+        <Upload aria-hidden="true" /> {subir.isPending ? 'Subiendo…' : 'Subir archivo(s)'}
         <input type="file" multiple accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg" className="hidden" onChange={elegir(tipo)} />
       </label>
     </div>
@@ -169,7 +168,7 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
         </div>
 
         <div className="flex justify-between gap-2 pt-2">
-          <button type="button" className="text-red-500 text-sm hover:underline" onClick={() => setConfirmarEliminar(true)}>Eliminar</button>
+          <button type="button" className="tg-boton-texto" data-tono="danger" onClick={() => setConfirmarEliminar(true)}><Trash2 className="w-4 h-4" aria-hidden="true" /> Eliminar</button>
           <div className="flex gap-2">
             <button type="button" className="boton-secundario" onClick={onClose}>Cancelar</button>
             <button className="boton" disabled={guardar.isPending}>Guardar</button>
@@ -177,8 +176,8 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
         </div>
       </form>
 
-      <div className="mt-6 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-        <h3 className="font-semibold mb-3 flex items-center gap-2"><IconoNota className="w-4 h-4 text-[color:var(--accent-from)]" /> Notas</h3>
+      <div className="mt-6 pt-4 border-t border-tg-line">
+        <h3 className="font-semibold mb-3 flex items-center gap-2"><IconoNota className="w-4 h-4 text-tg-accent-text" aria-hidden="true" /> Notas</h3>
         <PanelNotas entidadTipo="FACTURA" entidadId={factura.id} />
       </div>
 

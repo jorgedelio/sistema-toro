@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar } from '../components/ui/Basicos';
+import { Plus } from 'lucide-react';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor } from '../components/ui/Basicos';
 
 const TIPO_PERSONA = { COLABORADOR: 'Colaborador', PROVEEDOR: 'Proveedor' };
 const NUEVA = { nombre: '', tipo: 'COLABORADOR', rol: '', email: '', telefono: '' };
@@ -38,9 +39,12 @@ export default function Colaboradores() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && (
-        <button className="boton" onClick={() => { setError(null); setEditando({ ...NUEVA }); }}>+ Nueva persona</button>
-      )}>
+      <Titulo
+        descripcion="Colaboradores y proveedores a los que se asignan costos directos."
+        accion={puedeEditar && (
+          <button className="boton" onClick={() => { setError(null); setEditando({ ...NUEVA }); }}><Plus aria-hidden="true" /> Nueva persona</button>
+        )}
+      >
         Equipo
       </Titulo>
 
@@ -49,14 +53,12 @@ export default function Colaboradores() {
           {personas.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/colaboradores/${c.id}`)}>
               <Celda className="font-semibold">{c.nombre}</Celda>
-              <Celda><Badge clase="bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300">{TIPO_PERSONA[c.tipo] || 'Colaborador'}</Badge></Celda>
+              <Celda><Badge tono={c.tipo === 'PROVEEDOR' ? 'accent' : 'info'}>{TIPO_PERSONA[c.tipo] || 'Colaborador'}</Badge></Celda>
               <Celda>{c.email || '—'}</Celda>
               <Celda>{c.telefono || '—'}</Celda>
               <Celda>{c._count.costos}</Celda>
               <Celda>
-                <Badge clase={c.activo ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
-                  {c.activo ? 'Activo' : 'No activo'}
-                </Badge>
+                <Badge tono={c.activo ? 'success' : undefined}>{c.activo ? 'Activo' : 'No activo'}</Badge>
               </Celda>
               <Celda>
                 {puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando(c); }} onEliminar={() => setEliminando(c)} />}
@@ -91,18 +93,11 @@ export default function Colaboradores() {
               </Campo>
             </div>
             {editando.id && (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={editando.activo}
-                onClick={() => setEditando({ ...editando, activo: !editando.activo })}
-                className="flex items-center gap-2 text-sm select-none"
-              >
-                <span className={`relative w-9 h-5 rounded-full transition ${editando.activo ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`} style={editando.activo ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${editando.activo ? 'translate-x-4' : ''}`} />
-                </span>
-                {editando.activo ? 'Activo' : 'No activo'}
-              </button>
+              <Interruptor
+                activo={editando.activo}
+                etiquetas={['Activo', 'No activo']}
+                onCambiar={(activo) => setEditando({ ...editando, activo })}
+              />
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="boton-secundario" onClick={() => setEditando(null)}>Cancelar</button>

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso, BotonesFila, Confirmar } from '../components/ui/Basicos';
+import { Plus } from 'lucide-react';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso, BotonesFila, Confirmar, Interruptor } from '../components/ui/Basicos';
 
 const VACIA = { nombre: '', monedaBase: 'GTQ', nit: '', regimenFiscal: '', direccion: '', notas: '' };
 
@@ -40,7 +41,10 @@ export default function Empresas() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && <button className="boton" onClick={() => setEditando(VACIA)}>+ Nueva empresa</button>}>
+      <Titulo
+        descripcion="Moneda base y datos fiscales de cada empresa; los clientes y proyectos cuelgan de una."
+        accion={puedeEditar && <button className="boton" onClick={() => setEditando(VACIA)}><Plus aria-hidden="true" /> Nueva empresa</button>}
+      >
         Empresas
       </Titulo>
 
@@ -55,23 +59,14 @@ export default function Empresas() {
             <Celda>{e._count.proyectos}</Celda>
             <Celda>
               {puedeEditar ? (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={e.activa}
-                  onClick={(ev) => { ev.stopPropagation(); cambiarActiva.mutate({ id: e.id, activa: !e.activa }); }}
-                  className="flex items-center gap-2 text-sm select-none"
-                  title={e.activa ? 'Marcar como no activa' : 'Marcar como activa'}
-                >
-                  <span className={`relative w-9 h-5 rounded-full transition ${e.activa ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`} style={e.activa ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${e.activa ? 'translate-x-4' : ''}`} />
-                  </span>
-                  <span className={e.activa ? '' : 'text-neutral-500'}>{e.activa ? 'Activa' : 'No activa'}</span>
-                </button>
+                <Interruptor
+                  activo={e.activa}
+                  etiquetas={['Activa', 'No activa']}
+                  titulo={e.activa ? 'Marcar como no activa' : 'Marcar como activa'}
+                  onCambiar={(activa) => cambiarActiva.mutate({ id: e.id, activa })}
+                />
               ) : (
-                <Badge clase={e.activa ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
-                  {e.activa ? 'Activa' : 'Inactiva'}
-                </Badge>
+                <Badge tono={e.activa ? 'success' : undefined}>{e.activa ? 'Activa' : 'Inactiva'}</Badge>
               )}
             </Celda>
             <Celda>
@@ -109,10 +104,11 @@ export default function Empresas() {
               <textarea className="campo" rows={2} value={editando.notas || ''} onChange={(e) => setEditando({ ...editando, notas: e.target.value })} />
             </Campo>
             {editando.id && (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={editando.activa} onChange={(e) => setEditando({ ...editando, activa: e.target.checked })} />
-                Empresa activa
-              </label>
+              <Interruptor
+                activo={editando.activa}
+                etiquetas={['Empresa activa', 'Empresa no activa']}
+                onCambiar={(activa) => setEditando({ ...editando, activa })}
+              />
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="boton-secundario" onClick={() => setEditando(null)}>Cancelar</button>

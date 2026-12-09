@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { Upload, Download } from 'lucide-react';
+import { Upload, Download, Plus, Search } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar } from '../components/ui/Basicos';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor, Aviso, Paginacion } from '../components/ui/Basicos';
 
 // Parser de una línea CSV que respeta comillas dobles (HubSpot las usa).
 function parseCSVLine(linea) {
@@ -144,37 +144,43 @@ export default function Clientes() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && (
-        <div className="flex flex-wrap gap-2">
-          <button className="boton-secundario flex items-center gap-1.5" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload size={16} /> Importar</button>
-          <button className="boton-secundario flex items-center gap-1.5" onClick={exportarCSV} disabled={!total}><Download size={16} /> Exportar</button>
-          <button className="boton" onClick={nuevo}>+ Nuevo cliente</button>
-        </div>
-      )}>Clientes</Titulo>
+      <Titulo
+        descripcion="Cartera de clientes por empresa, con sus proyectos y oportunidades."
+        accion={puedeEditar && (
+          <>
+            <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>
+            <button className="boton-secundario" onClick={exportarCSV} disabled={!total}><Download aria-hidden="true" /> Exportar</button>
+            <button className="boton" onClick={nuevo}><Plus aria-hidden="true" /> Nuevo cliente</button>
+          </>
+        )}
+      >Clientes</Titulo>
 
       {importResultado && (
-        <div className="mb-4 text-sm rounded-lg px-3 py-2 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+        <Aviso tono="success" className="mb-4">
           {importResultado.importados} clientes importados, {importResultado.omitidos} omitidos (nombre vacío o duplicado).
-        </div>
+        </Aviso>
       )}
 
       {/* Filtros */}
-      <div className="flex flex-wrap items-end gap-3 mb-5">
+      <div className="tg-filtros">
         <div className="flex-1 min-w-[200px]">
-          <label className="etiqueta">Buscar</label>
-          <input className="campo" placeholder="Nombre o NIT…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <label className="etiqueta" htmlFor="clientes-buscar">Buscar</label>
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-tg-muted pointer-events-none" aria-hidden="true" />
+            <input id="clientes-buscar" type="search" className="campo !pl-10" placeholder="Nombre o NIT…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
         </div>
         <div>
-          <label className="etiqueta">Estado</label>
-          <select className="campo !w-auto text-sm" value={estadoF} onChange={(e) => setEstadoF(e.target.value)}>
+          <label className="etiqueta" htmlFor="clientes-estado">Estado</label>
+          <select id="clientes-estado" className="campo !w-auto text-sm" value={estadoF} onChange={(e) => setEstadoF(e.target.value)}>
             <option value="">Todos</option>
             <option value="true">Activo</option>
             <option value="false">Inactivo</option>
           </select>
         </div>
         <div>
-          <label className="etiqueta">Empresa</label>
-          <select className="campo !w-auto text-sm" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
+          <label className="etiqueta" htmlFor="clientes-empresa">Empresa</label>
+          <select id="clientes-empresa" className="campo !w-auto text-sm" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
             <option value="">Todas</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
@@ -194,23 +200,13 @@ export default function Clientes() {
               <Celda>{c._count.oportunidades}</Celda>
               <Celda>
                 {puedeEditar ? (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={c.activo}
-                    onClick={(ev) => { ev.stopPropagation(); cambiarActivo.mutate({ id: c.id, activo: !c.activo }); }}
-                    className="flex items-center gap-2 text-sm select-none"
-                    title={c.activo ? 'Marcar como inactivo' : 'Marcar como activo'}
-                  >
-                    <span className={`relative w-9 h-5 rounded-full transition ${c.activo ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`} style={c.activo ? { backgroundImage: 'var(--accent-grad)' } : undefined}>
-                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${c.activo ? 'translate-x-4' : ''}`} />
-                    </span>
-                    <span className={c.activo ? '' : 'text-neutral-500'}>{c.activo ? 'Activo' : 'Inactivo'}</span>
-                  </button>
+                  <Interruptor
+                    activo={c.activo}
+                    titulo={c.activo ? 'Marcar como inactivo' : 'Marcar como activo'}
+                    onCambiar={(activo) => cambiarActivo.mutate({ id: c.id, activo })}
+                  />
                 ) : (
-                  <Badge clase={c.activo ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'}>
-                    {c.activo ? 'Activo' : 'Inactivo'}
-                  </Badge>
+                  <Badge tono={c.activo ? 'success' : undefined}>{c.activo ? 'Activo' : 'Inactivo'}</Badge>
                 )}
               </Celda>
               <Celda>
@@ -219,26 +215,17 @@ export default function Clientes() {
             </Fila>
           ))}
         </Tabla>
-        {/* Paginación */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-3 text-sm">
-          <div className="flex items-center gap-2 text-neutral-500">
-            <span>Mostrando {desde}–{hasta} de {total} clientes</span>
-            <select className="campo !w-auto !py-1 text-sm" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} title="Filas por página">
-              {[10, 25, 50].map((n) => <option key={n} value={n}>{n} por página</option>)}
-            </select>
-          </div>
-          <div className="flex items-center gap-1">
-            <button className="boton-secundario !py-1 text-sm" disabled={paginaActual <= 1} onClick={() => setPage(paginaActual - 1)}>Anterior</button>
-            {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                onClick={() => setPage(n)}
-                className={`grid place-items-center min-w-8 h-8 px-2 rounded-lg text-sm transition ${n === paginaActual ? 'bg-toro-naranja text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}
-              >{n}</button>
-            ))}
-            <button className="boton-secundario !py-1 text-sm" disabled={paginaActual >= totalPaginas} onClick={() => setPage(paginaActual + 1)}>Siguiente</button>
-          </div>
-        </div>
+        <Paginacion
+          pagina={paginaActual}
+          totalPaginas={totalPaginas}
+          onPagina={setPage}
+          desde={desde}
+          hasta={hasta}
+          total={total}
+          tamano={pageSize}
+          onTamano={setPageSize}
+          nombre="clientes"
+        />
         </>
       )}
 
@@ -272,10 +259,11 @@ export default function Clientes() {
               <textarea className="campo" rows={2} value={editando.notas || ''} onChange={(e) => setEditando({ ...editando, notas: e.target.value })} />
             </Campo>
             {editando.id && (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={editando.activo} onChange={(e) => setEditando({ ...editando, activo: e.target.checked })} />
-                Cliente activo
-              </label>
+              <Interruptor
+                activo={editando.activo}
+                etiquetas={['Cliente activo', 'Cliente inactivo']}
+                onCambiar={(activo) => setEditando({ ...editando, activo })}
+              />
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="boton-secundario" onClick={() => setEditando(null)}>Cancelar</button>
@@ -299,7 +287,7 @@ export default function Clientes() {
         {importar && (
           <div className="space-y-3">
             <ErrorAviso error={error} />
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-tg-muted">
               Pega un arreglo JSON o un CSV. Se detecta automáticamente el formato nativo
               (nombre, empresaId, contactoPrincipal, estado) o el de HubSpot Empresas
               ("Nombre de la empresa", …).
@@ -310,8 +298,8 @@ export default function Clientes() {
               value={importar.texto}
               onChange={(e) => setImportar({ texto: e.target.value })}
             />
-            <label className="boton-secundario text-sm cursor-pointer inline-flex items-center gap-1.5">
-              <Upload size={15} /> Subir archivo CSV
+            <label className="boton-secundario cursor-pointer">
+              <Upload aria-hidden="true" /> Subir archivo CSV
               <input type="file" accept=".csv,text/csv" className="hidden" onChange={(ev) => {
                 const f = ev.target.files?.[0]; ev.target.value = '';
                 if (!f) return;

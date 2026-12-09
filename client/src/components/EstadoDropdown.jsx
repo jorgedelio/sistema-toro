@@ -9,6 +9,9 @@ export const TONOS_ESTADO = {
   VENCIDA: 'danger',
 };
 
+// "PAGADA" → "Pagada" (el valor guardado no cambia)
+const nombreEstado = (e) => (e ? e.charAt(0) + e.slice(1).toLowerCase() : e);
+
 // Estados seleccionables en el dropdown inline (estilo Notion)
 const ESTADOS_DROPDOWN = ['PENDIENTE', 'ENVIADA', 'PAGADA', 'VENCIDA'];
 
@@ -22,11 +25,11 @@ export default function EstadoDropdown({ estado, onCambiar, editable }) {
     window.addEventListener('mousedown', fn);
     return () => window.removeEventListener('mousedown', fn);
   }, [abierto]);
-  if (!editable) return <Badge tono={TONOS_ESTADO[estado]}>{estado}</Badge>;
+  if (!editable) return <Badge tono={TONOS_ESTADO[estado]}>{nombreEstado(estado)}</Badge>;
   return (
     <div className="relative inline-block" ref={ref}>
       <button type="button" title="Cambiar estado" aria-haspopup="listbox" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)} className="inline-flex items-center min-h-[32px] rounded-full hover:opacity-80 transition">
-        <Badge tono={TONOS_ESTADO[estado]}>{estado}</Badge>
+        <Badge tono={TONOS_ESTADO[estado]}>{nombreEstado(estado)}</Badge>
       </button>
       {abierto && (
         <div className="tg-menu absolute z-20 mt-1 left-0 min-w-[160px] p-1">
@@ -34,7 +37,7 @@ export default function EstadoDropdown({ estado, onCambiar, editable }) {
             <button key={s} type="button"
               onClick={() => { setAbierto(false); if (s !== estado) onCambiar(s); }}
               className="tg-menu-item !min-h-[40px]">
-              <Badge tono={TONOS_ESTADO[s]}>{s}</Badge>
+              <Badge tono={TONOS_ESTADO[s]}>{nombreEstado(s)}</Badge>
             </button>
           ))}
         </div>
