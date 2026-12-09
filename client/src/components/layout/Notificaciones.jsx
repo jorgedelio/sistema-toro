@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Bell, TriangleAlert, Info, Check, Trash2, ArrowRight } from 'lucide-react';
 import { api } from '../../api/client';
 
 // Destino de navegación del enlace "Ver" según el tipo/entidad de la alerta
@@ -46,49 +47,55 @@ export default function Notificaciones() {
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setAbierto((v) => !v)}
-        className="relative grid place-items-center w-9 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja transition"
+        className="tg-icono-boton"
         title="Notificaciones"
-        aria-label="Notificaciones"
+        aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : 'Notificaciones'}
+        aria-expanded={abierto}
       >
-        <span className="text-lg leading-none">🔔</span>
+        <Bell aria-hidden="true" />
         {noLeidas > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-red-600 text-white text-[10px] font-bold">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 grid place-items-center rounded-full bg-tg-accent text-white text-[11px] font-semibold ring-2 ring-[color:var(--tg-surface)]" aria-hidden="true">
             {noLeidas > 9 ? '9+' : noLeidas}
           </span>
         )}
       </button>
 
       {abierto && (
-        <div className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-2rem)] z-50 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="tg-menu absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] z-50 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-tg-line">
             <span className="font-semibold text-sm">Notificaciones</span>
-            <span className="text-xs text-neutral-500">{noLeidas} sin leer</span>
+            <span className="text-xs text-tg-muted">{noLeidas} sin leer</span>
           </div>
-          <div className="max-h-[60vh] overflow-y-auto">
+          <div className="max-h-[60vh] overflow-y-auto p-1.5">
             {alertas.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-neutral-500">Sin alertas. Todo en orden ✓</div>
+              <div className="px-4 py-8 text-center text-sm text-tg-muted">Sin alertas. Todo en orden.</div>
             ) : (
               alertas.map((a) => (
-                <div
-                  key={a.id}
-                  className={`flex gap-2 px-4 py-3 border-b border-neutral-100 dark:border-neutral-900 last:border-0 ${
-                    a.leida ? 'opacity-60' : 'bg-toro-naranja/5'
-                  }`}
-                >
-                  <span className="mt-0.5 shrink-0" title={a.nivel === 'critica' ? 'Crítica' : 'Aviso'}>
-                    {a.nivel === 'critica' ? '⚠️' : 'ℹ️'}
+                <div key={a.id} className={`flex gap-3 px-3 py-3 rounded-2xl ${a.leida ? 'opacity-70' : 'bg-tg-inner'}`}>
+                  <span
+                    className={`mt-0.5 grid place-items-center w-8 h-8 rounded-xl shrink-0 ${a.nivel === 'critica' ? 'text-tg-danger bg-tg-danger/10' : 'text-tg-info bg-tg-info/10'}`}
+                    title={a.nivel === 'critica' ? 'Crítica' : 'Aviso'}
+                  >
+                    {a.nivel === 'critica' ? <TriangleAlert className="w-4 h-4" aria-label="Crítica" /> : <Info className="w-4 h-4" aria-label="Aviso" />}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm leading-snug">{a.mensaje}</p>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-1 mt-1.5 -ml-2 text-xs font-medium">
                       {destino(a) && (
-                        <button className="text-toro-naranja dark:text-toro-naranja-claro hover:underline" onClick={() => irA(a)}>Ver</button>
+                        <button type="button" className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-full text-tg-accent-text hover:bg-tg-raised" onClick={() => irA(a)}>
+                          Ver <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
                       )}
                       {!a.leida && (
-                        <button className="text-neutral-500 hover:text-green-600" onClick={() => marcarLeida.mutate(a.id)} title="Marcar como leída">✓ Leída</button>
+                        <button type="button" className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-full text-tg-muted hover:text-tg-success hover:bg-tg-raised" onClick={() => marcarLeida.mutate(a.id)} title="Marcar como leída">
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" /> Leída
+                        </button>
                       )}
-                      <button className="text-neutral-500 hover:text-red-500" onClick={() => eliminar.mutate(a.id)} title="Eliminar">🗑 Eliminar</button>
+                      <button type="button" className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-full text-tg-muted hover:text-tg-danger hover:bg-tg-raised" onClick={() => eliminar.mutate(a.id)} title="Eliminar">
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Eliminar
+                      </button>
                     </div>
                   </div>
                 </div>

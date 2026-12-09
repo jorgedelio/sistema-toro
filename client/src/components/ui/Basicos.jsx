@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Pencil, Trash2, X } from 'lucide-react';
 import { moduloDePath } from '../../theme/modulos';
+import { tonoDeClase } from '../../utils/tonos';
 
 // Operaciones de la celda de resumen (patrón Notion), reutilizadas por las tablas
 export const CALCULOS = {
@@ -28,19 +30,19 @@ export function CalcDropdown({ calculo, setCalculo, children }) {
       <button
         type="button"
         onClick={() => setAbierto((a) => !a)}
-        className="block text-left rounded-md px-2 py-1 -mx-2 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 transition"
+        className="block text-left rounded-lg px-2 py-1 -mx-2 hover:bg-tg-inner transition"
         title="Cambiar cálculo"
       >
         {children}
       </button>
       {abierto && (
-        <div className="absolute bottom-full left-0 mb-1 z-20 min-w-[140px] rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg py-1">
+        <div className="tg-menu absolute bottom-full left-0 mb-1 z-20 min-w-[150px] p-1">
           {Object.entries(CALCULOS).map(([clave, { etiqueta }]) => (
             <button
               key={clave}
               type="button"
               onClick={() => { setCalculo(clave); setAbierto(false); }}
-              className={`block w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 ${clave === calculo ? 'text-[color:var(--accent-from)] font-semibold' : ''}`}
+              className={`tg-menu-item !min-h-[36px] ${clave === calculo ? 'font-semibold text-tg-accent-text' : ''}`}
             >
               {etiqueta}
             </button>
@@ -51,22 +53,63 @@ export function CalcDropdown({ calculo, setCalculo, children }) {
   );
 }
 
-// Header de vista (FASE 4): banda con gradiente sutil del módulo + ícono y título grande.
-// El ícono/acento se derivan de la ruta actual; se puede sobreescribir con props.
-export function Titulo({ children, accion, icono }) {
+// Encabezado de vista (Toro Glass, como .gd-view-head): chip con el ícono del módulo
+// (único uso de su color), título grande y descripción opcional; acciones a la derecha.
+// El ícono se deriva de la ruta actual; se puede sobreescribir con `icono`.
+export function Titulo({ children, accion, icono, descripcion }) {
   const { pathname } = useLocation();
   const mod = moduloDePath(pathname);
   return (
-    <div className="encabezado relative overflow-hidden rounded-3xl px-5 py-4 sm:py-3.5 mb-5 flex flex-col gap-3 shrink-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2.5 min-w-0 min-h-[2.75rem]">
-        {icono ? (
-          <span className="shrink-0 text-2xl" style={{ color: mod.from }}>{icono}</span>
-        ) : (
-          mod.Icono && <mod.Icono size={26} className="shrink-0" style={{ color: mod.from }} />
-        )}
-        <h1 className="!text-2xl sm:!text-titulo leading-tight truncate">{children}</h1>
+    <header className="tg-vista-cabeza">
+      <div className="flex items-center gap-3.5 min-w-0">
+        <span className="tg-vista-icono" aria-hidden="true">
+          {icono ? <span className="text-xl" style={{ color: mod.from }}>{icono}</span>
+            : mod.Icono && <mod.Icono size={22} style={{ color: mod.from }} />}
+        </span>
+        <div className="min-w-0">
+          <h1 className="truncate">{children}</h1>
+          {descripcion && <p>{descripcion}</p>}
+        </div>
       </div>
-      {accion && <div className="shrink-0">{accion}</div>}
+      {accion && <div className="tg-vista-acciones">{accion}</div>}
+    </header>
+  );
+}
+
+// Panel con cabecera (título + subtítulo + acción), como .gd-panel
+export function Panel({ titulo, subtitulo, accion, className = '', children, style }) {
+  return (
+    <section className={`tarjeta ${className}`} style={style}>
+      {(titulo || accion) && (
+        <header className="tg-panel-cabeza">
+          <div className="min-w-0">
+            {titulo && <h2>{titulo}</h2>}
+            {subtitulo && <p>{subtitulo}</p>}
+          </div>
+          {accion}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+// Control segmentado (períodos y filtros), como .gd-period.
+// opciones: [{ valor, etiqueta }]; `etiqueta` del grupo para lectores de pantalla.
+export function Segmentado({ opciones, valor, onCambiar, etiqueta, deshabilitado }) {
+  return (
+    <div className="tg-segmento" role="group" aria-label={etiqueta}>
+      {opciones.map((o) => (
+        <button
+          key={o.valor}
+          type="button"
+          aria-pressed={o.valor === valor}
+          disabled={deshabilitado}
+          onClick={() => onCambiar(o.valor)}
+        >
+          {o.etiqueta}
+        </button>
+      ))}
     </div>
   );
 }
@@ -80,11 +123,17 @@ export function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg' 
 
   if (!abierto) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 overflow-y-auto" onClick={onCerrar}>
-      <div className={`tarjeta w-full ${ancho} mt-10 !bg-white dark:!bg-neutral-950`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-titulo text-xl">{titulo}</h3>
-          <button onClick={onCerrar} className="text-neutral-500 hover:text-toro-naranja dark:hover:text-toro-naranja-claro text-xl leading-none">×</button>
+    <div className="tg-capa flex items-start justify-center p-3 sm:p-4 overflow-y-auto" onClick={onCerrar}>
+      <div
+        className={`tg-dialogo w-full ${ancho} mt-6 sm:mt-10 p-5 sm:p-6`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof titulo === 'string' ? titulo : undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="tg-dialogo-cabeza">
+          <h3>{titulo}</h3>
+          <button type="button" onClick={onCerrar} className="tg-icono-boton" aria-label="Cerrar"><X /></button>
         </div>
         {children}
       </div>
@@ -101,41 +150,36 @@ export function Campo({ etiqueta, children }) {
   );
 }
 
-export function Badge({ children, clase = '' }) {
-  return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${clase}`}>{children}</span>;
+// Clases de color heredadas que Badge descarta: el tono lo pone .tg-estado
+const COLOR_HEREDADO = /^!?(?:dark:)?(?:bg|text)-(?:white|black|neutral|gray|slate|green|emerald|lime|teal|yellow|amber|orange|red|rose|blue|sky|indigo|cyan|violet|purple|pink|fuchsia|toro-[a-z-]+)(?:-\d+)?(?:\/\d+)?$/;
+
+// Badge de estado (.gd-status). `tono`: success | warning | danger | info | accent.
+// Compatibilidad: si una página todavía pasa `clase` con colores Tailwind
+// (bg-green-100 text-green-700…), se traduce al tono semántico equivalente.
+export function Badge({ children, clase = '', tono }) {
+  const t = tono || tonoDeClase(clase) || undefined;
+  const resto = clase.split(/\s+/).filter((c) => c && !COLOR_HEREDADO.test(c)).join(' ');
+  return <span className={`tg-estado ${resto}`} data-tono={t}>{children}</span>;
 }
 
 export function Tabla({ columnas, children, pie }) {
   return (
-    <div className="tarjeta !p-0 overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="tarjeta tg-tabla">
+      <table>
         <thead>
-          <tr className="border-b border-neutral-200 dark:border-neutral-800 text-left">
-            {columnas.map((c, i) => (
-              <th key={c || i} className="px-4 py-3 font-semibold text-neutral-600 dark:text-neutral-400 whitespace-nowrap">{c}</th>
-            ))}
+          <tr>
+            {columnas.map((c, i) => <th key={c || i} scope="col">{c}</th>)}
           </tr>
         </thead>
         <tbody>{children}</tbody>
-        {pie && (
-          <tfoot className="sticky bottom-0 bg-neutral-50 dark:bg-neutral-950 border-t-2 border-neutral-200 dark:border-neutral-800">
-            {pie}
-          </tfoot>
-        )}
+        {pie && <tfoot>{pie}</tfoot>}
       </table>
     </div>
   );
 }
 
 export function Fila({ children, onClick }) {
-  return (
-    <tr
-      onClick={onClick}
-      className={`border-b border-neutral-100 dark:border-neutral-900 last:border-0 ${onClick ? 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-900' : ''}`}
-    >
-      {children}
-    </tr>
-  );
+  return <tr onClick={onClick} data-clic={onClick ? '' : undefined}>{children}</tr>;
 }
 
 export function Celda({ children, className = '' }) {
@@ -153,32 +197,22 @@ export function IconoDuplicar() {
   );
 }
 
+const CLASE_ACCION_FILA = 'tg-icono-boton chico';
+
 export function BotonesFila({ onEditar, onEliminar, onDuplicar }) {
   return (
-    <div className="flex gap-1 justify-end items-center">
+    <div className="flex gap-0.5 justify-end items-center">
       {onDuplicar && (
-        <button
-          type="button"
-          title="Duplicar"
-          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-          onClick={(e) => { e.stopPropagation(); onDuplicar(); }}
-        ><IconoDuplicar /></button>
+        <button type="button" title="Duplicar" aria-label="Duplicar" className={CLASE_ACCION_FILA}
+          onClick={(e) => { e.stopPropagation(); onDuplicar(); }}><IconoDuplicar /></button>
       )}
       {onEditar && (
-        <button
-          type="button"
-          title="Editar"
-          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-          onClick={(e) => { e.stopPropagation(); onEditar(); }}
-        >✎</button>
+        <button type="button" title="Editar" aria-label="Editar" className={CLASE_ACCION_FILA}
+          onClick={(e) => { e.stopPropagation(); onEditar(); }}><Pencil className="!w-[15px] !h-[15px]" /></button>
       )}
       {onEliminar && (
-        <button
-          type="button"
-          title="Eliminar"
-          className="px-2 py-1 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-          onClick={(e) => { e.stopPropagation(); onEliminar(); }}
-        >🗑</button>
+        <button type="button" title="Eliminar" aria-label="Eliminar" className={`${CLASE_ACCION_FILA} hover:!text-tg-danger`}
+          onClick={(e) => { e.stopPropagation(); onEliminar(); }}><Trash2 className="!w-[15px] !h-[15px]" /></button>
       )}
     </div>
   );
@@ -194,7 +228,7 @@ export function Confirmar({ abierto, mensaje, onCerrar, onConfirmar, pendiente, 
         <div className="flex justify-end gap-2">
           <button className="boton-secundario" onClick={onCerrar}>Cancelar</button>
           <button
-            className="boton !bg-red-600"
+            className="boton-peligro"
             disabled={pendiente}
             onClick={onConfirmar}
           >
@@ -207,14 +241,14 @@ export function Confirmar({ abierto, mensaje, onCerrar, onConfirmar, pendiente, 
 }
 
 export function Cargando() {
-  return <div className="p-8 text-center text-neutral-500">Cargando…</div>;
+  return <div className="p-8 text-center text-tg-muted" role="status">Cargando…</div>;
 }
 
 export function Vacio({ children }) {
-  return <div className="p-8 text-center text-neutral-500 tarjeta">{children}</div>;
+  return <div className="tarjeta p-8 text-center text-tg-muted">{children}</div>;
 }
 
 export function ErrorAviso({ error }) {
   if (!error) return null;
-  return <div className="mb-3 px-3 py-2 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-sm">{error}</div>;
+  return <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-tg-danger/10 text-tg-danger text-sm font-medium" role="alert">{error}</div>;
 }

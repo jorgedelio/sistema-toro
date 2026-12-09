@@ -1,35 +1,26 @@
+@import './theme/toro-glass.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Paleta de marca Toro (espejo de `toro` en tailwind.config.js). Los tokens del
+     interior (--tg-*), la escala neutral y el fondo viven en theme/toro-glass.css. */
   :root {
-    /* Paleta de marca Toro (espejo de `toro` en tailwind.config.js) */
     --toro-vino: #500711;
     --toro-crema: #F2D69D;
     --toro-naranja: #C84D19;
     --toro-oliva: #947C22;
 
-    /* Acento del módulo activo (lo sobrescribe cada vista). Por defecto, Dashboard.
-       Es NAVEGACIÓN: ícono y banner del encabezado, enlaces, bordes de hover. */
+    /* Color del módulo activo (lo fija Layout por ruta). Es NAVEGACIÓN y solo se
+       usa como acento chico: chip de ícono del encabezado y punto del ítem activo.
+       Nunca como fondo ni como texto de cuerpo. */
     --accent-from: #a855f7;
     --accent-to: #d946ef;
-
-    /* Acción: botón primario, toggles/segmentos activos y burbujas propias. Es
-       siempre el naranja Toro (no cambia por módulo); el texto blanco encima da
-       4.6:1 o más en todo el degradado. */
-    --accent-grad: linear-gradient(135deg, var(--toro-naranja), #A63F14);
-
-    /* Gris de texto secundario (neutral-500), canales RGB para Tailwind */
-    --neutral-500: 115 115 115;
-  }
-  .dark {
-    --neutral-500: 144 144 144;
   }
 
-  body {
-    @apply font-cuerpo bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50 transition-colors;
-  }
+  body { @apply font-cuerpo transition-colors; }
   h1 { @apply font-titulo text-titulo; }
   h2 { @apply font-titulo text-subtitulo; }
 }
@@ -55,32 +46,13 @@
 @media (hover: hover) and (pointer: fine) {
   .kanban-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 16px 50px -12px rgb(20 20 50 / 0.30); /* = shadow-flotante */
-    border-color: color-mix(in srgb, var(--accent-from) 40%, transparent);
+    box-shadow: 0 16px 40px -12px rgb(var(--tg-shadow-rgb) / 0.32);
+    border-color: rgb(var(--tg-accent-rgb) / 45%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .kanban-card { animation: none; transition: box-shadow 150ms ease, border-color 150ms ease; }
   .kanban-card:hover { transform: none; }
-}
-
-/* Tarjetas KPI del Dashboard: hover elegante (lift + sombra tintada + borde acento).
-   Sin animación de entrada; igual para las 8 (no hay destacado permanente). */
-.kpi-card {
-  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-              box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1),
-              border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  .kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 50px -12px rgb(20 20 50 / 0.30); /* = shadow-flotante */
-    border-color: color-mix(in srgb, var(--accent-from) 40%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kpi-card { transition: box-shadow 150ms ease, border-color 150ms ease; }
-  .kpi-card:hover { transform: none; }
 }
 
 @layer utilities {
@@ -93,98 +65,9 @@
     display: none;                 /* Chrome, Safari, Edge */
   }
 
-  /* Scrollbar sutil y delgada para el contenido principal (se funde con el fondo) */
-  .scroll-sutil {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 0, 0, 0.18) transparent;   /* thumb / track */
-  }
-  .dark .scroll-sutil {
-    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
-  }
-  .scroll-sutil::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
-  }
-  .scroll-sutil::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .scroll-sutil::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.18);
-    border-radius: 9999px;
-  }
-  .dark .scroll-sutil::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-  }
-}
-
-@layer components {
-  /* Botón principal: naranja Toro (acción), igual en todos los módulos */
-  .boton {
-    @apply px-4 py-2.5 rounded-2xl text-white font-semibold shadow-suave transition hover:brightness-105 hover:-translate-y-px active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0;
-    background-image: var(--accent-grad);
-  }
-  .boton-secundario {
-    @apply px-4 py-2.5 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white/70 dark:bg-neutral-900/70 hover:border-neutral-300 dark:hover:border-neutral-600 transition;
-  }
-  .campo {
-    @apply w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white transition focus:outline-none focus:ring-2 focus:ring-toro-naranja focus:border-toro-naranja;
-  }
-  .tarjeta {
-    @apply rounded-3xl border border-neutral-200/70 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-tarjeta;
-  }
-  .etiqueta {
-    @apply block text-sm font-medium mb-1 text-neutral-600 dark:text-neutral-400;
-  }
-
-  /* Superficie "Liquid Glass": translúcida con blur, para headers y paneles flotantes */
-  .glass {
-    @apply bg-white/70 dark:bg-neutral-900/60 backdrop-blur-glass border border-white/40 dark:border-white/10;
-  }
-
-  /* Header de vista: tinte sutil del gradiente del módulo activo (FASE 4) */
-  .encabezado {
-    background-image: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent-from) 10%, transparent),
-      color-mix(in srgb, var(--accent-to) 8%, transparent)
-    );
-    @apply border border-neutral-200/60 dark:border-white/5;
-  }
-  .dark .encabezado {
-    background-image: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent-from) 16%, transparent),
-      color-mix(in srgb, var(--accent-to) 13%, transparent)
-    );
-  }
-}
-
-/* Transición suave del sidebar (ancho al colapsar/expandir, transform del drawer móvil).
-   Se define en CSS propio para no depender de la generación de utilidades. */
-.sidebar-aside {
-  --sb-w: 192px;
-  width: var(--sb-w);
-  transition: width 200ms ease, transform 200ms ease;
-}
-
-/* Sidebar colapsado en escritorio: riel de solo íconos (~52px), estilo Claude.
-   Solo cambia la variable de ancho (no la declaración width) para que la
-   transición sea fiable. En móvil (<1024px) el drawer queda completo. */
-@media (min-width: 1024px) {
-  .sidebar-aside.sidebar-rail {
-    --sb-w: 52px;
-  }
-  .sidebar-rail .sidebar-texto {
-    display: none;
-  }
-  .sidebar-rail .sidebar-item {
-    justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
-  }
-  .sidebar-rail .sidebar-header {
-    justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
-  }
+  /* Scrollbar sutil y delgada para el contenido principal (se funde con el vidrio) */
+  .scroll-sutil { scrollbar-width: thin; scrollbar-color: var(--tg-line) transparent; }
+  .scroll-sutil::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scroll-sutil::-webkit-scrollbar-track { background: transparent; }
+  .scroll-sutil::-webkit-scrollbar-thumb { background: var(--tg-line); border-radius: 9999px; }
 }

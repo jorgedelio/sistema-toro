@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useState } from 'react';
 const ToastContext = createContext(() => {});
 export const useToast = () => useContext(ToastContext);
 
-// Toasts en la esquina inferior derecha; desaparecen solos a los 3s.
+// Toasts en la esquina inferior derecha (Toro Glass: superficie sólida + punto de
+// estado); desaparecen solos a los 3s.
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -16,12 +17,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none">
+      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
         {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto rounded-xl px-4 py-3 text-sm text-white shadow-lg ${t.tipo === 'error' ? 'bg-red-600' : 'bg-green-600'}`}
-          >
+          <div key={t.id} className="tg-toast tg-entra pointer-events-auto" data-tipo={t.tipo}>
+            <i aria-hidden="true" />
             {t.mensaje}
           </div>
         ))}

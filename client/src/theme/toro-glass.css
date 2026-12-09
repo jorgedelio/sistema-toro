@@ -1,0 +1,640 @@
+/* ==========================================================================
+   Toro Glass — sistema visual del interior del CRM (no aplica a AuthShell).
+   Referencia de lenguaje: "glassy dashboard" de 21st.dev, traducido a la paleta
+   Toro (vino, naranja, crema, oliva) y a Poppins.
+
+   Reglas que sostienen este archivo (ver client/DESIGN.md › Toro Glass):
+   - backdrop-filter SOLO en superficies grandes: barra superior, sidebar,
+     escenario, modales/drawers y menús flotantes. Tarjetas, filas, carriles y
+     tarjetas de kanban son translúcidas SIN blur propio (rendimiento).
+   - Nada de color-mix() en superficies que puedan exportarse a PDF: html2canvas
+     1.4 no sabe leerlo. Los tintes se arman con canales rgb + alpha.
+   - Contraste: los valores salen del peor caso real (vidrio sobre la mancha del
+     fondo que más lo contamina). Cifras en DESIGN.md.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    /* --- Texto ---------------------------------------------------------- */
+    --tg-ink: #2B0308;            /* ≥ 12.7:1 en el peor escenario */
+    --tg-ink-rgb: 43 3 8;
+    --tg-muted: #5E3B33;          /* ≥ 6.6:1 */
+    --tg-muted-rgb: 94 59 51;
+
+    /* --- Líneas y bordes de luz ------------------------------------------ */
+    --tg-line: rgb(80 7 17 / 15%);
+    --tg-grid: rgb(80 7 17 / 19%);
+    --tg-rim: rgb(255 250 240 / 55%);
+    --tg-edge-light: rgb(255 253 247 / 85%);
+    --tg-edge-shade: rgb(80 7 17 / 14%);
+    --tg-gloss: rgb(255 250 240 / 45%);
+    --tg-shadow-rgb: 60 12 14;
+
+    /* --- Superficies ---------------------------------------------------- */
+    --tg-rail: rgb(251 241 223 / 66%);      /* barra superior y sidebar (con blur) */
+    --tg-frame: rgb(251 243 228 / 58%);     /* escenario (con blur) */
+    --tg-card: rgb(255 250 240 / 62%);      /* tarjetas y paneles (sin blur) */
+    --tg-card-light: rgb(255 253 248 / 40%);
+    --tg-raised: rgb(255 252 246 / 86%);    /* hover, píldoras elevadas */
+    --tg-inner: rgb(255 248 236 / 55%);     /* rellenos internos: inputs, th, carriles */
+    --tg-surface: #FBF3E4;                  /* sólido: menús, tooltips, PDF, transparencia reducida */
+    --tg-surface-rgb: 251 243 228;
+    --tg-track: rgb(80 7 17 / 12%);
+
+    /* --- Acción, selección y acentos ------------------------------------ */
+    --tg-primary: #500711;                  /* vino; texto crema encima 13.6:1 */
+    --tg-primary-rgb: 80 7 17;
+    --tg-primary-ink: #FBF1DE;
+    --tg-pick: #FFF9EF;                     /* ítem activo de la sidebar */
+    --tg-pick-ink: #2B0308;
+    --tg-accent: #C84D19;                   /* naranja: gráficas, indicadores, áreas grandes (no texto chico) */
+    --tg-accent-rgb: 200 77 25;
+    --tg-accent-text: #9A3A12;              /* naranja para texto chico: ≥ 4.7:1 */
+    --tg-focus: #9A3A12;
+
+    /* --- Estados semánticos (≥ 4.8:1 como texto; ≥ 4.9:1 sobre su tinte) -- */
+    --tg-success: #4A5A0E;  --tg-success-rgb: 74 90 14;    /* oliva oscuro */
+    --tg-warning: #7E4E00;  --tg-warning-rgb: 126 78 0;    /* ocre */
+    --tg-danger:  #A0260F;  --tg-danger-rgb: 160 38 15;    /* rojo-naranja oscuro */
+    --tg-info:    #6B1E2A;  --tg-info-rgb: 107 30 42;      /* vino */
+    --tg-neutral-rgb: 94 59 51;
+
+    /* --- Fondo de marca --------------------------------------------------- */
+    --tg-base: #F3E6CC;
+    --tg-mancha-vino: rgb(80 7 17 / 30%);
+    --tg-mancha-naranja: rgb(200 77 25 / 34%);
+    --tg-mancha-oliva: rgb(148 124 34 / 32%);
+    --tg-mancha-crema: rgb(242 214 157 / 75%);
+    --tg-grano: .07;
+
+    /* --- Escala neutral de Tailwind como alias de tokens -----------------
+       Las páginas usan ~640 clases neutral-* sueltas; al apuntarlas acá adoptan
+       la calidez del vidrio sin tocarlas. Mismo sentido que Tailwind (50 claro →
+       950 oscuro); 400–600 son texto secundario y pasan AA sobre el vidrio. */
+    --n-50: 255 248 238;
+    --n-100: 245 233 216;
+    --n-200: 233 216 194;
+    --n-300: 215 192 166;
+    --n-400: 110 78 68;
+    --n-500: 94 59 51;
+    --n-600: 76 43 37;
+    --n-700: 59 26 23;
+    --n-800: 46 12 14;
+    --n-900: 43 3 8;
+    --n-950: 28 2 5;
+    --neutral-500: var(--n-500);
+
+    /* Acción heredada (toggles y segmentos de páginas aún no rediseñadas, con
+       texto blanco encima): vino en claro (≥ 10:1), naranja hondo en oscuro. */
+    --accent-grad: linear-gradient(135deg, #500711, #6E1220);
+  }
+
+  .dark {
+    --tg-ink: #FBF0DC;            /* ≥ 12.1:1 */
+    --tg-ink-rgb: 251 240 220;
+    --tg-muted: #DCC6A2;          /* ≥ 8.2:1 */
+    --tg-muted-rgb: 220 198 162;
+
+    --tg-line: rgb(242 214 157 / 18%);
+    --tg-grid: rgb(242 214 157 / 18%);
+    --tg-rim: rgb(242 214 157 / 22%);
+    --tg-edge-light: rgb(251 240 220 / 30%);
+    --tg-edge-shade: rgb(10 2 4 / 40%);
+    --tg-gloss: rgb(242 214 157 / 10%);
+    --tg-shadow-rgb: 8 1 3;
+
+    --tg-rail: rgb(42 10 16 / 70%);
+    --tg-frame: rgb(42 10 16 / 60%);
+    --tg-card: rgb(74 21 32 / 42%);
+    --tg-card-light: rgb(120 50 60 / 22%);
+    --tg-raised: rgb(90 29 40 / 80%);
+    --tg-inner: rgb(74 21 32 / 50%);
+    --tg-surface: #2A0A10;
+    --tg-surface-rgb: 42 10 16;
+    --tg-track: rgb(242 214 157 / 16%);
+
+    --tg-primary: #F2D69D;                  /* crema; texto vino encima 12.3:1 */
+    --tg-primary-rgb: 242 214 157;
+    --tg-primary-ink: #3A0510;
+    --tg-pick: #F2D69D;
+    --tg-pick-ink: #3A0510;
+    --tg-accent: #E8703F;
+    --tg-accent-rgb: 232 112 63;
+    --tg-accent-text: #F29368;
+    --tg-focus: #F29368;
+
+    --tg-success: #CDBB5E;  --tg-success-rgb: 205 187 94;
+    --tg-warning: #F5BC62;  --tg-warning-rgb: 245 188 98;
+    --tg-danger:  #FF9277;  --tg-danger-rgb: 255 146 119;
+    --tg-info:    #F4B9C1;  --tg-info-rgb: 244 185 193;
+    --tg-neutral-rgb: 220 198 162;
+
+    --tg-base: #170509;
+    --tg-mancha-vino: rgb(80 7 17 / 70%);
+    --tg-mancha-naranja: rgb(200 77 25 / 26%);
+    --tg-mancha-oliva: rgb(148 124 34 / 22%);
+    --tg-mancha-crema: rgb(242 214 157 / 10%);
+    --tg-grano: .09;
+
+    --n-50: 255 248 234;
+    --n-100: 251 240 220;
+    --n-200: 243 227 200;
+    --n-300: 233 214 181;
+    --n-400: 220 198 162;
+    --n-500: 205 180 145;
+    --n-600: 194 168 135;
+    --n-700: 92 45 51;
+    --n-800: 67 22 30;
+    --n-900: 44 10 17;
+    --n-950: 30 5 10;
+
+    --accent-grad: linear-gradient(135deg, #A63F14, #8C3410);
+  }
+
+  body {
+    background: var(--tg-base);
+    color: var(--tg-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Foco visible y consistente en todo el interior */
+  .tg-app :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--tg-focus);
+    outline-offset: 2px;
+  }
+  .tg-app ::selection { background: rgb(var(--tg-accent-rgb) / 28%); }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------------------
+     Fondo de marca: manchas = degradados radiales YA difuminados (sin filter:
+     blur sobre capas grandes) + grano SVG. Fijo; deriva lenta opcional.
+     --------------------------------------------------------------------------- */
+  .tg-fondo {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background: var(--tg-base);
+  }
+  .tg-fondo::before {
+    content: ""; position: absolute; inset: -12%;
+    background:
+      radial-gradient(38vmax 34vmax at 10% 14%, var(--tg-mancha-vino), transparent 70%),
+      radial-gradient(36vmax 30vmax at 90% 10%, var(--tg-mancha-naranja), transparent 70%),
+      radial-gradient(40vmax 34vmax at 82% 92%, var(--tg-mancha-oliva), transparent 70%),
+      radial-gradient(42vmax 36vmax at 24% 86%, var(--tg-mancha-crema), transparent 72%);
+    animation: tg-deriva 70s ease-in-out infinite alternate;
+  }
+  .tg-fondo::after {
+    content: ""; position: absolute; inset: 0; opacity: var(--tg-grano);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+  @keyframes tg-deriva {
+    from { transform: translate3d(0, 0, 0) rotate(0deg); }
+    to   { transform: translate3d(-3%, 2%, 0) rotate(4deg); }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Layout: marco, barra superior en píldora (.gd-top), sidebar flotante y
+     escenario con scroll interno (.gd-stage)
+     --------------------------------------------------------------------------- */
+  .tg-app { position: relative; height: 100svh; overflow: hidden; color: var(--tg-ink); font-variant-numeric: tabular-nums; }
+  .tg-marco { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 14px 16px 16px; }
+
+  /* Flex (no grid de tercios): las acciones ocupan lo que necesitan y la búsqueda
+     se encoge primero, así nada se encima en anchos intermedios. */
+  .tg-top {
+    flex: none; display: flex; align-items: center; gap: 12px;
+    min-height: 62px; padding: 6px 8px 6px 10px; border-radius: 999px;
+  }
+  .tg-top-izq, .tg-top-acciones { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; }
+  .tg-top-acciones { justify-content: flex-end; }
+  .tg-top > .tg-ask { flex: 0 1 440px; min-width: 200px; }
+  .tg-marca { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 2px; }
+  .tg-marca-toro {
+    display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #74101F, #500711 70%);
+    box-shadow: inset 0 0 0 1px rgb(242 214 157 / 30%), 0 2px 8px rgb(var(--tg-shadow-rgb) / 22%);
+  }
+  .tg-marca-toro svg { width: 30px; height: auto; display: block; overflow: visible; }
+  /* Versión estática del toro animado: se apagan sus animaciones internas (tb-*) */
+  .tg-marca-toro .toro-bull, .tg-marca-toro .toro-bull * { animation: none !important; }
+  .tg-marca strong { display: block; font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+  .tg-marca small { display: block; font-size: 0.6875rem; color: var(--tg-muted); white-space: nowrap; }
+
+  .tg-ask {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+    padding: 4px 6px 4px 14px; border-radius: 999px; border: 1px solid var(--tg-line);
+    background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss);
+    color: var(--tg-muted); font-size: 0.875rem; text-align: left;
+    transition: background-color 150ms ease;
+  }
+  .tg-ask:hover { background: var(--tg-raised); }
+  .tg-ask > svg { width: 17px; height: 17px; flex: none; }
+  .tg-ask > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tg-ask kbd {
+    flex: none; font: inherit; font-size: 0.75rem; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+    border: 1px solid var(--tg-line); background: var(--tg-raised); color: var(--tg-muted);
+  }
+
+  .tg-cuerpo { display: flex; gap: 12px; flex: 1; min-height: 0; }
+
+  .tg-sidebar {
+    flex: none; width: 236px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
+    transition: width 240ms cubic-bezier(.24, .89, .26, 1), transform 260ms cubic-bezier(.24, .89, .26, 1);
+  }
+  .tg-nav { flex: 1; overflow-y: auto; padding: 12px 10px; scrollbar-width: none; }
+  .tg-nav::-webkit-scrollbar { display: none; }
+  .tg-nav-lista { position: relative; }
+  .tg-nav-grupo + .tg-nav-grupo { margin-top: 14px; }
+  .tg-nav-titulo {
+    padding: 0 14px 6px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--tg-muted); white-space: nowrap;
+  }
+  .tg-nav a {
+    position: relative; z-index: 1; display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 0 14px; border-radius: 999px;
+    font-size: 0.875rem; font-weight: 500; color: var(--tg-ink); white-space: nowrap;
+    transition: color 200ms ease, background-color 150ms ease;
+  }
+  .tg-nav a + a { margin-top: 2px; }
+  .tg-nav a:not([aria-current="page"]):hover { background: var(--tg-inner); }
+  .tg-nav a[aria-current="page"] { color: var(--tg-pick-ink); font-weight: 600; }
+  .tg-nav a svg { width: 18px; height: 18px; flex: none; }
+  /* Punto con el color del módulo: único lugar de la sidebar donde aparece */
+  .tg-nav-punto { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-from); flex: none; }
+  .tg-nav-indicador {
+    position: absolute; left: 0; right: 0; top: 0; z-index: 0; pointer-events: none; visibility: hidden;
+    border-radius: 999px; background: var(--tg-pick);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 2px 8px rgb(var(--tg-shadow-rgb) / 16%);
+  }
+  .tg-nav-indicador[data-listo] {
+    visibility: visible;
+    transition: transform 360ms cubic-bezier(.24, .89, .26, 1), height 360ms cubic-bezier(.24, .89, .26, 1);
+  }
+  .tg-sidebar-pie { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--tg-line); }
+  .tg-tip {
+    position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
+    padding: 6px 11px; border-radius: 10px; border: 1px solid var(--tg-rim);
+    background: var(--tg-surface); color: var(--tg-ink); font-size: 0.8125rem; font-weight: 500;
+    box-shadow: 0 6px 16px rgb(var(--tg-shadow-rgb) / 20%); white-space: nowrap;
+  }
+
+  .tg-escenario { flex: 1; min-width: 0; display: flex; border-radius: 32px; }
+  .tg-escenario-scroll {
+    flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; border-radius: inherit;
+    padding: clamp(18px, 2.2vw, 34px) clamp(18px, 2.8vw, 44px) 40px;
+    scrollbar-width: thin; scrollbar-color: var(--tg-line) transparent;
+  }
+
+  .tg-solo-movil { display: none; }
+
+  /* Sidebar colapsada (solo escritorio): riel de íconos con tooltips */
+  @media (min-width: 1024px) {
+    .tg-sidebar[data-colapsada] { width: 72px; }
+    .tg-sidebar[data-colapsada] .tg-nav-texto, .tg-sidebar[data-colapsada] .tg-nav-punto { display: none; }
+    .tg-sidebar[data-colapsada] .tg-nav-titulo { height: 1px; padding: 0; margin: 4px 14px 10px; overflow: hidden; color: transparent; background: var(--tg-line); }
+    .tg-sidebar[data-colapsada] .tg-nav a { justify-content: center; padding: 0; }
+    .tg-sidebar[data-colapsada] .tg-sidebar-pie { justify-content: center; }
+    .tg-top .tg-boton-menu { display: none; }
+  }
+
+  /* Tablet y móvil: la sidebar es un panel deslizable */
+  @media (max-width: 1023px) {
+    .tg-sidebar {
+      position: fixed; z-index: 45; top: 10px; bottom: 10px; left: 10px;
+      width: min(300px, calc(100vw - 20px)); transform: translateX(calc(-100% - 20px));
+    }
+    .tg-sidebar[data-abierta] { transform: none; }
+    .tg-sidebar .tg-boton-colapsar { display: none; }
+  }
+  @media (max-width: 767px) {
+    .tg-marco { padding: 10px 10px 10px; gap: 10px; }
+    .tg-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px; border-radius: 24px; }
+    .tg-top-izq, .tg-top-acciones { min-width: 0; }
+    .tg-top > .tg-ask { grid-row: 2; grid-column: 1 / -1; min-width: 0; }
+    .tg-solo-escritorio { display: none !important; }
+    .tg-solo-movil { display: flex; }
+    .tg-escenario { border-radius: 24px; }
+    .tg-escenario-scroll { padding: 18px 14px 28px; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Vidrio: superficies grandes (con blur)
+     --------------------------------------------------------------------------- */
+  .tg-vidrio, .tg-top, .tg-sidebar, .tg-escenario {
+    border: 1px solid var(--tg-rim);
+    box-shadow: inset 1px 1px 1px var(--tg-edge-light), inset -1px -1px 1px var(--tg-edge-shade),
+      0 8px 24px rgb(var(--tg-shadow-rgb) / 14%);
+  }
+  .tg-top, .tg-sidebar {
+    background: linear-gradient(165deg, var(--tg-gloss), transparent 32% 73%, var(--tg-gloss)), var(--tg-rail);
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  }
+  .tg-escenario {
+    background: linear-gradient(148deg, var(--tg-gloss), transparent 19% 77%, var(--tg-gloss)), var(--tg-frame);
+    box-shadow: inset 1px 1px 1px var(--tg-edge-light), inset -1px -1px 1px var(--tg-edge-shade),
+      0 1px 3px rgb(var(--tg-shadow-rgb) / 14%), 0 22px 72px rgb(var(--tg-shadow-rgb) / 20%);
+    backdrop-filter: blur(14px) saturate(1.24);
+    -webkit-backdrop-filter: blur(14px) saturate(1.24);
+  }
+
+  /* Menús, popovers y desplegables flotantes (con blur; casi sólidos para leer) */
+  .tg-menu {
+    border: 1px solid var(--tg-rim);
+    border-radius: 18px;
+    background: rgb(var(--tg-surface-rgb) / 92%);
+    box-shadow: inset 0 1px 0 var(--tg-gloss), 0 18px 48px rgb(var(--tg-shadow-rgb) / 26%);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    color: var(--tg-ink);
+  }
+  .tg-menu-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    min-height: 40px; padding: 8px 12px; border-radius: 12px;
+    text-align: left; font-size: 0.875rem;
+  }
+  .tg-menu-item:hover, .tg-menu-item:focus-visible { background: var(--tg-inner); }
+
+  /* Modales y drawers */
+  .tg-capa {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgb(var(--tg-shadow-rgb) / 42%);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .tg-dialogo {
+    border: 1px solid var(--tg-rim);
+    border-radius: 26px;
+    background: rgb(var(--tg-surface-rgb) / 94%);
+    color: var(--tg-ink);
+    box-shadow: inset 0 1px 1px var(--tg-edge-light), 0 24px 80px rgb(var(--tg-shadow-rgb) / 38%);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  }
+  .tg-dialogo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .tg-dialogo-cabeza h3 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+
+  /* ---------------------------------------------------------------------------
+     Superficies internas (SIN blur propio)
+     --------------------------------------------------------------------------- */
+  .tarjeta, .tg-panel {
+    min-width: 0;
+    border: 1px solid var(--tg-rim);
+    border-radius: 22px;
+    padding: 18px;
+    background: linear-gradient(144deg, var(--tg-card-light), transparent 66%), var(--tg-card);
+    box-shadow: inset 0 1px 1px var(--tg-edge-light), inset 0 -1px 1px var(--tg-edge-shade),
+      0 6px 18px rgb(var(--tg-shadow-rgb) / 8%);
+  }
+  .tg-elevada { background: var(--tg-raised); }
+  .tg-hundida {
+    border: 1px solid var(--tg-line); border-radius: 16px;
+    background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss);
+  }
+  .tg-panel-cabeza {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: 6px 12px; margin-bottom: 14px;
+  }
+  .tg-panel-cabeza h2 { font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
+  .tg-panel-cabeza p { font-size: 0.75rem; color: var(--tg-muted); margin-top: 2px; }
+
+  /* ---------------------------------------------------------------------------
+     Encabezado de vista (.gd-view-head)
+     --------------------------------------------------------------------------- */
+  .tg-vista-cabeza {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 24px; margin-bottom: 22px;
+  }
+  .tg-vista-cabeza h1 {
+    font-size: clamp(1.75rem, 2.9vw, 2.75rem);
+    font-weight: 600; line-height: 1.05; letter-spacing: -0.045em;
+  }
+  .tg-vista-cabeza p { color: var(--tg-muted); font-size: 0.875rem; margin-top: 8px; max-width: 60ch; }
+  .tg-vista-icono {
+    display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 15px;
+    border: 1px solid var(--tg-rim); background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss);
+  }
+  .tg-vista-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  /* Móvil: título arriba, acciones debajo alineadas a la izquierda (no "colgadas" a la derecha) */
+  @media (max-width: 767px) {
+    .tg-vista-cabeza { flex-direction: column; align-items: stretch; }
+    .tg-vista-acciones { justify-content: flex-start; }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Botones (píldora)
+     --------------------------------------------------------------------------- */
+  .boton, .boton-secundario, .boton-peligro {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 8px 18px; border-radius: 999px;
+    font-size: 0.875rem; font-weight: 600; line-height: 1.2;
+    border: 1px solid transparent;
+    transition: filter 150ms ease, background-color 150ms ease, transform 150ms ease, border-color 150ms ease;
+  }
+  .boton { background-color: var(--tg-primary); color: var(--tg-primary-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 4px 12px rgb(var(--tg-shadow-rgb) / 16%); }
+  .boton:hover:not(:disabled) { filter: brightness(1.15); }
+  .dark .boton:hover:not(:disabled) { filter: brightness(1.06); }
+  .boton-secundario { background: var(--tg-raised); border-color: var(--tg-rim); color: var(--tg-ink); }
+  .boton-secundario:hover:not(:disabled) { background: var(--tg-surface); border-color: var(--tg-line); }
+  .boton-peligro { background-color: var(--tg-danger); color: var(--tg-primary-ink); }
+  .dark .boton-peligro { color: #3A0510; }
+  .boton-peligro:hover:not(:disabled) { filter: brightness(1.1); }
+  .boton:active:not(:disabled), .boton-secundario:active:not(:disabled), .boton-peligro:active:not(:disabled) { transform: translateY(1px); }
+  .boton:disabled, .boton-secundario:disabled, .boton-peligro:disabled { opacity: .45; cursor: not-allowed; }
+  .boton svg, .boton-secundario svg, .boton-peligro svg { width: 16px; height: 16px; flex: none; }
+
+  /* Botón de ícono redondo (44 px) */
+  .tg-icono-boton {
+    position: relative; display: inline-grid; place-items: center; flex: none;
+    width: 44px; height: 44px; border-radius: 999px;
+    border: 1px solid var(--tg-line); background: var(--tg-inner); color: var(--tg-ink);
+    transition: background-color 150ms ease;
+  }
+  .tg-icono-boton:hover { background: var(--tg-raised); }
+  .tg-icono-boton svg { width: 18px; height: 18px; }
+  .tg-icono-boton.chico { width: 40px; height: 40px; border-color: transparent; background: transparent; color: var(--tg-muted); }
+  .tg-icono-boton.chico:hover { background: var(--tg-inner); color: var(--tg-ink); }
+
+  /* ---------------------------------------------------------------------------
+     Control segmentado (.gd-period)
+     --------------------------------------------------------------------------- */
+  .tg-segmento {
+    display: inline-flex; align-items: center; padding: 3px; border-radius: 999px;
+    border: 1px solid var(--tg-rim); background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss);
+  }
+  .tg-segmento button {
+    min-height: 36px; min-width: 56px; padding: 0 14px; border-radius: 999px;
+    font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: var(--tg-ink);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .tg-segmento button[aria-pressed="true"] { background: var(--tg-primary); color: var(--tg-primary-ink); }
+  .tg-segmento button[aria-pressed="false"]:hover:not(:disabled) { background: var(--tg-raised); }
+  .tg-segmento button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------------------------------------------------------------------------
+     Formularios
+     --------------------------------------------------------------------------- */
+  .campo {
+    width: 100%; min-height: 40px; padding: 8px 14px;
+    border-radius: 14px; border: 1px solid var(--tg-line);
+    background: var(--tg-inner); color: var(--tg-ink);
+    box-shadow: inset 0 1px 0 var(--tg-gloss);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .campo::placeholder { color: var(--tg-muted); opacity: 1; }
+  .campo:hover:not(:disabled) { border-color: rgb(var(--tg-muted-rgb) / 45%); }
+  .campo:focus { outline: none; border-color: var(--tg-focus); box-shadow: 0 0 0 3px rgb(var(--tg-accent-rgb) / 22%); background: var(--tg-raised); }
+  .campo:disabled { opacity: .55; cursor: not-allowed; }
+  select.campo { padding-right: 34px; }
+  select.campo option { background: var(--tg-surface); color: var(--tg-ink); }
+  .etiqueta { display: block; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 500; color: var(--tg-muted); }
+
+  /* Selector en píldora (barra superior y filtros de cabecera) */
+  .tg-pildora-select {
+    min-height: 40px; max-width: 220px; padding: 0 34px 0 14px; border-radius: 999px;
+    border: 1px solid var(--tg-line); background-color: var(--tg-inner); color: var(--tg-ink);
+    font-size: 0.8125rem; font-weight: 500;
+  }
+  .tg-pildora-select option { background: var(--tg-surface); color: var(--tg-ink); }
+
+  /* ---------------------------------------------------------------------------
+     Tablas (.gd-table-scroll)
+     --------------------------------------------------------------------------- */
+  /* :where() baja la especificidad: las utilidades (text-right, px-…) de cada celda mandan */
+  .tg-tabla { padding: 8px; overflow-x: auto; scrollbar-width: thin; }
+  .tg-tabla :where(table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+  .tg-tabla :where(thead th) {
+    padding: 10px 14px; background: var(--tg-inner); color: var(--tg-muted);
+    font-size: 0.75rem; font-weight: 600; text-align: left; white-space: nowrap;
+  }
+  .tg-tabla :where(thead th):first-child { border-radius: 12px 0 0 12px; }
+  .tg-tabla :where(thead th):last-child { border-radius: 0 12px 12px 0; }
+  .tg-tabla :where(tbody tr + tr td) { border-top: 1px solid var(--tg-line); }
+  .tg-tabla :where(tbody td:first-child) { font-weight: 500; }
+  .tg-tabla :where(tbody tr[data-clic]) { cursor: pointer; }
+  .tg-tabla :where(tbody tr[data-clic]:hover td) { background: var(--tg-inner); }
+  .tg-tabla :where(tfoot) { position: sticky; bottom: 0; }
+  .tg-tabla :where(tfoot td) { background: var(--tg-surface); border-top: 1px solid var(--tg-line); font-weight: 600; }
+
+  /* ---------------------------------------------------------------------------
+     Estados (.gd-status) — tono semántico vía data-tono
+     --------------------------------------------------------------------------- */
+  .tg-estado {
+    --tg-tono: var(--tg-neutral-rgb);
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4;
+    color: rgb(var(--tg-tono)); background: rgb(var(--tg-tono) / 13%);
+  }
+  .tg-estado::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+  .tg-estado[data-tono="success"] { --tg-tono: var(--tg-success-rgb); }
+  .tg-estado[data-tono="warning"] { --tg-tono: var(--tg-warning-rgb); }
+  .tg-estado[data-tono="danger"]  { --tg-tono: var(--tg-danger-rgb); }
+  .tg-estado[data-tono="info"]    { --tg-tono: var(--tg-info-rgb); }
+  .tg-estado[data-tono="accent"]  { color: var(--tg-accent-text); background: rgb(var(--tg-accent-rgb) / 13%); }
+
+  /* ---------------------------------------------------------------------------
+     Métricas (.gd-metric) y cifra principal (.gd-balance)
+     --------------------------------------------------------------------------- */
+  .tg-metrica { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 116px; padding: 14px 16px; }
+  .tg-metrica-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 0.8125rem; font-weight: 500; color: var(--tg-muted); }
+  .tg-metrica-icono {
+    display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 11px;
+    background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss); color: var(--tg-ink);
+  }
+  .tg-metrica-icono svg { width: 16px; height: 16px; }
+  .tg-metrica-valor { display: block; font-size: clamp(1.125rem, 1.5vw, 1.625rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+  .tg-metrica-pie { font-size: 0.75rem; color: var(--tg-muted); }
+  .tg-metrica[data-destacado] { border-color: rgb(var(--tg-accent-rgb) / 55%); background: var(--tg-raised); }
+  /* Variante destacada (como data-tone="teal" de la referencia), en vino o naranja Toro */
+  .tg-metrica[data-tono="vino"], .tg-metrica[data-tono="naranja"] {
+    --tg-muted: rgb(251 241 222 / 90%);
+    color: #FBF1DE; border-color: rgb(242 214 157 / 40%);
+    box-shadow: inset 0 1px 2px rgb(255 230 200 / 35%), 0 8px 20px rgb(var(--tg-shadow-rgb) / 20%);
+  }
+  .tg-metrica[data-tono="vino"] { background: radial-gradient(ellipse at 8% -20%, #8A1A2A, transparent 68%), linear-gradient(145deg, #6A0D1A, #3E040C); }
+  .tg-metrica[data-tono="naranja"] { background: radial-gradient(ellipse at 8% -20%, #D9682F, transparent 68%), linear-gradient(145deg, #A63F14, #7E2E0D); }
+  .tg-metrica[data-tono] .tg-metrica-icono { background: rgb(255 240 220 / 16%); color: inherit; }
+  .tg-metrica[data-tono] .tg-metrica-valor { color: inherit !important; }
+
+  .tg-cifra { font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.055em; }
+  .tg-unidad { border-radius: 8px; padding: 4px 8px; background: var(--tg-raised); font-size: 0.75rem; font-weight: 600; }
+  .tg-flujos { display: flex; border-radius: 16px; background: var(--tg-inner); padding: 10px 2px; }
+  .tg-flujos > div { flex: 1; min-width: 0; padding: 0 12px; }
+  .tg-flujos > div + div { border-left: 1px solid var(--tg-line); }
+  .tg-flujos span { display: block; font-size: 0.75rem; color: var(--tg-muted); }
+  .tg-flujos strong { display: block; margin-top: 4px; font-size: 0.875rem; font-weight: 600; }
+
+  .tg-pista { display: block; height: 8px; border-radius: 999px; overflow: hidden; background: var(--tg-track); }
+  .tg-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--tg-accent); transform-origin: left center; }
+
+  /* ---------------------------------------------------------------------------
+     Kanban: carriles (.gd-lane)
+     --------------------------------------------------------------------------- */
+  .tg-carril { border: 1px solid var(--tg-line); border-radius: 18px; background: var(--tg-inner); }
+  .tg-carril[data-sobre] { border-style: dashed; border-color: var(--tg-accent); background: rgb(var(--tg-accent-rgb) / 9%); }
+  .tg-carril-cabeza { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; font-size: 0.875rem; font-weight: 600; }
+  .tg-carril-cuenta { margin-left: auto; min-width: 26px; padding: 1px 8px; border-radius: 999px; background: var(--tg-raised); font-size: 0.75rem; text-align: center; }
+
+  /* ---------------------------------------------------------------------------
+     Tooltip de gráficas y toasts (sólidos, sin blur)
+     --------------------------------------------------------------------------- */
+  .tg-tooltip {
+    min-width: 150px; padding: 9px 11px; border-radius: 12px;
+    border: 1px solid var(--tg-line); background: var(--tg-surface); color: var(--tg-ink);
+    font-size: 0.75rem; box-shadow: 0 8px 24px rgb(var(--tg-shadow-rgb) / 20%);
+  }
+  .tg-toast {
+    display: flex; align-items: center; gap: 10px; min-width: 240px; max-width: 380px;
+    padding: 12px 16px; border-radius: 16px; font-size: 0.875rem; font-weight: 500;
+    border: 1px solid var(--tg-rim); background: var(--tg-surface); color: var(--tg-ink);
+    box-shadow: 0 14px 40px rgb(var(--tg-shadow-rgb) / 28%);
+  }
+  .tg-toast i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--tg-success); }
+  .tg-toast[data-tipo="error"] i { background: var(--tg-danger); }
+
+  /* ---------------------------------------------------------------------------
+     Movimiento: entrada escalonada, barras que crecen. Todo respeta reduced-motion.
+     --------------------------------------------------------------------------- */
+  .tg-entra { animation: tg-entra 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  @keyframes tg-entra { from { opacity: 0; transform: translateY(16px); } }
+  .tg-crece-x { animation: tg-crece-x 640ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(180ms + var(--i, 0) * 40ms); }
+  @keyframes tg-crece-x { from { transform: scaleX(0); } }
+
+  /* ---------------------------------------------------------------------------
+     Modo exportación: html2canvas no dibuja backdrop-filter ni entiende
+     color-mix(); durante la captura todo pasa a superficies sólidas y planas.
+     --------------------------------------------------------------------------- */
+  .tg-exportando, .tg-exportando * { animation: none !important; transition: none !important; }
+  .tg-exportando :is(.tarjeta, .tg-panel, .tg-hundida, .tg-metrica, .tg-tooltip) {
+    background: var(--tg-surface) !important;
+    box-shadow: none !important;
+    border-color: var(--tg-line) !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Preferencias del sistema: sin movimiento, sin transparencia, más contraste
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .tg-fondo::before { animation: none; }
+  .tg-entra, .tg-crece-x { animation: none; }
+  .tg-app *, .tg-app *::before, .tg-app *::after { transition-duration: .01ms !important; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa,
+  .tarjeta, .tg-panel, .tg-metrica, .tg-hundida, .tg-carril {
+    background: var(--tg-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .tg-capa { background: rgb(var(--tg-shadow-rgb) / 70%) !important; }
+  .tg-metrica[data-tono] { color: var(--tg-ink); --tg-muted: var(--tg-ink); }
+  .tg-fondo::before, .tg-fondo::after { display: none; }
+}
+@media (prefers-contrast: more) {
+  :root, .dark { --tg-muted: var(--tg-ink); --tg-line: rgb(var(--tg-ink-rgb) / 45%); --tg-rim: rgb(var(--tg-ink-rgb) / 45%); }
+}
+@media (forced-colors: active) {
+  .tg-app :is(.tarjeta, .tg-panel, .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, button) { border: 1px solid CanvasText; }
+  .tg-nav a[aria-current="page"] { outline: 2px solid Highlight; }
+}

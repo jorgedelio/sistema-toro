@@ -18,26 +18,22 @@ function Tarjeta({ id, deshabilitado, children }) {
   );
 }
 
+// Carril de vidrio (como .gd-lane). El color de la etapa (`color`, una clase bg-*)
+// ya no pinta toda la cabecera: queda como punto junto al nombre (Toro Glass).
 function Columna({ id, titulo, color, cantidad, resumen, children }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <div className="w-64 shrink-0 flex flex-col max-h-full">
-      <div className={`px-3 py-2 rounded-t-lg text-sm font-semibold text-white transition-[filter] duration-150 ${color || 'bg-neutral-700'} ${isOver ? 'brightness-110' : ''}`}>
-        <div className="flex items-center justify-between">
-          <span>{titulo}</span>
-          <span className="text-xs bg-black/20 rounded-full px-2">{cantidad}</span>
-        </div>
-        {resumen != null && <div className="text-[11px] font-normal text-white/80 mt-0.5">{resumen}</div>}
-      </div>
-      <div
-        ref={setNodeRef}
-        className={`flex-1 min-h-32 p-2 rounded-b-lg border border-t-0 transition-colors duration-150 overflow-y-auto ${
-          isOver ? 'border-dashed border-[color:var(--accent-from)] bg-[color:var(--accent-from)]/10' : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950'
-        }`}
-      >
+    <section className="tg-carril w-64 shrink-0 flex flex-col max-h-full" data-sobre={isOver ? '' : undefined} aria-label={titulo}>
+      <header className="tg-carril-cabeza">
+        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${color || 'bg-neutral-500'}`} aria-hidden="true" />
+        <h3 className="min-w-0 truncate">{titulo}</h3>
+        <span className="tg-carril-cuenta">{cantidad}</span>
+      </header>
+      {resumen != null && <div className="px-3 -mt-1 mb-1 text-xs text-tg-muted">{resumen}</div>}
+      <div ref={setNodeRef} className="flex-1 min-h-32 p-2 pt-1 overflow-y-auto">
         {children}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -87,7 +83,7 @@ export default function Tablero({ columnas, items, columnaDe, alMover, deshabili
         })}
       </div>
       <DragOverlay dropAnimation={dropAnimation}>
-        {activo && <div className="tarjeta !p-3 !rounded-2xl !shadow-flotante ring-1 ring-[color:var(--accent-from)]/30 rotate-[1.5deg] w-60">{renderTarjeta(activo)}</div>}
+        {activo && <div className="tarjeta tg-elevada !p-3 !rounded-2xl !shadow-flotante ring-1 ring-tg-accent/40 rotate-[1.5deg] w-60">{renderTarjeta(activo)}</div>}
       </DragOverlay>
     </DndContext>
   );

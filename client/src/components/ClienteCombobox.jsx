@@ -33,7 +33,8 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
     <div className="relative w-56" ref={ref}>
       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none"><IconoLupa /></span>
       <input
-        className={`campo text-sm pl-9 ${seleccionado && !abierto ? 'pr-8' : ''}`}
+        aria-label="Cliente"
+        className={`campo !rounded-full text-sm pl-9 ${seleccionado && !abierto ? 'pr-8' : ''}`}
         placeholder="Buscar cliente…"
         value={mostrado}
         onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
@@ -44,24 +45,24 @@ export default function ClienteCombobox({ clientes, value, onChange }) {
         <button
           type="button"
           onMouseDown={(e) => { e.preventDefault(); elegir(''); }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+          className="absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-tg-muted hover:text-tg-ink hover:bg-tg-raised"
           title="Limpiar" aria-label="Limpiar selección"
         >✕</button>
       )}
 
       {abierto && (
-        <div className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg py-1">
+        <div className="tg-menu absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto p-1">
           <button
             type="button"
             onMouseDown={(e) => { e.preventDefault(); elegir(''); }}
-            className={`block w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 ${!value ? 'text-[color:var(--accent-from)] font-semibold' : ''}`}
+            className={`tg-menu-item !min-h-[36px] ${!value ? 'font-semibold text-tg-accent-text' : ''}`}
           >Consolidado (todos)</button>
           {resultados.map((c) => (
             <button
               key={c.id}
               type="button"
               onMouseDown={(e) => { e.preventDefault(); elegir(String(c.id)); }}
-              className={`block w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 ${String(c.id) === String(value) ? 'text-[color:var(--accent-from)] font-semibold' : ''}`}
+              className={`tg-menu-item !min-h-[36px] ${String(c.id) === String(value) ? 'font-semibold text-tg-accent-text' : ''}`}
             >{c.nombre}</button>
           ))}
           {q && resultados.length === 0 && <div className="px-3 py-1.5 text-sm text-neutral-500">Sin resultados.</div>}

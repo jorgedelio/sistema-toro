@@ -97,7 +97,7 @@ TanStack Query con `retry: 1` y `refetchOnWindowFocus: false` (main.jsx). Contex
 
 ### Marca y estilos (client)
 
-Paleta Toro en `tailwind.config.js` (`toro.vino/crema/naranja/naranja-hondo/naranja-claro/oliva`) y como CSS vars en `index.css`. **Naranja = acción** (`--accent-grad`: `.boton`, toggles activos; foco de `.campo`; ítem activo del sidebar), **color del módulo = navegación** (`--accent-from/to`, inyectados por `Layout` desde `theme/modulos.js`). Neutros 700–950 teñidos de vino; `neutral-500` depende del tema (`--neutral-500`). Poppins 400/500/600 (los pesos mayores mapeados a 600). Todo texto nuevo debe pasar AA en ambos temas — ver DESIGN.md.
+Sistema visual **"Toro Glass"** (ver DESIGN.md): tokens `--tg-*` y todas las clases de vidrio en `client/src/theme/toro-glass.css` (único lugar; `index.css` lo importa), expuestos en Tailwind como `tg.*`; la escala `neutral` es alias de `--n-*` por tema. Acción primaria = vino (claro) / crema (oscuro); naranja = acento de gráficas y piezas grandes (texto pequeño naranja → `--tg-accent-text`); **color del módulo = solo íconos de orientación** (`--accent-from/to`, inyectados por `Layout` desde `theme/modulos.js`). Blur solo en superficies grandes; export html2canvas con `.tg-exportando` y sin `color-mix()`. Poppins 400/500/600 (+700 solo en cifras). Todo texto nuevo debe pasar AA en ambos temas contra el peor fondo — ver DESIGN.md.
 
 ## Development Workflow
 
@@ -133,10 +133,11 @@ ESM puro, **sin TypeScript** — tipos vía JSDoc donde aporta (ver `automatizac
 | `server/src/services/email.js` · `emailTemplate.js` | Remitentes (Resend) y plantilla HTML de marca de los correos |
 | `server/src/index.js` | Orígenes CORS permitidos |
 | `server/prisma/seed.js` | Seed idempotente (requiere `SEED_ADMIN_PASSWORD`) |
-| `client/tailwind.config.js` · `client/src/index.css` | Paleta Toro, neutros teñidos, tipografía, tokens de acción/foco |
+| `client/tailwind.config.js` · `client/src/index.css` | Paleta Toro, alias `tg.*` y `neutral` → tokens, tipografía |
 | `client/src/theme/modulos.js` | Colores de navegación por módulo |
 | `client/src/components/kanban/Tablero.jsx` | Kanban compartido ×3 páginas |
-| `client/src/components/charts/index.jsx` | Tokens/tooltips de gráficas (los consume Gráficas; Dashboard tiene copia propia — deuda aceptada) |
+| `client/src/components/charts/index.jsx` | Tokens/tooltips/series de gráficas (hex por tema; los consumen Dashboard y Gráficas) |
+| `client/src/theme/toro-glass.css` | Tokens `--tg-*` y clases de vidrio (Toro Glass) — único lugar |
 | `server/prisma/schema.prisma` | Fuente de verdad del modelo; migraciones SOLO con el patrón manual |
 
 ## Env vars y flags
@@ -153,10 +154,8 @@ Las claves viven SOLO en las variables de Railway / Cloudflare Pages — nunca h
 
 ## Deuda y decisiones conocidas (no "arreglar" sin preguntar)
 
-- Íconos de KPI del Dashboard con color = **excepción consciente** a la Regla del Color con Trabajo (documentada en DESIGN.md). No re-flaggear.
 - Textos en color de módulo (`text-[color:var(--accent-from)]`, ~80 usos) no pasan AA en todos los módulos/temas (ej. Clientes 2.5:1 en claro, Reportes 3.2:1 en oscuro). Pendiente de decidir un token de texto por tema.
 - `avisoVencidaEnviado` / `avisoSeguimiento` (schema): columnas congeladas, dedupe migrado al ledger. TODO drop futuro.
-- Dashboard duplica tokens/tooltip de `components/charts/` — deuda aceptada para no re-verificar el Dashboard.
 - Hitos de fin-proyecto: bell ≤30/≤60 días y email 7/30 conviven a propósito (paridad). TODO(v2) consolidar.
 - Nota/LogActividad quedan NEGADOS a usuarios restringidos por empresa (polimórficos, TODO v2 del row-level).
 - Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión del dueño; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).

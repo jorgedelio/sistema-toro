@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useFotoPerfil } from '../../hooks/useFotoPerfil';
+import { Settings, LogOut, ChevronDown } from 'lucide-react';
 
 // Iniciales para el avatar (ej. "Ana López" → "AL")
 const iniciales = (nombre = '') =>
@@ -13,7 +14,7 @@ export function Avatar({ nombre, foto, size = 'w-7 h-7 text-xs' }) {
     return <img src={foto} alt={nombre} className={`${size} rounded-full object-cover`} />;
   }
   return (
-    <span className={`${size} grid place-items-center rounded-full bg-toro-naranja text-white font-bold`}>
+    <span className={`${size} grid place-items-center rounded-full bg-tg-primary text-tg-primary-ink font-semibold`}>
       {iniciales(nombre)}
     </span>
   );
@@ -36,36 +37,33 @@ export default function MenuUsuario() {
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setAbierto((v) => !v)}
-        className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-toro-naranja transition"
+        className="flex items-center gap-2 min-h-[44px] pl-1 pr-2 sm:pr-3 rounded-full border border-tg-line bg-tg-inner hover:bg-tg-raised transition-colors"
         title="Cuenta"
+        aria-label={`Cuenta de ${usuario.nombre}`}
+        aria-expanded={abierto}
       >
-        <Avatar nombre={usuario.nombre} foto={foto} />
-        <span className="hidden sm:flex flex-col items-start leading-tight">
-          <span className="text-sm font-medium">{usuario.nombre}</span>
-          <span className="text-[10px] text-neutral-500">{usuario.rol}</span>
+        <Avatar nombre={usuario.nombre} foto={foto} size="w-9 h-9 text-xs" />
+        <span className="hidden xl:flex flex-col items-start leading-tight text-left">
+          <span className="text-sm font-medium max-w-[140px] truncate">{usuario.nombre}</span>
+          <span className="text-[11px] text-tg-muted">{usuario.rol}</span>
         </span>
-        <span className="text-neutral-500 text-xs" aria-hidden="true">▾</span>
+        <ChevronDown className="w-4 h-4 text-tg-muted hidden sm:block" aria-hidden="true" />
       </button>
 
       {abierto && (
-        <div className="absolute right-0 mt-2 w-56 z-50 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
-            <div className="text-sm font-medium truncate">{usuario.nombre}</div>
-            <div className="text-xs text-neutral-500 truncate">{usuario.email}</div>
-            <div className="mt-1 inline-block text-[10px] px-2 py-0.5 rounded-full bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro font-semibold">{usuario.rol}</div>
+        <div className="tg-menu absolute right-0 mt-2 w-60 z-50 p-1.5">
+          <div className="px-3 py-3 mb-1 border-b border-tg-line">
+            <div className="text-sm font-semibold truncate">{usuario.nombre}</div>
+            <div className="text-xs text-tg-muted truncate">{usuario.email}</div>
+            <span className="tg-estado mt-2" data-tono="info">{usuario.rol}</span>
           </div>
-          <button
-            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
-            onClick={() => { setAbierto(false); navigate('/configuracion'); }}
-          >
-            <span className="w-4 text-center">⚙</span> Configuración
+          <button type="button" className="tg-menu-item" onClick={() => { setAbierto(false); navigate('/configuracion'); }}>
+            <Settings className="w-4 h-4 text-tg-muted" aria-hidden="true" /> Configuración
           </button>
-          <button
-            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-neutral-100 dark:hover:bg-neutral-900"
-            onClick={() => { setAbierto(false); logout(); navigate('/login'); }}
-          >
-            <span className="w-4 text-center">⏻</span> Cerrar sesión
+          <button type="button" className="tg-menu-item text-tg-danger" onClick={() => { setAbierto(false); logout(); navigate('/login'); }}>
+            <LogOut className="w-4 h-4" aria-hidden="true" /> Cerrar sesión
           </button>
         </div>
       )}

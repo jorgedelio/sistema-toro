@@ -1,270 +1,220 @@
 ---
-name: Sistema Toro
-description: Panel de mando interno de Toro Content Factory — oscuro teñido de vino, squircle, naranja para la acción y color por módulo para navegar.
+name: Sistema Toro — Toro Glass
+description: Panel de mando interno de Toro Content Factory — vidrio crema/vino sobre un fondo de manchas de marca, píldoras, vino para la acción y color por módulo solo para orientarse.
 colors:
   toro-vino: "#500711"
   toro-crema: "#F2D69D"
   toro-naranja: "#C84D19"
-  toro-naranja-hondo: "#A63F14"
-  toro-naranja-claro: "#EA8458"
   toro-oliva: "#947C22"
-  accent-dashboard: "#a855f7"
-  accent-facturas: "#22c55e"
-  accent-ventas: "#0ea5e9"
-  accent-costos: "#6366f1"
-  accent-proyectos: "#8b5cf6"
-  accent-marketing: "#f43f5e"
-  estado-pagada: "#22c55e"
-  estado-pendiente: "#eab308"
-  estado-vencida: "#ef4444"
-  surface-light: "#ffffff"
-  surface-dark: "#1f1214"
-  bg-light: "#fafafa"
-  bg-dark: "#13090a"
-  ink-light: "#1f1214"
-  ink-dark: "#fafafa"
-  muted-light: "#737373"
-  muted-dark: "#909090"
-  border-light: "#e5e5e5"
-  border-dark: "#331f21"
+  tg-ink-claro: "#2B0308"
+  tg-ink-oscuro: "#FBF0DC"
+  tg-muted-claro: "#5E3B33"
+  tg-muted-oscuro: "#DCC6A2"
+  tg-primary-claro: "#500711"
+  tg-primary-oscuro: "#F2D69D"
+  tg-accent-claro: "#C84D19"
+  tg-accent-oscuro: "#E8703F"
+  tg-accent-text-claro: "#9A3A12"
+  tg-accent-text-oscuro: "#F29368"
+  tg-success-claro: "#4A5A0E"
+  tg-success-oscuro: "#CDBB5E"
+  tg-warning-claro: "#7E4E00"
+  tg-warning-oscuro: "#F5BC62"
+  tg-danger-claro: "#A0260F"
+  tg-danger-oscuro: "#FF9277"
+  tg-info-claro: "#6B1E2A"
+  tg-info-oscuro: "#F4B9C1"
+  tg-surface-claro: "#FBF3E4"
+  tg-surface-oscuro: "#2A0A10"
+  tg-base-claro: "#F3E6CC"
+  tg-base-oscuro: "#170509"
 typography:
-  display:
+  vista:
     fontFamily: "Poppins, system-ui, -apple-system, sans-serif"
-    fontSize: "30px"
+    fontSize: "clamp(1.75rem, 2.9vw, 2.75rem)"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
-  headline:
+    lineHeight: 1.05
+    letterSpacing: "-0.045em"
+  cifra:
     fontFamily: "Poppins, system-ui, -apple-system, sans-serif"
-    fontSize: "28px"
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-  title:
-    fontFamily: "Poppins, system-ui, -apple-system, sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "normal"
+    fontWeight: 700
+    letterSpacing: "-0.05em"
   body:
     fontFamily: "Poppins, system-ui, -apple-system, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: "normal"
   label:
     fontFamily: "Poppins, system-ui, -apple-system, sans-serif"
     fontSize: "12px"
     fontWeight: 500
     lineHeight: 1.4
-    letterSpacing: "normal"
 rounded:
-  md: "0.75rem"
-  lg: "1rem"
-  xl: "1.25rem"
-  squircle: "1.5rem"
-spacing:
-  xs: "0.5rem"
-  sm: "0.75rem"
-  md: "1rem"
-  lg: "1.25rem"
-components:
-  button-primary:
-    backgroundColor: "{colors.toro-naranja}"
-    textColor: "#ffffff"
-    rounded: "{rounded.xl}"
-    padding: "10px 16px"
-  button-secondary:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.ink-dark}"
-    rounded: "{rounded.xl}"
-    padding: "10px 16px"
-  card:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.ink-dark}"
-    rounded: "{rounded.squircle}"
-    padding: "1.25rem"
-  input:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.ink-dark}"
-    rounded: "{rounded.lg}"
-    padding: "10px 14px"
-  badge:
-    backgroundColor: "{colors.estado-pagada}"
-    textColor: "#ffffff"
-    rounded: "{rounded.md}"
-    padding: "2px 8px"
+  pildora: "999px"
+  escenario: "32px"
+  panel: "22px"
+  campo: "14px"
 ---
 
-# Design System: Sistema Toro
+# Design System: Sistema Toro — "Toro Glass"
 
 ## 1. Overview
 
-**Creative North Star: "El panel de mando nativo"**
+**Creative North Star: "El panel de mando de vidrio"**
 
-Sistema Toro no se siente como una web app: se siente como una aplicación de escritorio de primera —el linaje de CleanMyMac, Things, Linear— al servicio de la operación de Toro Content Factory. Superficies con esquinas squircle generosas (1.25–1.5rem), sombras difusas con tinte (nunca gris puro), tipografía Poppins y tres capas de color con trabajos distintos: **vino y crema** son la marca, **naranja** es la acción, y el **color de cada módulo** te dice en qué sección estás.
+El interior del CRM es una sola escena: un **fondo fijo de manchas de marca** (vino, naranja, crema, oliva + grano sutil), y encima, **vidrio**: una barra superior en píldora, un sidebar flotante y un "escenario" grande donde vive cada vista. Dentro del escenario las superficies son **translúcidas pero sin blur** (paneles, métricas, filas). El lenguaje visual sale de la referencia *glassy dashboard* (21st.dev), adaptado a la paleta Toro y a datos reales.
 
-El registro es **producto**: el diseño sirve a la lectura y operación de números —dinero, IVA/ISR, fechas, estados de cobro— con confianza. Es táctil y con carácter: las acciones se sienten físicas (lift sutil al hover, degradado naranja en el botón primario), pero el color siempre tiene un trabajo. Soporta tema claro y oscuro con un toggle persistente; el oscuro, teñido hacia el vino, es el hogar natural del producto.
-
-Rechaza explícitamente tres cosas: el **ERP corporativo anticuado** (grises planos, tablas pesadas sin jerarquía, formularios interminables tipo SAP/QuickBooks); el **SaaS genérico con IA** (cards idénticas en grilla, gradientes morados decorativos sin significado, plantilla hero-metric, eyebrows en mayúsculas tracking-wide, texto con gradiente); y el **dashboard recargado** (saturación de widgets y colores compitiendo por atención).
+El registro sigue siendo **producto**: dinero, IVA/ISR, fechas y estados de cobro se leen primero. Rechaza lo mismo que antes: el ERP gris anticuado, el SaaS genérico con IA (gradientes morados decorativos, texto con gradiente, eyebrows tracking-wide) y el dashboard recargado.
 
 **Key Characteristics:**
-- Marca vino/crema; acción en naranja Toro; navegación con color por módulo.
-- Squircle en todo: radios 1–1.5rem, estética de superficie Apple.
-- Sombras suaves y tintadas para profundidad sin ruido.
-- Poppins 400/500/600; jerarquía por tamaño y peso, no por familias.
-- Texto normal en WCAG AA en ambos temas.
+- Claro = vidrio crema con tinta vino `#2B0308`; oscuro = vidrio vino con texto crema.
+- Acción primaria **vino** (claro) / **crema** (oscuro). El naranja es acento de gráficas y piezas grandes, no de texto pequeño.
+- Píldoras: botones, inputs de filtro, segmentados, ítems del sidebar, barra superior.
+- Poppins 400/500/600 y **700 solo para cifras** (`.tg-cifra`, `.tg-metrica-valor`). `tabular-nums` global.
+- Todo texto pasa **WCAG AA** en ambos temas, calculado contra el peor fondo posible (ver §2.6).
 
-## 2. Colors
+## 2. Color — tokens `--tg-*`
 
-Neutros (escala Tailwind `neutral`, con los tonos oscuros teñidos de vino) sobre los que viven la marca, la acción, los acentos por módulo y un semáforo financiero acotado. Los tokens viven en `tailwind.config.js` (`toro.*`, `neutral.*`) y como CSS vars en `index.css` (`--toro-*`, `--accent-*`, `--neutral-500`).
+**Dónde viven:** `client/src/theme/toro-glass.css` (único archivo de tokens y clases de vidrio; lo importa `index.css` en su primera línea). Tailwind los expone como `tg.*` (`text-tg-muted`, `bg-tg-danger/10`, `border-tg-line`…) y la escala `neutral` es un **alias** de `--n-50…950` (canales RGB por tema), así que el código viejo con `neutral-*` hereda el tinte Toro en ambos temas. Las variables con sufijo `-rgb` permiten opacidad (`rgb(var(--tg-danger-rgb) / 13%)`).
 
-### Brand (Toro)
-- **Vino** (#500711, `toro-vino`): color de marca. "Sistema Toro" en el login (tema claro), encabezado de los correos y del PDF de cotización, degradado del PDF de Gráficas.
-- **Crema** (#F2D69D, `toro-crema`): texto claro sobre vino o sobre el fondo oscuro. Marca del sidebar, "Sistema Toro" del login en tema oscuro. Crema sobre vino = 10.8:1.
-- **Naranja** (#C84D19, `toro-naranja`): **color de acción**, igual en todos los módulos. Botón primario, toggles/segmentos activos, burbujas propias del asistente (todo vía `--accent-grad`, degradado `#C84D19 → #A63F14`), anillo de foco de `.campo`, ítem activo del sidebar, avatar, paginación activa. Blanco sobre naranja = 4.63:1.
-- **Naranja hondo** (#A63F14) y **naranja claro** (#EA8458): existen solo para que el *texto* naranja pase AA. Hondo sobre tintes claros (badges `bg-toro-naranja/15`), claro sobre fondos oscuros (`dark:text-toro-naranja-claro`).
-- **Oliva** (#947C22, `toro-oliva`): secundario, solo decorativo. **Nunca como texto** (sobre crema da 2.88:1). Hoy no tiene usos en la UI.
+### 2.1 Tinta y líneas
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--tg-ink` | #2B0308 | #FBF0DC | Texto principal |
+| `--tg-muted` | #5E3B33 | #DCC6A2 | Texto secundario, ejes de gráficas |
+| `--tg-line` | vino 15% | crema ~14% | Divisores, bordes de campo |
+| `--tg-rim` / `--tg-gloss` | crema translúcido | crema tenue | Canto de luz del vidrio |
 
-### Acento por módulo (navegación)
-Cada vista declara un par `from → to` en `theme/modulos.js`; `Layout` lo inyecta en `--accent-from` / `--accent-to`. Tiñe el ícono y el banner del encabezado (`.encabezado`), los enlaces y totales de la vista y los bordes de hover de tarjetas. **No** tiñe botones ni foco (eso es naranja). Ningún módulo usa naranja, para no confundirse con la acción:
-- **Dashboard** (#a855f7 → #d946ef) · **Empresas** (#3b82f6 → #1e40af) · **Clientes** (#14b8a6 → #0d9488) · **Proyectos** (#8b5cf6 → #6d28d9) · **Facturas** (#22c55e → #15803d) · **Equipo** (#ec4899 → #be185d)
-- **Costos — Índigo** (#6366f1 → #4338ca)
-- **Contactos / Ventas** (#0ea5e9 → #0369a1) · **Cotizaciones / Plantillas** (#06b6d4 → #0e7490)
-- **Producción, Pautas, Campañas, Gráficas — Rosa** (#f43f5e → #be123c); el PDF de pauta usa el mismo par.
-- **Reportes / Asistente** (#7c3aed → #4c1d95) · **Configuración / Papelera** (#6b7280 → #374151)
+### 2.2 Superficies
+| Token | Uso | Blur |
+|---|---|---|
+| `--tg-rail` | Barra superior y sidebar | 18px |
+| `--tg-frame` | Escenario (`.tg-escenario`) | 14px |
+| `--tg-card` | `.tarjeta` / `.tg-panel` / `.tg-metrica` | **no** |
+| `--tg-raised` | Botón secundario, ítem elegido, `.tg-elevada` | no |
+| `--tg-inner` | Cabeceras de tabla, hover de fila, chips | no |
+| `--tg-surface` | Superficie **sólida**: menús, tooltips, toasts, export PDF, `tfoot` | — |
 
-### Semáforo financiero
-Colores con significado fijo, idénticos en todo el sistema —badges de estado, KPIs, ROI—:
-- **Pagada / positivo** (#22c55e): verde.
-- **Pendiente** (#eab308): amarillo. **Enviada** en azul (#3b82f6) cuando convive con pendiente.
-- **Vencida / negativo** (#ef4444): rojo.
+### 2.3 Acción y acento
+- **Primario** `--tg-primary` (#500711 / #F2D69D) con `--tg-primary-ink` (#FBF1DE / #3A0510). `.boton`, segmento activo, avatar.
+- **Acento** `--tg-accent` (#C84D19 / #E8703F): series de gráficas, puntos de estado, contador de la campana, borde de foco. **Nunca texto pequeño.**
+- **Texto de acento** `--tg-accent-text` (#9A3A12 / #F29368): enlaces y opción elegida en menús. **Foco** `--tg-focus` = mismo valor.
+- `--accent-grad` se conserva solo como alias (claro: vino; oscuro: naranja hondo con texto blanco).
 
-### Neutral
-Escala `neutral` de Tailwind; **700–950 están redefinidos** con un tinte vino y **500 depende del tema**:
-- **Fondo** (claro #fafafa `neutral-50` / oscuro #13090a `neutral-950`). Sidebar y header oscuro usan `neutral-950` (ya no negro puro). Las pantallas de auth son la excepción: fondo vino fijo (ver "Pantallas de autenticación").
-- **Superficie** (claro #ffffff / oscuro #1f1214 `neutral-900`): tarjetas, inputs, modales.
-- **Tinta** (claro `neutral-900` / oscuro #fafafa `neutral-50`).
-- **Tinta apagada** (`neutral-500`: #737373 en claro, #909090 en oscuro vía `--neutral-500`; `neutral-600` / `neutral-400` para etiquetas).
-- **Borde / divisor** (claro #e5e5e5 `neutral-200` / oscuro #331f21 `neutral-800`; #4b3537 `neutral-700`).
+### 2.4 Semántica (estados)
+`--tg-success / warning / danger / info` (+ `-rgb`): claro #4A5A0E · #7E4E00 · #A0260F · #6B1E2A; oscuro #CDBB5E · #F5BC62 · #FF9277 · #F4B9C1. Derivadas de la paleta (oliva, ocre, naranja-rojo, vino), **no** de los verdes/rojos de Tailwind. Se usan como texto sobre su propio tinte al 13% (`.tg-estado`) o como color de cifras (negativos en `danger`).
+
+### 2.5 Color por módulo (navegación)
+`theme/modulos.js` sigue declarando un par por ruta y `Layout` lo inyecta en `--accent-from/to`. En Toro Glass ese color **solo tiñe íconos**: el punto del ítem activo del sidebar, el chip de ícono del encabezado de vista y los íconos de resultados de búsqueda. No pinta banners, botones ni fondos. Deuda conocida (sin cambio): los ~80 `text-[color:var(--accent-from)]` heredados en páginas no rediseñadas no pasan AA en todos los módulos.
+
+### 2.6 Contraste verificado (peor caso)
+Método: se compone la mancha más desfavorable del fondo → alfa del escenario → alfa de la tarjeta, y se mide texto contra cada capa. Valores mínimos (barra · escenario · tarjeta · elevada):
+
+| Texto | Claro | Oscuro |
+|---|---|---|
+| ink | 13.3 · 12.7 · 15.8 · 17.4 | 15.4 · 15.1 · 14.3 · 12.1 |
+| muted | 6.9 · 6.6 · 8.2 · 9.1 | 10.5 · 10.3 · 9.7 · 8.2 |
+| accent-text | 5.0 · 4.7 · 5.9 · 6.5 | 7.6 · 7.4 · 7.0 · 5.9 |
+| success | 5.4 · 5.1 · 6.4 · 7.1 | 9.0 · 8.8 · 8.3 · 7.1 |
+| warning | 5.0 · 4.8 · 5.9 · 6.6 | 10.2 · 9.9 · 9.4 · 8.0 |
+| danger | 5.3 · 5.1 · 6.4 · 7.0 | 8.0 · 7.8 · 7.4 · 6.3 |
+| info | 8.1 · 7.7 · 9.6 · 10.6 | 10.4 · 10.2 · 9.6 · 8.2 |
+| neutral-400 (#6E4E44 claro) | escenario 5.0 · tarjeta 6.2 · sólida 6.7 | — |
+
+Badges sobre su tinte: 4.9–7.6 (claro), 5.4–7.1 (oscuro). Botón primario 13.6 / 12.3; peligro 6.7 / 8.0; foco 5.9 / 7.0. Series de gráficas ≥ 3:1 contra la tarjeta (claro: naranja 3.9, vino 12.8, oliva 4.7, ocre 3.5; oscuro: naranja 5.2, rosa-vino 7.3, oliva 8.3, crema 11.4). Script de referencia: componer igual que arriba antes de aprobar un color nuevo.
 
 ### Named Rules
-**La Regla del Color con Trabajo.** Ningún color decora. Naranja = acción, color del módulo = navegación, semáforo = estado financiero, vino/crema = marca. Si un color no comunica ninguna de esas cuatro cosas, sobra: usa neutro.
+**La Regla del Color con Trabajo.** Vino/crema = marca y acción; naranja = acento de datos y piezas grandes; semántica = estado; color de módulo = ícono de orientación. Si un color no hace ninguna de esas cosas, sobra.
 
-> **Excepción consciente — íconos de KPI del Dashboard.** Las tarjetas KPI del Dashboard usan íconos con color (verde, naranja, azul, teal, etc.) de forma deliberada; el valor NO lleva semáforo. Es una decisión de diseño tomada y confirmada por el dueño, no slop. No la marques como pendiente ni propongas "neutralizar los íconos / mover el semáforo al valor" en futuros critiques de esta pantalla.
+**La Regla del AA en el peor fondo.** Un color de texto se aprueba midiendo contra la mancha más desfavorable compuesta con las alfas reales, no contra el color "base". Texto naranja pequeño: siempre `--tg-accent-text`.
 
-**La Regla del AA.** Todo texto normal pasa 4.5:1 en ambos temas. Por eso existen `naranja-hondo`/`naranja-claro`, `--neutral-500` por tema, la leyenda de gráficas en neutro (el color de la serie va en el ícono) y los encabezados de kanban en tonos 600/700 bajo texto blanco. Texto terciario: `neutral-500`, nunca `neutral-400` en tema claro (2.5:1). Deuda conocida: los textos en color de módulo (`text-[color:var(--accent-from)]`) no pasan en todos los módulos/temas.
-
-**La Regla del Gradiente Único.** El degradado vivo es el de acción (`--accent-grad`) y el tinte sutil del banner del módulo. Prohibido el texto con `background-clip: text` y el gradiente morado decorativo de relleno.
+**La Regla del Gradiente Único.** Los únicos degradados son el fondo de manchas, la métrica destacada (`data-tono="vino|naranja"`) y los rellenos de área de las gráficas. Prohibido `background-clip: text` y gradientes decorativos.
 
 ## 3. Typography
 
-**Display / Body / Label Font:** Poppins (con `system-ui, -apple-system, sans-serif`), cargada desde Google Fonts en **400, 500 y 600**.
+Poppins (Google Fonts 400/500/600/700). `tailwind.config.js` sigue mapeando `font-bold/extrabold/black` a 600; el **700** se aplica explícito solo en `.tg-cifra` y `.tg-metrica-valor`. `tabular-nums` está en `body`.
 
-**Character:** Una sola familia geométrica. La jerarquía se gana con tamaño, peso y tracking negativo en los títulos. Los números usan `tabular-nums` para que el dinero alinee en columnas. Como solo se cargan tres pesos, `tailwind.config.js` mapea `font-bold`, `font-extrabold` y `font-black` a 600: el navegador nunca sintetiza negritas falsas.
+- **Vista** (`.tg-vista-cabeza h1`): 600, `clamp(1.75rem, 2.9vw, 2.75rem)`, tracking -0.045em, lh 1.05.
+- **Cifra hero** (`.tg-cifra`): 700, grande, tracking negativo; unidad aparte en `.tg-unidad` (chip "GTQ").
+- **Valor de métrica** (`.tg-metrica-valor`): 700, `clamp(1.125rem, 1.5vw, 1.625rem)`, `overflow-wrap: anywhere`.
+- **Panel** (`.tg-panel-cabeza h2`): 600, ~1rem; subtítulo en `--tg-muted` 12px.
+- **Body** 14px/400; **label** (`.etiqueta`, cabeceras de tabla) 12px/500.
 
-Los PDF del servidor (pdfkit) usan **Inter** embebida (`server/assets/fonts`, licencia OFL); los correos usan la pila de sistema.
+Los PDF del servidor (pdfkit) siguen en **Inter** embebida.
 
-### Hierarchy
-- **Display** (600, 30px, lh 1.15, tracking -0.02em): el `<h1>` de cada vista (token `text-titulo`). En móvil baja a 24px.
-- **Headline** (600, 28px, lh 1.2, tracking -0.01em): `<h2>` (token `text-subtitulo`).
-- **Title** (600, 20px, lh 1.25): títulos de modal y subsecciones.
-- **Body** (400, 14px, lh 1.5): texto base de tablas, formularios y prosa.
-- **Label** (500, 12–14px): etiquetas de campo (`.etiqueta`), metadatos, subtítulos de KPI.
+## 4. Superficies, blur y elevación
 
-### Named Rules
-**La Regla de Una Sola Voz Tipográfica.** Poppins y solo Poppins en la interfaz. La variedad viene del peso (400/500/600), no de una segunda familia.
+**Regla del blur:** `backdrop-filter` **solo en superficies grandes**: barra superior, sidebar, escenario, modales (`.tg-dialogo`, 20px), capas (`.tg-capa`, 6px) y menús flotantes (`.tg-menu`, 18px). Tarjetas, filas, métricas y tarjetas de kanban **no** llevan blur (rendimiento y legibilidad).
 
-**La Regla del Número Alineado.** Todo dato monetario o numérico en tablas y KPIs usa `tabular-nums`.
+**Profundidad:** cada superficie de vidrio combina canto de luz superior (`--tg-edge-light` / `--tg-gloss`), sombra inferior con tinte vino (`--tg-shadow-rgb`, nunca gris) y radio generoso (escenario 32px, paneles 22px, píldoras 999px). Sombras Tailwind `suave / tarjeta / flotante` usan el mismo tinte.
 
-## 4. Elevation
-
-Sistema **lifted con tinte**: la profundidad se construye con sombras suaves y difusas con tinte (`rgb(30 30 60 / …)`), nunca negro/gris puro. En modo oscuro la elevación se apoya además en el salto tonal entre fondo (`neutral-950`) y superficie (`neutral-900`). El "glass" (blur + translúcido) existe pero es excepcional: solo headers y paneles flotantes.
-
-### Shadow Vocabulary
-- **suave** (`0 4px 20px -4px rgb(30 30 60 / 0.10), 0 2px 8px -2px rgb(30 30 60 / 0.06)`): botones primarios y elementos interactivos en reposo.
-- **tarjeta** (`0 8px 30px -8px rgb(30 30 60 / 0.12), 0 2px 10px -4px rgb(30 30 60 / 0.06)`): tarjetas y KPIs (`.tarjeta`).
-- **flotante** (`0 16px 50px -12px rgb(20 20 50 / 0.30)`): modales, dropdowns y paneles separados del plano.
-
-### Named Rules
-**La Regla del Tinte.** Las sombras nunca son grises puras. Una sombra gris plana es el tell del "app de 2014".
+**Fondo (`.tg-fondo`):** fijo, 4 radiales de marca + grano SVG (feTurbulence). Deriva lenta de 70s; apagada con reduced-motion.
 
 ## 5. Components
 
-### Buttons
-- **Shape:** squircle (radio 1.25rem, `rounded-2xl`).
-- **Primary** (`.boton`): relleno `var(--accent-grad)` (naranja Toro), texto blanco, peso 600, padding 10px 16px, sombra `suave`. Igual en todos los módulos. Las pantallas de auth tienen su propio botón (píldora crema, ver "Pantallas de autenticación").
-- **Hover / Focus:** `brightness-105` + `translateY(-1px)`; al `active` vuelve a 0. Deshabilitado: opacidad 40%, sin lift.
-- **Secondary** (`.boton-secundario`): borde neutro, fondo translúcido (`bg-white/70 dark:bg-neutral-900/70`), sin degradado.
-- **Toggles / segmentos:** el activo usa `var(--accent-grad)` + texto blanco; los inactivos, borde neutro.
+Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna página duplica estilos de vidrio.
 
-### Chips / Badges
-- **Style** (`Badge`): pastilla, texto 12px peso 500, fondo en tinte suave del color de estado (ej. `bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300`).
-- **Badge de marca** (tipo RECURRENTE, rol ADMIN): `bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro`.
-- **State:** semáforo fijo — pagada=verde, enviada=azul, pendiente=amarillo, vencida=rojo. `EstadoDropdown` convierte el badge en disparador clickeable estilo Notion.
+- **Layout** (`components/layout/Layout.jsx`): `.tg-app > .tg-fondo + .tg-marco > header.tg-top + .tg-cuerpo (aside.tg-sidebar + main.tg-escenario)`.
+  - **Barra superior** `.tg-top`: toro estático + "Toro CRM" (`.tg-marca`; el SVG es `toro-animado.svg` inline con las animaciones apagadas por CSS, el archivo no se toca) · píldora de búsqueda `.tg-ask` (abre el diálogo de búsqueda global; ⌘K / Ctrl K) · empresa, tema, campana, usuario.
+  - **Sidebar** `.tg-sidebar`: grupos General/ERP/Comercial/Marketing/Inteligencia, ítems píldora de 44px, **indicador deslizante** `.tg-nav-indicador` (mide el `aria-current="page"`), colapsable a riel de 72px con tooltips fijos; drawer `< 1024px` (Esc cierra).
+- **Encabezado de vista** (`Titulo` → `.tg-vista-cabeza`): chip de ícono del módulo 44px, h1 grande, `descripcion` opcional, acciones a la derecha (debajo en móvil).
+- **Panel** (`Panel`): `.tarjeta` + `.tg-panel-cabeza` (título, subtítulo, acción).
+- **Botones**: `.boton` (primario), `.boton-secundario` (elevado), `.boton-peligro`; píldoras de 40px. `.tg-icono-boton` 44px (`.chico` 40px) para acciones de ícono, incluidas las de fila (`BotonesFila`: lápiz, papelera, duplicar).
+- **Segmentado** (`Segmentado` → `.tg-segmento`, `aria-pressed`): períodos y filtros cortos.
+- **Campos**: `.campo` (40px, radio 14, foco = borde + anillo `--tg-focus`); `.tg-pildora-select` para selects de filtro en píldora.
+- **Tablas** (`Tabla` → `.tarjeta.tg-tabla`): cabecera en píldora interior, divisores finos, `tr[data-clic]` con hover, `tfoot` sticky sólido. Selectores con `:where()` para que las utilidades de cada celda manden.
+- **Estados** (`Badge` → `.tg-estado[data-tono]`): `tono` = success | warning | danger | info | accent. Compatibilidad: si una página aún pasa `clase` con colores Tailwind, `utils/tonos.js#tonoDeClase` lo traduce y descarta las clases de color. `EstadoDropdown`: PAGADA success, PENDIENTE warning, ENVIADA info, VENCIDA danger.
+- **Métricas** (`KpiCard` → `.tg-metrica`): etiqueta + ícono lucide opcional (`Icono`), valor 700, pie, barra `progreso` (`.tg-pista`). `tono="vino|naranja"` = variante destacada sólida con texto crema; `destacado` = solo borde de acento; `color` hex heredado se traduce al token semántico (`utils/tonos.js#colorSemantico`); `conteo={{ valor, formato }}` anima el número.
+- **Modales** (`Modal` → `.tg-capa` + `.tg-dialogo`, `role="dialog"`, `aria-modal`, cerrar con X de 40px y Esc). **Menús** `.tg-menu` / `.tg-menu-item` (40px). **Toasts** `.tg-toast[data-tipo]` sólidos con punto de estado, `aria-live`. **Tooltips de gráficas** `.tg-tooltip`.
+- **Kanban** (`Tablero.jsx`, compartido ×3): carriles `.tg-carril` con cabecera (punto del color de la etapa + nombre + contador `.tg-carril-cuenta`), `data-sobre` al arrastrar encima; overlay de arrastre `tg-elevada`. dnd-kit sigue siendo dueño del transform.
+- **Gráficas** (`components/charts/index.jsx`): `useChartTheme()` devuelve SUP/EJE/GRID en **hex** por tema y `COLORES` (naranja, vino, oliva, ocre, tinta, éxito, peligro), más props listas (`grid`, `eje`, `cursor`, `anim`). Hex y no `var()` porque html2canvas serializa el SVG. El Dashboard ya usa este módulo (se eliminó su copia de tokens).
 
-### Cards / Containers
-- **Corner Style:** squircle (radio 1.5rem, `rounded-3xl`).
-- **Background:** superficie (`bg-white dark:bg-neutral-900`).
-- **Shadow Strategy:** sombra `tarjeta`. Tarjetas anidadas: prohibidas.
-- **Border:** 1px (`border-neutral-200/70 dark:border-neutral-800`).
-- **Internal Padding:** 1.25rem (`p-5`).
-
-### Inputs / Fields
-- **Style** (`.campo`): ancho completo, radio 1rem (`rounded-xl`), fondo superficie, borde neutro 1px, padding 10px 14px.
-- **Focus:** anillo de 2px y borde en `toro-naranja`; sin outline nativo.
-- **Label:** `.etiqueta` encima, 14px peso 500, `neutral-600` / `neutral-400`.
-
-### Navigation
-- **Sidebar:** siempre oscuro (`neutral-950`), vertical, 192px expandido / 52px riel de solo íconos en escritorio, transición de ancho 200ms; drawer en móvil (<1024px). Marca arriba: "Sistema Toro" en crema + "Toro Content Factory" (o el logo para modo oscuro si se subió en Configuración). Ítems inactivos en `neutral-400`; el **activo** lleva `bg-toro-naranja/15` y texto `toro-naranja-claro`. Títulos de sección en `neutral-400` (el sidebar no cambia con el tema).
-- **Encabezado de vista** (`.encabezado`): banner slim con tinte translúcido sutil del degradado del módulo (10% claro / 16% oscuro), squircle, con el ícono (26px, color `from` del módulo) y el título a la izquierda y la acción a la derecha.
-
-### Kanban (`Tablero.jsx`, compartido por Ventas, Contactos y Producción)
-Encabezados de columna con fondo sólido de estado y texto blanco, en tonos elegidos para AA (600/700: `amber-700`, `emerald-700`, `green-700`, `rose-700`, `orange-700`, `neutral-600`…).
-
-### Signature Component — KPI Card
-`KpiCard`: tarjeta compacta con etiqueta pequeña (tinta apagada) + valor grande en `tabular-nums`, opcional color de valor (semáforo) y barra de progreso. Nunca se infla a la plantilla hero-metric.
-
-### Gráficas
-Recharts con tokens de tema en `components/charts/` (superficie `#1f1214` en oscuro). En el Dashboard (copia propia de los tokens) la serie Recurrente es naranja Toro, Proyecto azul y Variable lima; el texto de la leyenda es neutro.
+### Dashboard
+Estructura tipo *CommandView*, solo datos reales: panel "Facturación cobrada" (cifra con count-up, histórico, accesos a Facturas/Reportes, franja de composición) · grilla de 6 métricas (por cobrar destacada en vino, recurrente, flujo de efectivo, proyección anual, clientes activos, meses de colchón; 1 col < 480px, 2 cols, 3 cols ≥ 640px) · trayectoria mensual a todo el ancho · composición (dona + barras) · "Utilidad neta por proyecto" como tabla con barras que crecen (negativos en `danger`).
 
 ## 6. Motion
 
-Motion sobrio y físico, al servicio del carácter táctil del North Star:
+- Curva de la casa `cubic-bezier(0.23, 1, 0.32, 1)`; solo `transform` y `opacity`.
+- **Entrada escalonada** `.tg-entra` (delay `--i × 55ms`), **barras que crecen** `.tg-crece-x` (scaleX), **count-up** `useConteo` (requestAnimationFrame, ease-out cúbico; el número animado es `aria-hidden` y el lector recibe el valor final), **indicador** del sidebar deslizante. Sin GSAP ni dependencias nuevas.
+- `prefers-reduced-motion`: se apagan entradas, crecimiento, deriva del fondo y count-up (valor final directo); Recharts sin animación.
+- Gráficas de Marketing mantiene la animación apagada (export PDF).
 
-- **Curva de la casa:** `cubic-bezier(0.23, 1, 0.32, 1)` para hover/entradas de UI. Duraciones < 300ms (hover 150ms, entradas 180ms).
-- **Solo transform y opacity** (GPU). Nunca animar `width/height/padding`.
-- **Hover solo donde hay cursor:** los efectos de hover van dentro de `@media (hover: hover) and (pointer: fine)`.
-- **`prefers-reduced-motion`:** toda animación lo respeta; se apaga el transform y quedan solo transiciones de color/sombra.
-- **Patrón de tarjeta interactiva** (`.kanban-card`, `.kpi-card` en index.css): lift `translateY(-2px)` + sombra `flotante` + borde tintado con `--accent-from` al 40%.
-- **dnd-kit es dueño del transform durante el drag.** Prohibido superponer animaciones sobre nodos arrastrables; el feedback de drag vive en el overlay (sombra flotante + ring + rotación 1.5°).
-- **Gráficas (Recharts):** entrada 700ms ease-out en el Dashboard, desactivada con reduced-motion. En Gráficas (Marketing) la animación va **apagada a propósito**: el export a PDF usa html2canvas y capturaría un frame a mitad de transición.
+## 7. Accesibilidad y modos del sistema
 
-## 7. Iconography
+- Foco visible en todo control dentro de `.tg-app` (anillo `--tg-focus`, 2px + offset).
+- Objetivos ≥ 40px (44px en navegación y barra).
+- `prefers-reduced-transparency`, `prefers-contrast: more` y `forced-colors`: superficies sólidas (`--tg-surface`), sin blur; en contraste alto se oscurecen líneas y texto secundario (`:root, .dark`).
+- Regiones: `role="dialog"` en modales y búsqueda, `aria-live` en toasts, `aria-current` en el sidebar, gráficas con `role="img"` + `aria-label`.
 
-- **lucide-react** exclusivamente para íconos de UI (line icons, stroke 2). Tamaños: 14px (acciones de fila), 16px (utilitarios), 18px (sidebar), 20px (KPI), 26px (encabezado de vista).
-- Favicon: silueta del toro crema `#F2D69D` sobre cuadro redondeado vino `#500711` (`client/public/favicon.svg` + ico, PNG 16/32, apple-touch-icon y los íconos Android del `site.webmanifest`, `theme_color` `#500711`). La pestaña dice "Toro CRM" (`<title>` de `index.html`; ninguna página cambia `document.title`). Dentro de la app el nombre sigue siendo "Sistema Toro". Los logos de la app se suben desde Configuración (versión clara y oscura).
-- Emojis solo en contenido (emails de notificación, chips puntuales), nunca como íconos de UI funcional.
+## 8. Export a PDF (html2canvas)
 
-## 8. Do's and Don'ts
+html2canvas 1.4 no dibuja `backdrop-filter` ni entiende `color-mix()`. Reglas:
+- **Nada de `color-mix()`** en lo que pueda exportarse; los tintes se arman con `rgb(var(--x-rgb) / NN%)`.
+- **Modo exportación** `.tg-exportando`: mientras dura la captura, las tarjetas pasan a `--tg-surface` sólido, sin sombras ni animaciones. `GraficasMarketing#descargarPDF` lo activa sobre el nodo, espera dos frames, captura con `backgroundColor` = superficie del tema y lo quita en `finally`; el fondo de página del PDF usa el mismo color.
+- Los PDF del servidor (pdfkit: proyecto, flujo de caja, cotización, pauta) no dependen del CSS del cliente.
+
+## 9. Iconography
+
+- **lucide-react** para todo ícono de UI (stroke 2). 18px sidebar y barra, 16px métricas y menús, 15px acciones de fila, 22px chip de vista.
+- Favicon: toro crema `#F2D69D` sobre vino `#500711`; pestaña "Toro CRM". En la barra superior, el toro de `toro-animado.svg` estático + "Toro CRM"; el logo subido en Configuración ya no aparece en el sidebar pero sigue en los PDF.
+- Emojis solo en contenido, nunca como íconos funcionales.
+
+## 10. Do's and Don'ts
 
 ### Do:
-- **Do** usar `var(--accent-grad)` / `toro-naranja` para toda acción, y `--accent-from` / `--accent-to` solo para navegación (encabezado, enlaces, bordes).
-- **Do** usar esquinas squircle (1–1.5rem) en botones (`rounded-2xl`), inputs (`rounded-xl`) y tarjetas (`rounded-3xl`).
-- **Do** usar las sombras con tinte (`suave` / `tarjeta` / `flotante`).
-- **Do** aplicar el semáforo financiero de forma consistente: verde pagada, azul enviada, amarillo pendiente, rojo vencida.
-- **Do** verificar 4.5:1 en ambos temas al introducir un color de texto; para texto naranja usa `naranja-hondo` sobre tintes claros y `naranja-claro` sobre oscuro.
-- **Do** alinear todo dato monetario con `tabular-nums` y reusar los tokens existentes (`.boton`, `.campo`, `.tarjeta`, `KpiCard`, `Badge`, `EstadoDropdown`, `Modal`) antes de inventar.
-- **Do** dar tema claro y oscuro a cada superficie nueva y respetar `prefers-reduced-motion`.
+- **Do** usar los tokens `--tg-*` / clases `tg-*` y los componentes compartidos (`Titulo`, `Panel`, `Segmentado`, `Tabla`, `Badge tono`, `KpiCard`, `Modal`) antes de inventar.
+- **Do** pasar `tono` semántico a `Badge` en código nuevo en vez de clases de color.
+- **Do** medir AA contra el peor fondo compuesto al introducir un color de texto.
+- **Do** usar hex del `useChartTheme` en gráficas y probar el export si la vista se captura con html2canvas.
+- **Do** dar tema claro y oscuro a cada superficie nueva y respetar reduced-motion / reduced-transparency.
 
 ### Don't:
-- **Don't** usar naranja como color de módulo, ni el color del módulo como relleno de botones.
-- **Don't** usar oliva como texto.
-- **Don't** construir un ERP corporativo anticuado ni caer en el SaaS genérico con IA (cards idénticas, gradientes morados decorativos, hero-metric, eyebrows tracking-wide, `background-clip: text`).
-- **Don't** recargar el dashboard: el color tiene rol o no va.
-- **Don't** usar `border-left` / `border-right` > 1px como franja de acento en tarjetas, listas o alertas.
-- **Don't** anidar tarjetas ni usar glassmorphism por defecto (`.glass` es solo para headers/paneles flotantes).
-- **Don't** sumar una segunda familia tipográfica en la interfaz ni cargar pesos de Poppins fuera de 400/500/600.
+- **Don't** poner `backdrop-filter` en tarjetas, filas o tarjetas de kanban.
+- **Don't** usar naranja (`--tg-accent`) como texto pequeño ni el color de módulo como relleno.
+- **Don't** usar `color-mix()` en superficies exportables.
+- **Don't** duplicar estilos de vidrio en una página: van en `toro-glass.css`.
+- **Don't** usar oliva como texto, ni `background-clip: text`, ni gradientes decorativos.
+- **Don't** tocar `AuthShell` / `auth.css` desde este sistema: las pantallas de acceso tienen el suyo.
 
 ## Pantallas de autenticación
 

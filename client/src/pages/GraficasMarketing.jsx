@@ -134,15 +134,27 @@ export default function GraficasMarketing() {
     if (!graficasRef.current || generandoPDF) return;
     setGenerandoPDF(true);
     try {
-      const fondo = oscuro ? '#13090a' : '#ffffff'; // = neutral-950 (vino-negro) / blanco
-      const canvas = await html2canvas(graficasRef.current, { scale: 2, useCORS: true, backgroundColor: fondo });
+      // Modo exportación (Toro Glass): html2canvas no dibuja backdrop-filter ni entiende
+      // color-mix(); durante la captura las tarjetas pasan a la superficie sólida
+      // (--tg-surface) y el lienzo usa ese mismo color de fondo.
+      const fondo = oscuro ? '#2A0A10' : '#FBF3E4'; // = --tg-surface
+      const nodo = graficasRef.current;
+      nodo.classList.add('tg-exportando');
+      let canvas;
+      try {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        canvas = await html2canvas(nodo, { scale: 2, useCORS: true, backgroundColor: fondo });
+      } finally {
+        nodo.classList.remove('tg-exportando');
+      }
       const img = canvas.toDataURL('image/png');
       const doc = new jsPDF('portrait', 'mm', 'a4');
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
 
-      // Fondo de página (vino-negro en modo oscuro, blanco en claro)
-      if (oscuro) { doc.setFillColor(19, 9, 10); doc.rect(0, 0, pageW, pageH, 'F'); }
+      // Fondo de página = superficie sólida del tema (la misma del lienzo capturado)
+      if (oscuro) doc.setFillColor(42, 10, 16); else doc.setFillColor(251, 243, 228);
+      doc.rect(0, 0, pageW, pageH, 'F');
 
       // Header con gradiente de marca Toro: vino → naranja hondo (#500711 → #A63F14)
       const headerH = 26;
