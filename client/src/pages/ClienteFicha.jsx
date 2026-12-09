@@ -56,7 +56,7 @@ export default function ClienteFicha() {
     <div>
       <Volver to="/clientes">Clientes</Volver>
       <Titulo
-        descripcion={`${cliente.empresa.nombre} · ${cliente.activo ? 'Cliente activo' : 'Cliente inactivo'}`}
+        descripcion={`${cliente.nit ? `NIT ${cliente.nit} · ` : ''}${cliente.activo ? 'Cliente activo' : 'Cliente inactivo'}`}
         accion={puedeEditar && (
           <BotonesFila
             onEditar={() => navigate(`/clientes?editar=${cliente.id}`)}

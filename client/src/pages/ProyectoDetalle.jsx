@@ -20,7 +20,7 @@ import NotaFijadaHeader from '../components/NotaFijadaHeader';
 
 // Costo directo nuevo asociado al proyecto (tipo DIRECTO, proyecto prellenado)
 // Periodicidad por defecto según el tipo de proyecto: recurrente → MENSUAL, proyecto → UNICA
-const costoVacio = (proyectoId, empresaId, moneda, tipoProyecto) => ({ empresaId, proyectoId, descripcion: '', monto: '', moneda: moneda || 'GTQ', tipo: 'DIRECTO', periodicidad: tipoProyecto === 'RECURRENTE' ? 'MENSUAL' : 'UNICA', fecha: new Date().toISOString().slice(0, 10), colaboradorId: '' });
+const costoVacio = (proyectoId, moneda, tipoProyecto) => ({ proyectoId, descripcion: '', monto: '', moneda: moneda || 'GTQ', tipo: 'DIRECTO', periodicidad: tipoProyecto === 'RECURRENTE' ? 'MENSUAL' : 'UNICA', fecha: new Date().toISOString().slice(0, 10), colaboradorId: '' });
 const PERIOD = { UNICA: 'Única', MENSUAL: 'Mensual', ANUAL: 'Anual' };
 
 export default function ProyectoDetalle() {
@@ -136,7 +136,7 @@ export default function ProyectoDetalle() {
   });
 
   const abrirEdicion = (proy) => setEditando({
-    nombre: proy.nombre, empresaId: proy.empresaId, clienteId: proy.clienteId, tipo: proy.tipo,
+    nombre: proy.nombre, clienteId: proy.clienteId, tipo: proy.tipo,
     valorTotal: Number(proy.valorTotal), moneda: proy.moneda, fechaInicio: fechaInput(proy.fechaInicio),
     fechaFin: fechaInput(proy.fechaFin), margenObjetivo: proy.margenObjetivo || '', estado: proy.estado, notas: proy.notas || '',
   });
@@ -220,7 +220,7 @@ export default function ProyectoDetalle() {
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
             <Badge tono={p.estado === 'ACTIVO' ? 'success' : p.estado === 'PAUSADO' ? 'warning' : undefined}>{p.estado.charAt(0) + p.estado.slice(1).toLowerCase()}</Badge>
             <span>
-              {p.cliente.nombre} · {p.empresa.nombre} · {p.tipo === 'RECURRENTE' ? `Recurrente ${dinero(p.valorTotal, p.moneda)}/mes` : `Proyecto ${dinero(p.valorTotal, p.moneda)}`} · {fechaCorta(p.fechaInicio)} – {p.fechaFin ? fechaCorta(p.fechaFin) : 'sin fin'}
+              {p.cliente.nombre} · {p.tipo === 'RECURRENTE' ? `Recurrente ${dinero(p.valorTotal, p.moneda)}/mes` : `Proyecto ${dinero(p.valorTotal, p.moneda)}`} · {fechaCorta(p.fechaInicio)} – {p.fechaFin ? fechaCorta(p.fechaFin) : 'sin fin'}
             </span>
           </span>
         )}
@@ -339,7 +339,7 @@ export default function ProyectoDetalle() {
         titulo="Costos directos"
         subtitulo={p.costos.length ? `${p.costos.length} ${p.costos.length === 1 ? 'costo' : 'costos'}` : undefined}
         className="mb-3"
-        accion={puedeEditar && <button className="boton-secundario" onClick={() => { setError(null); setCosto(costoVacio(p.id, p.empresaId, p.moneda, p.tipo)); }}><Plus aria-hidden="true" /> Costo</button>}
+        accion={puedeEditar && <button className="boton-secundario" onClick={() => { setError(null); setCosto(costoVacio(p.id, p.moneda, p.tipo)); }}><Plus aria-hidden="true" /> Costo</button>}
       >
         {p.costos.length === 0 ? <p className="text-sm text-tg-muted">Sin costos registrados para este proyecto.</p> : (
           <Tabla

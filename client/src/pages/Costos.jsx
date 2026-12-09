@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaCorta, fechaInput } from '../utils/formato';
 import { Plus, Trash2 } from 'lucide-react';
@@ -18,7 +17,6 @@ const modoCosto = (c) => (c.tipo === 'FIJO' ? 'FIJO' : c.pautaId ? 'PAUTA' : 'PR
 export default function Costos() {
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { filtro, empresas, empresaId } = useEmpresa();
   const [vista, setVista] = usePersistedState('costos.vista', 'TODOS');
   const [proyectoFiltro, setProyectoFiltro] = usePersistedState('costos.proyecto', '');
   const [periodicidadFiltro, setPeriodicidadFiltro] = usePersistedState('costos.periodicidad', '');
@@ -29,8 +27,8 @@ export default function Costos() {
   const [errorEliminar, setErrorEliminar] = useState(null);
 
   const { data: costos, isLoading } = useQuery({
-    queryKey: ['costos', filtro],
-    queryFn: () => api.get('/costos', { params: filtro }).then((r) => r.data),
+    queryKey: ['costos'],
+    queryFn: () => api.get('/costos').then((r) => r.data),
   });
   const { data: proyectos = [] } = useQuery({
     queryKey: ['proyectos', {}],
@@ -63,16 +61,16 @@ export default function Costos() {
 
   if (isLoading) return <Cargando />;
 
-  // Proyectos que tienen costos asociados (para el selector), ya filtrados por empresa
+  // Proyectos que tienen costos asociados (para el selector)
   const proyectosConCostos = [...new Map(
     costos.filter((c) => c.proyecto).map((c) => [c.proyecto.id, c.proyecto])
   ).values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
-  // Si el proyecto elegido ya no tiene costos visibles (p. ej. cambió la empresa), se limpia
+  // Si el proyecto elegido ya no tiene costos visibles, se limpia
   if (proyectoFiltro && !proyectosConCostos.some((p) => p.id === Number(proyectoFiltro))) {
     setProyectoFiltro('');
   }
 
-  // Filtros combinables: tipo (vista) + proyecto + periodicidad, sobre los costos ya filtrados por empresa/cliente
+  // Filtros combinables: tipo (vista) + proyecto + periodicidad
   const filtrados = costos.filter((c) =>
     (vista === 'TODOS' || c.tipo === vista) &&
     (!proyectoFiltro || c.proyectoId === Number(proyectoFiltro)) &&
@@ -88,7 +86,7 @@ export default function Costos() {
         descripcion="Costos directos de proyectos y pautas, y costos fijos generales de la operación."
         accion={puedeEditar && (
         <button className="boton" onClick={() => setEditando({
-          empresaId: empresaId || empresas[0]?.id, proyectoId: '', pautaId: '', modo: 'PROYECTO', colaboradorId: '', descripcion: '',
+          proyectoId: '', pautaId: '', modo: 'PROYECTO', colaboradorId: '', descripcion: '',
           monto: '', moneda: 'GTQ', tipo: 'DIRECTO', periodicidad: 'UNICA', fecha: new Date().toISOString().slice(0, 10),
         })}><Plus aria-hidden="true" /> Nuevo costo</button>
         )}
@@ -117,10 +115,10 @@ export default function Costos() {
 
       {filtrados.length === 0 ? <Vacio>No hay costos en esta vista.</Vacio> : (
         <Tabla
-          columnas={['Descripción', 'Tipo', 'Empresa', 'Proyecto', 'Monto', 'Periodicidad', 'Fecha', '']}
+          columnas={['Descripción', 'Tipo', 'Proyecto', 'Monto', 'Periodicidad', 'Fecha', '']}
           pie={(
             <tr>
-              <td colSpan={4} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap">
+              <td colSpan={3} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap">
                 {filtrados.length} {filtrados.length === 1 ? 'costo' : 'costos'}
               </td>
               <td className="px-4 py-2.5">
@@ -136,7 +134,6 @@ export default function Costos() {
               <Celda>
                 <Badge tono={c.tipo === 'DIRECTO' ? 'info' : 'accent'}>{c.tipo === 'DIRECTO' ? 'Directo' : 'Fijo'}</Badge>
               </Celda>
-              <Celda>{c.empresa.nombre}</Celda>
               <Celda>{c.proyecto?.nombre || c.pauta?.nombre || '—'}</Celda>
               <Celda className="font-semibold whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>
               <Celda>{c.periodicidad === 'UNICA' ? 'Única' : c.periodicidad === 'MENSUAL' ? 'Mensual' : 'Anual'}</Celda>
@@ -172,26 +169,19 @@ export default function Costos() {
                   <option value="FIJO">Fijo general</option>
                 </select>
               </Campo>
-              <Campo etiqueta="Empresa">
-                <select className="campo" value={editando.empresaId} onChange={(e) => setEditando({ ...editando, empresaId: Number(e.target.value) })}>
-                  {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-                </select>
-              </Campo>
               {editando.modo === 'PROYECTO' && (
                 <Campo etiqueta="Proyecto">
                   <select className="campo" value={editando.proyectoId} onChange={(e) => setEditando({ ...editando, proyectoId: e.target.value ? Number(e.target.value) : '' })}>
                     <option value="">— Sin proyecto —</option>
-                    {proyectos.filter((p) => p.empresaId === Number(editando.empresaId)).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                    {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                   </select>
                 </Campo>
               )}
               {editando.modo === 'PAUTA' && (
                 <Campo etiqueta="Pauta">
-                  {/* No filtramos por empresa: al elegir la pauta, la empresa del costo se ajusta a la de la pauta */}
                   <select className="campo" value={editando.pautaId} onChange={(e) => {
                     const id = e.target.value ? Number(e.target.value) : '';
-                    const pa = pautas.find((p) => p.id === id);
-                    setEditando({ ...editando, pautaId: id, empresaId: pa ? pa.empresaId : editando.empresaId });
+                    setEditando({ ...editando, pautaId: id });
                   }}>
                     <option value="">— Sin pauta —</option>
                     {pautas.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {MESES_CORTOS[p.mes - 1]} {p.anio}</option>)}

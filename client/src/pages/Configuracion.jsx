@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { Check, ChevronRight, ExternalLink, ImageUp, KeyRound, Plus, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso, Aviso, Panel, Interruptor } from '../components/ui/Basicos';
 import { Avatar } from '../components/layout/MenuUsuario';
@@ -85,7 +84,61 @@ function SeccionPerfil() {
   );
 }
 
-// Logos de la empresa: versión para modo oscuro y para modo claro (PNG o SVG)
+// Datos fiscales de Toro (la única empresa del sistema). Se guardan en su fila de
+// Empresa y los leen los PDF de cotización (pie con nombre, NIT y dirección).
+function SeccionDatosToro() {
+  const qc = useQueryClient();
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState(null);
+  const [guardado, setGuardado] = useState(false);
+  const { data: toro } = useQuery({
+    queryKey: ['config-toro'],
+    queryFn: () => api.get('/config/toro').then((r) => r.data),
+  });
+  const guardar = useMutation({
+    mutationFn: (d) => api.put('/config/toro', d).then((r) => r.data),
+    onSuccess: (d) => {
+      qc.setQueryData(['config-toro'], d);
+      setForm(null); setError(null);
+      setGuardado(true); setTimeout(() => setGuardado(false), 2500);
+    },
+    onError: (err) => setError(mensajeError(err)),
+  });
+  if (!toro) return null;
+  const f = form || toro;
+  const set = (k) => (e) => setForm({ ...f, [k]: e.target.value });
+
+  return (
+    <Panel titulo="Datos de Toro" subtitulo="Datos fiscales del emisor. Se imprimen en el pie de las cotizaciones en PDF." className="mb-3">
+      <ErrorAviso error={error} />
+      <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(f); }} className="grid sm:grid-cols-2 gap-4">
+        <Campo etiqueta="Nombre o razón social">
+          <input className="campo" value={f.nombre} onChange={set('nombre')} required />
+        </Campo>
+        <Campo etiqueta="NIT">
+          <input className="campo" value={f.nit} onChange={set('nit')} />
+        </Campo>
+        <Campo etiqueta="Régimen fiscal">
+          <input className="campo" value={f.regimenFiscal} onChange={set('regimenFiscal')} placeholder="Ej. Opcional simplificado sobre ingresos" />
+        </Campo>
+        <Campo etiqueta="Moneda base">
+          <input className="campo" value="GTQ (quetzales)" readOnly aria-readonly="true" />
+        </Campo>
+        <div className="sm:col-span-2">
+          <Campo etiqueta="Dirección fiscal">
+            <input className="campo" value={f.direccion} onChange={set('direccion')} />
+          </Campo>
+        </div>
+        <div className="sm:col-span-2 flex items-center gap-3">
+          <button className="boton" disabled={guardar.isPending || !form}>Guardar datos</button>
+          {guardado && <Guardado />}
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+// Logos de Toro: versión para modo oscuro y para modo claro (PNG o SVG)
 function SeccionLogos({ config }) {
   const qc = useQueryClient();
   const [error, setError] = useState(null);
@@ -146,7 +199,7 @@ function SeccionLogos({ config }) {
 
   return (
     <Panel
-      titulo="Logo de la empresa"
+      titulo="Logo de Toro"
       subtitulo="Se muestra en la barra lateral y en la pantalla de inicio de sesión. Sin logo, se usa el texto como respaldo."
       accion={guardadoLogo && <Guardado />}
       className="mb-3"
@@ -360,7 +413,6 @@ function SeccionBackups() {
 export default function Configuracion() {
   const qc = useQueryClient();
   const { esAdmin, usuario: usuarioActual } = useAuth();
-  const { empresas } = useEmpresa();
   const [valores, setValores] = useState(null);
   const [editandoUsuario, setEditandoUsuario] = useState(null);
   const [eliminandoUsuario, setEliminandoUsuario] = useState(null);
@@ -383,25 +435,24 @@ export default function Configuracion() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['config'] }); setGuardado(true); setTimeout(() => setGuardado(false), 2500); },
     onError: (err) => setError(mensajeError(err)),
   });
-  // Abrir edición: carga los permisos actuales (empresas + restricción) del usuario.
+  // Abrir edición: carga la restricción financiera actual del usuario.
   const abrirEdicion = async (u) => {
     setError(null);
     try {
       const { data: p } = await api.get(`/config/usuarios/${u.id}/permisos`);
-      setEditandoUsuario({ ...u, empresaIds: p.empresaIds, restriccionFinanciera: p.restriccionFinanciera });
+      setEditandoUsuario({ ...u, restriccionFinanciera: p.restriccionFinanciera });
     } catch {
-      setEditandoUsuario({ ...u, empresaIds: [], restriccionFinanciera: !!u.restriccionFinanciera });
+      setEditandoUsuario({ ...u, restriccionFinanciera: !!u.restriccionFinanciera });
     }
   };
 
   const guardarUsuario = useMutation({
     // Existente: PUT de datos/rol (con anti-lockout en backend) + PUT de permisos
-    // (empresas + restricción). Nuevo: un solo POST con todo (empresas requeridas).
+    // (restricción financiera). Nuevo: un solo POST con todo.
     mutationFn: async (u) => {
       if (!u.id) return (await api.post('/config/usuarios', u)).data;
       await api.put(`/config/usuarios/${u.id}`, u);
       const { data: resumen } = await api.put(`/config/usuarios/${u.id}/permisos`, {
-        empresaIds: u.empresaIds,
         restriccionFinanciera: u.restriccionFinanciera,
       });
       return resumen;
@@ -414,7 +465,7 @@ export default function Configuracion() {
         // Feedback claro: qué acceso le quedó al colaborador
         const acceso = resumen.rol === 'ADMIN'
           ? 'Administrador · acceso total'
-          : `${resumen.rol === 'EDITOR' ? 'Editor' : 'Lector'} · ${Array.isArray(resumen.empresas) ? resumen.empresas.join(', ') : resumen.empresas}${resumen.restriccionFinanciera ? ' · sin visibilidad financiera' : ''}`;
+          : `${resumen.rol === 'EDITOR' ? 'Editor' : 'Lector'} · ${resumen.restriccionFinanciera ? 'sin visibilidad financiera' : 'con datos financieros'}`;
         setMsgUsuarios({ ok: true, t: `${u.nombre}: ${acceso}` });
       }
       setEditandoUsuario(null); setError(null);
@@ -466,6 +517,8 @@ export default function Configuracion() {
         </form>
       </Panel>
 
+      <SeccionDatosToro />
+
       <SeccionLogos config={config} />
 
       <SeccionAlmacenamiento />
@@ -489,7 +542,7 @@ export default function Configuracion() {
         titulo="Usuarios y permisos"
         subtitulo="Administrador: todo. Editor: opera el sistema sin tocar usuarios ni configuración. Lector: solo consulta."
         className="mb-3"
-        accion={<button className="boton" onClick={() => setEditandoUsuario({ nombre: '', email: '', rol: 'EDITOR', empresaIds: [], restriccionFinanciera: false })}><Plus aria-hidden="true" /> Nuevo usuario</button>}
+        accion={<button className="boton" onClick={() => setEditandoUsuario({ nombre: '', email: '', rol: 'EDITOR', restriccionFinanciera: false })}><Plus aria-hidden="true" /> Nuevo usuario</button>}
       >
       {msgUsuarios && <Aviso tono={msgUsuarios.ok ? 'success' : 'danger'} className="mb-3">{msgUsuarios.t}</Aviso>}
       <Tabla plana columnas={['Usuario', 'Rol', 'Estado', '']}>
@@ -544,12 +597,7 @@ export default function Configuracion() {
           // Anti-lockout (espejo del backend): ¿este usuario es el único Admin activo?
           const esUltimoAdmin = rolOriginal === 'ADMIN' && !usuarios.some((x) => x.rol === 'ADMIN' && x.activo && x.id !== u.id);
           const degradaUltimoAdmin = esUltimoAdmin && !esRolAdmin;
-          const sinEmpresas = !esRolAdmin && (u.empresaIds || []).length === 0;
-          const bloqueado = degradaUltimoAdmin || sinEmpresas;
-          const toggleEmpresa = (id) => setEditandoUsuario({
-            ...u,
-            empresaIds: (u.empresaIds || []).includes(id) ? u.empresaIds.filter((e) => e !== id) : [...(u.empresaIds || []), id],
-          });
+          const bloqueado = degradaUltimoAdmin;
           return (
           <form onSubmit={(e) => { e.preventDefault(); if (!bloqueado) guardarUsuario.mutate(u); }} className="space-y-3">
             <ErrorAviso error={error} />
@@ -569,7 +617,7 @@ export default function Configuracion() {
               </Campo>
             </div>
             {promocionAAdmin && (
-              <Aviso tono="warning">Administrador tiene acceso total al sistema: todas las empresas, datos financieros, configuración y usuarios.</Aviso>
+              <Aviso tono="warning">Administrador tiene acceso total al sistema: datos financieros, configuración y usuarios.</Aviso>
             )}
             {degradaUltimoAdmin && (
               <Aviso tono="danger">Es el único administrador activo del sistema: no puede perder el rol Admin.</Aviso>
@@ -580,33 +628,17 @@ export default function Configuracion() {
               <legend className="sr-only">Permisos y acceso</legend>
               <div className="text-sm font-semibold" aria-hidden="true">Permisos y acceso</div>
               {config.permisosGranulares === false && (
-                <Aviso tono="info">Los permisos granulares están desactivados actualmente; estas asignaciones quedan guardadas para cuando se activen.</Aviso>
+                <Aviso tono="info">Los permisos granulares están desactivados actualmente; esta restricción queda guardada para cuando se activen.</Aviso>
               )}
               {esRolAdmin ? (
                 <p className="text-xs text-tg-muted">
-                  Admin tiene acceso total: ve todas las empresas y los datos financieros. No es restringible por diseño.
+                  Admin tiene acceso total, incluidos los datos financieros. No es restringible por diseño.
                 </p>
               ) : (
-                <>
-                  <div>
-                    <div className="etiqueta" id="empresas-acceso">Empresas a las que accede</div>
-                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-1" role="group" aria-labelledby="empresas-acceso">
-                      {empresas.map((e) => (
-                        <label key={e.id} className="flex items-center gap-2 text-sm min-h-[40px] cursor-pointer">
-                          <input type="checkbox" checked={(u.empresaIds || []).includes(e.id)} onChange={() => toggleEmpresa(e.id)} />
-                          {e.nombre}
-                        </label>
-                      ))}
-                    </div>
-                    {sinEmpresas && (
-                      <p className="text-xs text-tg-danger mt-1.5">Asigna al menos una empresa: sin empresas no vería ningún dato.</p>
-                    )}
-                  </div>
-                  <div className="tg-ajuste !min-h-0 !py-1">
-                    <span className="text-sm">Ocultar montos y datos financieros</span>
-                    <Interruptor activo={!!u.restriccionFinanciera} onCambiar={(val) => setEditandoUsuario({ ...u, restriccionFinanciera: val })} etiquetas={['Sí', 'No']} nombre="Ocultar montos y datos financieros" />
-                  </div>
-                </>
+                <div className="tg-ajuste !min-h-0 !py-1">
+                  <span className="text-sm">Ocultar montos y datos financieros</span>
+                  <Interruptor activo={!!u.restriccionFinanciera} onCambiar={(val) => setEditandoUsuario({ ...u, restriccionFinanciera: val })} etiquetas={['Sí', 'No']} nombre="Ocultar montos y datos financieros" />
+                </div>
               )}
             </fieldset>
 

@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaCorta, fechaInput } from '../utils/formato';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, CalcDropdown, CALCULOS, Segmentado, Interruptor } from '../components/ui/Basicos';
+
+const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 const aGTQ = (m, moneda, tc) => (moneda === 'USD' ? Number(m || 0) * tc : Number(m || 0));
 // Estado → tono del badge (FINALIZADA queda neutro)
@@ -19,7 +20,6 @@ export default function Campanias() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { puedeEditar } = useAuth();
-  const { filtro } = useEmpresa();
   const [pautaFiltro, setPautaFiltro] = usePersistedState('campanias.pauta', '');
   const [estado, setEstado] = usePersistedState('campanias.estado', 'TODAS');
   const [desde, setDesde] = usePersistedState('campanias.desde', '');
@@ -30,7 +30,7 @@ export default function Campanias() {
   const [eliminando, setEliminando] = useState(null);
   const [error, setError] = useState(null);
 
-  const params = { ...filtro };
+  const params = {};
   if (pautaFiltro) params.pautaId = pautaFiltro;
   if (estado !== 'TODAS') params.estado = estado;
   if (desde) params.desde = desde;
@@ -40,7 +40,7 @@ export default function Campanias() {
     queryKey: ['campanias', params],
     queryFn: () => api.get('/campanias', { params }).then((r) => r.data),
   });
-  const { data: pautas = [] } = useQuery({ queryKey: ['pautas', filtro], queryFn: () => api.get('/pautas', { params: filtro }).then((r) => r.data) });
+  const { data: pautas = [] } = useQuery({ queryKey: ['pautas', {}], queryFn: () => api.get('/pautas').then((r) => r.data) });
   const { data: config } = useQuery({ queryKey: ['config'], queryFn: () => api.get('/config').then((r) => r.data) });
   const tipoCambio = Number(config?.tipoCambio) || 7.8;
 
@@ -53,7 +53,7 @@ export default function Campanias() {
     mutationFn: (id) => api.delete(`/campanias/${id}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['campanias'] }); setEliminando(null); },
   });
-  // Activa/desactiva una campaña (toggle de estado, igual que el de Empresas)
+  // Activa/desactiva una campaña (toggle de estado, igual que el de Clientes)
   const cambiarEstado = useMutation({
     mutationFn: ({ c, estado }) => api.patch(`/campanias/${c.id}`, { ...c, estado }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campanias'] }),
@@ -159,7 +159,7 @@ export default function Campanias() {
             <Campo etiqueta="Pauta asociada">
               <select className="campo" value={editando.pautaId} onChange={(e) => setEditando({ ...editando, pautaId: e.target.value })} required>
                 <option value="">— Elegir pauta —</option>
-                {pautas.map((p) => <option key={p.id} value={p.id}>{p.nombre} — {p.empresa.nombre}</option>)}
+                {pautas.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {MESES_CORTOS[p.mes - 1]} {p.anio}</option>)}
               </select>
             </Campo>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">

@@ -10,11 +10,11 @@ import { Flotante, enfocarItem } from './ui/Capas';
 const ETAPA_NOMBRE = Object.fromEntries(ETAPAS_VENTA.map((e) => [e.id, e.nombre]));
 
 // Panel lateral deslizable de un contacto (mismo patrón que el de Ventas).
-export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
+export default function PanelContacto({ contacto: c, onCerrar }) {
   const qc = useQueryClient();
   const [f, setF] = useState({
     nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '',
-    empresaId: c.empresaId ?? '', notas: c.notas || '', estado: c.estado,
+    notas: c.notas || '', estado: c.estado,
   });
   const [buscaOport, setBuscaOport] = useState('');
   const anclaOport = useRef(null);
@@ -45,7 +45,10 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
     ? oportunidades.filter((o) => !asociadas.includes(o) && o.nombre.toLowerCase().includes(buscaOport.toLowerCase())).slice(0, 8)
     : [];
 
-  const valorOport = (o) => dinero(Number(o.valorEstimado || 0) * (o.moneda === 'USD' ? 7.8 : 1));
+  // Tipo de cambio configurado (antes un 7.8 fijo)
+  const { data: config } = useQuery({ queryKey: ['config'], queryFn: () => api.get('/config').then((r) => r.data) });
+  const tipoCambio = Number(config?.tipoCambio) || 7.8;
+  const valorOport = (o) => dinero(Number(o.valorEstimado || 0) * (o.moneda === 'USD' ? tipoCambio : 1));
 
   return (
     <Cajon
@@ -68,12 +71,6 @@ export default function PanelContacto({ contacto: c, empresas, onCerrar }) {
             <Campo etiqueta="Correo"><input type="email" className="campo" value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></Campo>
             <Campo etiqueta="Teléfono"><input className="campo" value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></Campo>
           </div>
-          <Campo etiqueta="Empresa">
-            <select className="campo" value={f.empresaId} onChange={(e) => setF({ ...f, empresaId: e.target.value })}>
-              <option value="">— Sin empresa —</option>
-              {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-            </select>
-          </Campo>
           <Campo etiqueta="Notas"><textarea className="campo" rows={3} value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} /></Campo>
           <button className="boton" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar cambios</button>
         </section>

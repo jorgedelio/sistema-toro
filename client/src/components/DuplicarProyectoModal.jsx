@@ -12,12 +12,10 @@ export default function DuplicarProyectoModal({ proyecto, onCerrar }) {
   const toast = useToast();
   const [error, setError] = useState(null);
 
-  const { data: empresas = [] } = useQuery({ queryKey: ['empresas'], queryFn: () => api.get('/empresas').then((r) => r.data) });
   const { data: clientes = [] } = useQuery({ queryKey: ['clientes', {}], queryFn: () => api.get('/clientes').then((r) => r.data) });
 
   const [f, setF] = useState(() => ({
     nombre: `${proyecto.nombre} (copia)`,
-    empresaId: proyecto.empresaId,
     clienteId: proyecto.clienteId,
     tipo: proyecto.tipo,
     valorTotal: Number(proyecto.valorTotal),
@@ -39,8 +37,6 @@ export default function DuplicarProyectoModal({ proyecto, onCerrar }) {
     onError: (err) => setError(mensajeError(err)),
   });
 
-  const clientesEmp = clientes.filter((c) => c.empresaId === Number(f.empresaId));
-
   return (
     <Modal abierto titulo="Duplicar proyecto" onCerrar={onCerrar} ancho="max-w-2xl">
       <form onSubmit={(e) => { e.preventDefault(); duplicar.mutate(); }} className="space-y-3">
@@ -49,14 +45,9 @@ export default function DuplicarProyectoModal({ proyecto, onCerrar }) {
           <input className="campo" value={f.nombre} onChange={(e) => set('nombre', e.target.value)} required />
         </Campo>
         <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="Empresa">
-            <select className="campo" value={f.empresaId} onChange={(e) => set('empresaId', Number(e.target.value))}>
-              {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-            </select>
-          </Campo>
           <Campo etiqueta="Cliente">
             <select className="campo" value={f.clienteId} onChange={(e) => set('clienteId', Number(e.target.value))}>
-              {clientesEmp.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </Campo>
           <Campo etiqueta="Tipo">

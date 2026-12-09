@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { dinero } from '../utils/formato';
 import { ArrowRight, BarChart3, FilePen, RefreshCw, Send, Sparkles } from 'lucide-react';
 import { Titulo, Cargando, ErrorAviso, Badge, Aviso, Panel, Segmentado } from '../components/ui/Basicos';
@@ -44,14 +43,13 @@ export default function AsistenteIA() {
 
 function Cotizador() {
   const navigate = useNavigate();
-  const { empresaActual } = useEmpresa();
   const { puedeEditar } = useAuth();
   const [brief, setBrief] = useState('');
   const [borrador, setBorrador] = useState(null);
   const [error, setError] = useState(null);
 
   const generar = useMutation({
-    mutationFn: () => api.post('/ia/cotizacion', { brief, empresaNombre: empresaActual?.nombre }).then((r) => r.data),
+    mutationFn: () => api.post('/ia/cotizacion', { brief }).then((r) => r.data),
     onSuccess: (data) => { setBorrador(data); setError(null); },
     onError: (err) => setError(mensajeError(err)),
   });
@@ -218,7 +216,7 @@ function Prospeccion() {
           <ul className="divide-y divide-tg-line text-sm">
             {(data.clientesDormidos || data.dormidos || []).map((c, i) => (
               <li key={i} className="py-2.5 first:pt-0 last:pb-0">
-                <span className="font-semibold">{c.nombre}</span> <span className="text-tg-muted">· {c.empresa?.nombre || c.empresa}</span>
+                <span className="font-semibold">{c.nombre}</span>
                 {c.ultimoProyecto && <div className="text-xs text-tg-muted mt-0.5">Último: {c.ultimoProyecto.nombre} ({c.ultimoProyecto.estado.charAt(0) + c.ultimoProyecto.estado.slice(1).toLowerCase()})</div>}
               </li>
             ))}

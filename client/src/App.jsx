@@ -6,7 +6,6 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import CrearContrasena from './pages/CrearContrasena';
 import Dashboard from './pages/Dashboard';
-import Empresas from './pages/Empresas';
 import Clientes from './pages/Clientes';
 import ClienteFicha from './pages/ClienteFicha';
 import Colaboradores from './pages/Colaboradores';
@@ -53,7 +52,6 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<Dashboard />} />
-        <Route path="/empresas" element={<Empresas />} />
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/clientes/:id" element={<ClienteFicha />} />
         <Route path="/colaboradores" element={<Colaboradores />} />

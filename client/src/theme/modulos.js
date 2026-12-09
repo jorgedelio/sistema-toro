@@ -2,14 +2,13 @@
 // monocromáticos (currentColor dentro de un chip de vidrio neutro, .tg-chip-icono):
 // desde el rediseño de navegación ya no hay color por módulo.
 import {
-  LayoutDashboard, Building2, Users, FolderKanban, FileText, Receipt, UserCheck,
+  LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Boxes, Megaphone, BarChart2, LineChart, PieChart,
   Sparkles, Settings, Trash2,
 } from 'lucide-react';
 
 export const MODULOS = {
   '/':              { nombre: 'Dashboard',     Icono: LayoutDashboard },
-  '/empresas':      { nombre: 'Empresas',      Icono: Building2 },
   '/clientes':      { nombre: 'Clientes',      Icono: Users },
   '/proyectos':     { nombre: 'Proyectos',     Icono: FolderKanban },
   '/facturas':      { nombre: 'Facturas',      Icono: FileText },
@@ -31,7 +30,6 @@ export const MODULOS = {
 
 // Módulo de origen de cada tipo de elemento de la papelera (para su ícono)
 export const MODULO_POR_MODELO = {
-  empresa:     MODULOS['/empresas'],
   cliente:     MODULOS['/clientes'],
   colaborador: MODULOS['/colaboradores'],
   oportunidad: MODULOS['/pipeline'],

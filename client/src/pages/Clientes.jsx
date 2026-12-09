@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { Upload, Download, Plus, Search } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor, Aviso, Paginacion } from '../components/ui/Basicos';
 
@@ -28,7 +27,6 @@ export default function Clientes() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { puedeEditar } = useAuth();
-  const { filtro, empresas, empresaId } = useEmpresa();
   const [editando, setEditando] = useState(null);
   const [eliminando, setEliminando] = useState(null);
   const [importar, setImportar] = useState(null); // { texto } cuando el modal está abierto
@@ -39,21 +37,18 @@ export default function Clientes() {
   const [errorEliminar, setErrorEliminar] = useState(null);
   const [params, setParams] = useSearchParams();
 
-  // Filtros (búsqueda / estado / empresa) persistidos en localStorage.
-  const filtrosIni = (() => { try { return { search: '', estado: '', empresa: '', ...(JSON.parse(localStorage.getItem('clientes-filtros') || 'null') || {}) }; } catch { return { search: '', estado: '', empresa: '' }; } })();
+  // Filtros (búsqueda / estado) persistidos en localStorage.
+  const filtrosIni = (() => { try { return { search: '', estado: '', ...(JSON.parse(localStorage.getItem('clientes-filtros') || 'null') || {}) }; } catch { return { search: '', estado: '' }; } })();
   const [search, setSearch] = useState(filtrosIni.search);
   const [estadoF, setEstadoF] = useState(filtrosIni.estado); // '' | 'true' | 'false'
-  const [empresaF, setEmpresaF] = useState(filtrosIni.empresa);
-  useEffect(() => { localStorage.setItem('clientes-filtros', JSON.stringify({ search, estado: estadoF, empresa: empresaF })); }, [search, estadoF, empresaF]);
-  const hayFiltros = !!(search || estadoF || empresaF);
-  const limpiarFiltros = () => { setSearch(''); setEstadoF(''); setEmpresaF(''); };
+  useEffect(() => { localStorage.setItem('clientes-filtros', JSON.stringify({ search, estado: estadoF })); }, [search, estadoF]);
+  const hayFiltros = !!(search || estadoF);
+  const limpiarFiltros = () => { setSearch(''); setEstadoF(''); };
 
   // El filtrado se hace en el backend (hay muchos clientes paginados).
   const paramsClientes = {};
   if (search) paramsClientes.search = search;
   if (estadoF) paramsClientes.activo = estadoF;
-  const empId = empresaF || filtro.empresaId;
-  if (empId) paramsClientes.empresaId = empId;
 
   const { data: clientes, isLoading } = useQuery({
     queryKey: ['clientes', paramsClientes],
@@ -62,7 +57,7 @@ export default function Clientes() {
   });
 
   // Paginación (10 por defecto). Volver a la pág. 1 al cambiar filtros o tamaño.
-  useEffect(() => { setPage(1); }, [search, estadoF, empresaF, pageSize, filtro]);
+  useEffect(() => { setPage(1); }, [search, estadoF, pageSize]);
   const total = clientes?.length || 0;
   const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
   const paginaActual = Math.min(page, totalPaginas);
@@ -71,7 +66,7 @@ export default function Clientes() {
   const clientesPagina = (clientes || []).slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
 
   const exportarCSV = async () => {
-    const res = await api.get('/clientes/exportar', { params: filtro, responseType: 'blob' });
+    const res = await api.get('/clientes/exportar', { responseType: 'blob' });
     const url = URL.createObjectURL(res.data);
     const a = document.createElement('a');
     a.href = url; a.download = 'clientes-toro.csv';
@@ -138,14 +133,14 @@ export default function Clientes() {
     importarMut.mutate(lista);
   };
 
-  const nuevo = () => setEditando({ nombre: '', empresaId: empresaId || empresas[0]?.id, contacto: '', email: '', telefono: '', nit: '', notas: '' });
+  const nuevo = () => setEditando({ nombre: '', contacto: '', email: '', telefono: '', nit: '', notas: '' });
 
   if (isLoading) return <Cargando />;
 
   return (
     <div>
       <Titulo
-        descripcion="Cartera de clientes por empresa, con sus proyectos y oportunidades."
+        descripcion="Cartera de clientes, con sus proyectos y oportunidades."
         accion={puedeEditar && (
           <>
             <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>
@@ -178,23 +173,15 @@ export default function Clientes() {
             <option value="false">Inactivo</option>
           </select>
         </div>
-        <div>
-          <label className="etiqueta" htmlFor="clientes-empresa">Empresa</label>
-          <select id="clientes-empresa" className="campo !w-auto text-sm" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
-            <option value="">Todas</option>
-            {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
-        </div>
         {hayFiltros && <button className="boton-secundario" onClick={limpiarFiltros}>Limpiar filtros</button>}
       </div>
 
       {clientes.length === 0 ? <Vacio>{hayFiltros ? 'No hay clientes con estos filtros.' : 'Aún no hay clientes. Crea el primero.'}</Vacio> : (
         <>
-        <Tabla columnas={['Nombre', 'Empresa', 'Contacto', 'Proyectos', 'Oportunidades', 'Estado', '']}>
+        <Tabla columnas={['Nombre', 'Contacto', 'Proyectos', 'Oportunidades', 'Estado', '']}>
           {clientesPagina.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/clientes/${c.id}`)}>
               <Celda className="font-semibold">{c.nombre}</Celda>
-              <Celda>{c.empresa.nombre}</Celda>
               <Celda>{c.contacto || c.email || '—'}</Celda>
               <Celda>{c._count.proyectos}</Celda>
               <Celda>{c._count.oportunidades}</Celda>
@@ -236,11 +223,6 @@ export default function Clientes() {
             <div className="grid grid-cols-2 gap-3">
               <Campo etiqueta="Nombre">
                 <input className="campo" value={editando.nombre} onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} required />
-              </Campo>
-              <Campo etiqueta="Empresa">
-                <select className="campo" value={editando.empresaId} onChange={(e) => setEditando({ ...editando, empresaId: Number(e.target.value) })}>
-                  {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-                </select>
               </Campo>
               <Campo etiqueta="Persona de contacto">
                 <input className="campo" value={editando.contacto || ''} onChange={(e) => setEditando({ ...editando, contacto: e.target.value })} />
@@ -289,12 +271,11 @@ export default function Clientes() {
             <ErrorAviso error={error} />
             <p className="text-sm text-tg-muted">
               Pega un arreglo JSON o un CSV. Se detecta automáticamente el formato nativo
-              (nombre, empresaId, contactoPrincipal, estado) o el de HubSpot Empresas
-              ("Nombre de la empresa", …).
+              (nombre, contactoPrincipal, estado) o el exportado de HubSpot (Companies).
             </p>
             <textarea
               className="campo font-mono text-xs" rows={8}
-              placeholder={'nombre,empresaId,contactoPrincipal,estado\n— o CSV de HubSpot Empresas —'}
+              placeholder={'nombre,contactoPrincipal,estado\n— o CSV de HubSpot (Companies) —'}
               value={importar.texto}
               onChange={(e) => setImportar({ texto: e.target.value })}
             />

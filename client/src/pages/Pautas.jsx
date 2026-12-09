@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero } from '../utils/formato';
 import { Plus, X } from 'lucide-react';
@@ -13,13 +12,13 @@ export const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Juni
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const aGTQ = (monto, moneda, tc) => (moneda === 'USD' ? Number(monto || 0) * tc : Number(monto || 0));
 
-const nuevaPauta = (empresaId) => ({
-  nombre: '', empresaId: empresaId || '', mes: new Date().getMonth() + 1, anio: new Date().getFullYear(),
+const nuevaPauta = () => ({
+  nombre: '', mes: new Date().getMonth() + 1, anio: new Date().getFullYear(),
   leads: '', pedidos: '', ventas: '', comision: '', meta: '', moneda: 'GTQ', campanias: [],
 });
 
 // Campos comunes de la pauta (compartidos por crear y editar)
-function CamposPauta({ v, set, empresas, editando }) {
+function CamposPauta({ v, set, editando }) {
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
       <div className="min-[480px]:col-span-2">
@@ -27,12 +26,6 @@ function CamposPauta({ v, set, empresas, editando }) {
           <input className="campo" value={v.nombre} onChange={(e) => set({ ...v, nombre: e.target.value })} required />
         </Campo>
       </div>
-      <Campo etiqueta="Empresa">
-        <select className="campo" value={v.empresaId} onChange={(e) => set({ ...v, empresaId: Number(e.target.value) })} required>
-          <option value="">— Elegir —</option>
-          {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-        </select>
-      </Campo>
       <Campo etiqueta="Moneda">
         <select className="campo" value={v.moneda} onChange={(e) => set({ ...v, moneda: e.target.value })}>
           <option value="GTQ">GTQ</option>
@@ -65,7 +58,6 @@ export default function Pautas() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { puedeEditar } = useAuth();
-  const { filtro, empresas, empresaId } = useEmpresa();
   const [anioFiltro, setAnioFiltro] = usePersistedState('pautas.anio', '');
   const [mesFiltro, setMesFiltro] = usePersistedState('pautas.mes', '');
   const [calculo, setCalculo] = usePersistedState('pautas.calculo', 'SUMA');
@@ -76,7 +68,7 @@ export default function Pautas() {
   const [error, setError] = useState(null);
   const [errorEliminar, setErrorEliminar] = useState(null);
 
-  const params = { ...filtro };
+  const params = {};
   if (anioFiltro) params.anio = anioFiltro;
   if (mesFiltro) params.mes = mesFiltro;
 
@@ -120,7 +112,7 @@ export default function Pautas() {
     <div>
       <Titulo
         descripcion="Inversión publicitaria por mes: leads, pedidos, ventas y comisión contra la meta."
-        accion={puedeEditar && <button className="boton" onClick={() => { setError(null); setNuevo(nuevaPauta(empresaId)); }}><Plus aria-hidden="true" /> Nueva pauta</button>}
+        accion={puedeEditar && <button className="boton" onClick={() => { setError(null); setNuevo(nuevaPauta()); }}><Plus aria-hidden="true" /> Nueva pauta</button>}
       >
         Pautas
       </Titulo>
@@ -168,17 +160,14 @@ export default function Pautas() {
         >
           {pautas.map((p) => (
             <Fila key={p.id} onClick={() => navigate(`/pautas/${p.id}`)}>
-              <Celda className="min-w-[170px]">
-                <span className="font-semibold">{p.nombre}</span>
-                <div className="text-xs text-tg-muted mt-0.5">{p.empresa.nombre}</div>
-              </Celda>
+              <Celda className="min-w-[170px] font-semibold">{p.nombre}</Celda>
               <Celda className="whitespace-nowrap">{MESES_LARGOS[p.mes - 1]} {p.anio}</Celda>
               <Celda className="tabular-nums">{p.leads}</Celda>
               <Celda className="tabular-nums">{p.pedidos}</Celda>
               <Celda className="font-semibold whitespace-nowrap">{dinero(p.ventas, p.moneda)}</Celda>
               <Celda className="whitespace-nowrap">{Number(p.comision) ? dinero(p.comision, p.moneda) : '—'}</Celda>
               <Celda className="whitespace-nowrap">{dinero(p.meta, p.moneda)}</Celda>
-              <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...p, empresaId: p.empresaId, ventas: Number(p.ventas), comision: Number(p.comision), meta: Number(p.meta) }); }} onEliminar={() => { setErrorEliminar(null); setEliminando(p); }} />}</Celda>
+              <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...p, ventas: Number(p.ventas), comision: Number(p.comision), meta: Number(p.meta) }); }} onEliminar={() => { setErrorEliminar(null); setEliminando(p); }} />}</Celda>
             </Fila>
           ))}
         </Tabla>
@@ -189,7 +178,7 @@ export default function Pautas() {
         {nuevo && (
           <form onSubmit={(e) => { e.preventDefault(); crear.mutate(nuevo); }} className="space-y-3">
             <ErrorAviso error={error} />
-            <CamposPauta v={nuevo} set={setNuevo} empresas={empresas} />
+            <CamposPauta v={nuevo} set={setNuevo} />
 
             {/* Campañas asociadas */}
             <div className="tg-hundida p-3">
@@ -222,7 +211,7 @@ export default function Pautas() {
         {editando && (
           <form onSubmit={(e) => { e.preventDefault(); editar.mutate(editando); }} className="space-y-3">
             <ErrorAviso error={error} />
-            <CamposPauta v={editando} set={setEditando} empresas={empresas} editando />
+            <CamposPauta v={editando} set={setEditando} editando />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="boton-secundario" onClick={() => setEditando(null)}>Cancelar</button>
               <button className="boton" disabled={editar.isPending}>Guardar</button>

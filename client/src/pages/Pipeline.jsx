@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, LayoutList, Kanban as LayoutKanban, Paperclip, Plus, Search, Trash2 } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaCorta, fechaInput, ETAPAS_VENTA } from '../utils/formato';
 import Tablero from '../components/kanban/Tablero';
@@ -27,17 +26,14 @@ const TONOS = {
 
 const COLUMNAS = ETAPAS_VENTA.map((e) => ({ ...e, tono: TONOS[e.id] }));
 const ETAPA_NOMBRE = Object.fromEntries(ETAPAS_VENTA.map((e) => [e.id, e.nombre]));
-const aGTQ = (o) => Number(o.valorEstimado || 0) * (o.moneda === 'USD' ? 7.8 : 1);
 
 export default function Pipeline() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { puedeEditar } = useAuth();
-  const { filtro, empresas, empresaId } = useEmpresa();
   const [vista, setVista] = usePersistedState('ventas.vista', 'panel'); // 'tabla' | 'panel'
   const [search, setSearch] = usePersistedState('ventas.search', '');
   const [etapaF, setEtapaF] = usePersistedState('ventas.etapa', '');
-  const [empresaF, setEmpresaF] = usePersistedState('ventas.empresa', '');
   const [pageSize] = useState(10);
   const [page, setPage] = useState(1);
   const [editando, setEditando] = useState(null);
@@ -47,12 +43,16 @@ export default function Pipeline() {
   const [aviso, setAviso] = useState(null); // resultado de automatización
   const [error, setError] = useState(null);
 
-  useEffect(() => { setPage(1); }, [search, etapaF, empresaF]);
+  useEffect(() => { setPage(1); }, [search, etapaF]);
 
   const { data: oportunidades, isLoading } = useQuery({
-    queryKey: ['oportunidades', filtro],
-    queryFn: () => api.get('/oportunidades', { params: filtro }).then((r) => r.data),
+    queryKey: ['oportunidades'],
+    queryFn: () => api.get('/oportunidades').then((r) => r.data),
   });
+  // Valores en USD → GTQ con el tipo de cambio configurado (antes un 7.8 fijo)
+  const { data: config } = useQuery({ queryKey: ['config'], queryFn: () => api.get('/config').then((r) => r.data) });
+  const tipoCambio = Number(config?.tipoCambio) || 7.8;
+  const aGTQ = (o) => Number(o.valorEstimado || 0) * (o.moneda === 'USD' ? tipoCambio : 1);
   const { data: clientes = [] } = useQuery({
     queryKey: ['clientes', {}],
     queryFn: () => api.get('/clientes').then((r) => r.data),
@@ -107,21 +107,19 @@ export default function Pipeline() {
   };
 
   const nuevaVacia = () => setEditando({
-    nombre: '', empresaId: empresaId || empresas[0]?.id, clienteId: '', tipo: 'PROYECTO',
+    nombre: '', clienteId: '', tipo: 'PROYECTO',
     valorEstimado: '', moneda: 'GTQ', probabilidad: 50, fechaCierreEstimada: '', notas: '',
   });
 
-  const clientesDeEmpresa = clientes.filter((c) => c.empresaId === Number(editando?.empresaId));
   const totalAbierto = oportunidades
     .filter((o) => !['CIERRE_GANADO', 'CIERRE_PERDIDO'].includes(o.etapa))
-    .reduce((s, o) => s + Number(o.valorEstimado) * (o.moneda === 'USD' ? 7.8 : 1), 0);
+    .reduce((s, o) => s + aGTQ(o), 0);
 
-  // Filtros (mismos que Contactos): texto (nombre/cliente), etapa y empresa.
+  // Filtros (mismos que Contactos): texto (nombre/cliente) y etapa.
   const t = search.trim().toLowerCase();
   const filtradas = oportunidades.filter((o) =>
     (!t || o.nombre.toLowerCase().includes(t) || o.cliente.nombre.toLowerCase().includes(t)) &&
-    (!etapaF || o.etapa === etapaF) &&
-    (!empresaF || o.empresa.id === Number(empresaF)));
+    (!etapaF || o.etapa === etapaF));
 
   // Paginación de la vista de tabla (10 por página)
   const totalPaginas = Math.max(1, Math.ceil(filtradas.length / pageSize));
@@ -156,13 +154,6 @@ export default function Pipeline() {
             {ETAPAS_VENTA.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
         </div>
-        <div>
-          <label className="etiqueta" htmlFor="ventas-empresa">Empresa</label>
-          <select id="ventas-empresa" className="campo !w-auto" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
-            <option value="">Todas</option>
-            {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
-        </div>
         <div className="sm:ml-auto">
           <Segmentado
             etiqueta="Vista"
@@ -189,10 +180,7 @@ export default function Pipeline() {
                 {filtradasPagina.map((o) => (
                   <Fila key={o.id} onClick={() => setPanelId(o.id)}>
                     <Celda className="font-semibold min-w-[180px]">{o.nombre}</Celda>
-                    <Celda>
-                      {o.cliente.nombre}
-                      <div className="text-xs text-tg-muted mt-0.5">{o.empresa.nombre}</div>
-                    </Celda>
+                    <Celda>{o.cliente.nombre}</Celda>
                     <Celda><Badge tono={TONOS[o.etapa]}>{ETAPA_NOMBRE[o.etapa] || o.etapa}</Badge></Celda>
                     <Celda className="font-semibold whitespace-nowrap">{dinero(aGTQ(o))}</Celda>
                     <Celda>{o.probabilidad}%</Celda>
@@ -220,7 +208,7 @@ export default function Pipeline() {
         columnaDe={(o) => o.etapa}
         alMover={alMover}
         deshabilitado={!puedeEditar}
-        resumenColumna={(lista) => (lista.length ? dinero(lista.reduce((s, o) => s + Number(o.valorEstimado) * (o.moneda === 'USD' ? 7.8 : 1), 0)) : null)}
+        resumenColumna={(lista) => (lista.length ? dinero(lista.reduce((s, o) => s + aGTQ(o), 0)) : null)}
         renderTarjeta={(o) => (
           <div onClick={() => setPanelId(o.id)} className="cursor-pointer">
             <div className="flex items-start justify-between gap-1">
@@ -236,7 +224,7 @@ export default function Pipeline() {
                 ><Trash2 /></button>
               )}
             </div>
-            <div className="text-xs mt-0.5"><span className="text-tg-accent-text font-medium">{o.cliente.nombre}</span> <span className="text-tg-muted">· {o.empresa.nombre}</span></div>
+            <div className="text-xs mt-0.5"><span className="text-tg-accent-text font-medium">{o.cliente.nombre}</span></div>
             <div className="flex items-center gap-2 mt-2">
               <Badge tono={o.tipo === 'RECURRENTE' ? 'accent' : 'info'}>{o.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}</Badge>
               <span className="text-sm font-bold tabular-nums">{dinero(o.valorEstimado, o.moneda)}</span>
@@ -288,14 +276,9 @@ export default function Pipeline() {
               <input className="campo" value={editando.nombre} onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} required />
             </Campo>
             <div className="grid grid-cols-2 gap-3">
-              <Campo etiqueta="Empresa">
-                <select className="campo" value={editando.empresaId} onChange={(e) => setEditando({ ...editando, empresaId: Number(e.target.value), clienteId: '' })}>
-                  {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-                </select>
-              </Campo>
               <Campo etiqueta="Cliente">
                 <ClienteAutocomplete
-                  clientes={clientesDeEmpresa}
+                  clientes={clientes}
                   value={editando.clienteId}
                   onChange={(id) => setEditando({ ...editando, clienteId: id === '' ? '' : Number(id) })}
                   required

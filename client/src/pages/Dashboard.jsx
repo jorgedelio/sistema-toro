@@ -1,9 +1,8 @@
 import { useEffect, useId, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ComposedChart, Area, Line, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { ComposedChart, Area, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { api } from '../api/client';
-import { useEmpresa } from '../context/EmpresaContext';
 import { dinero, dineroCorto, MESES } from '../utils/formato';
 import { Titulo, Panel, Segmentado } from '../components/ui/Basicos';
 import { Flotante } from '../components/ui/Capas';
@@ -17,8 +16,8 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
 const pad = (n) => String(n).padStart(2, '0');
 
 // Series del ingreso con su color de marca (ver components/charts): recurrente =
-// naranja (piso firme), proyecto = vino, variable = ocre; la utilidad, en "éxito".
-const coloresIngreso = (C) => ({ Recurrente: C.naranja, Proyecto: C.vino, Variable: C.ocre, Utilidad: C.exito });
+// naranja (piso firme), proyecto = vino; la utilidad, en "éxito".
+const coloresIngreso = (C) => ({ Recurrente: C.naranja, Proyecto: C.vino, Utilidad: C.exito });
 
 // Formatos para el count-up (reciben el número intermedio de la animación)
 const fDinero = (v) => dinero(v);
@@ -27,7 +26,7 @@ const fEntero = (v) => String(Math.round(v));
 // Trayectoria: todas las series del mes con su color y monto.
 function TooltipTrayectoria({ active, payload, label }) {
   if (!active || !payload?.length) return null;
-  const orden = ['Recurrente', 'Proyecto', 'Variable', 'Utilidad'];
+  const orden = ['Recurrente', 'Proyecto', 'Utilidad'];
   const items = payload.slice().sort((a, b) => orden.indexOf(a.name) - orden.indexOf(b.name));
   return (
     <TooltipCard>
@@ -158,7 +157,6 @@ const filtrosGuardados = () => {
 };
 
 export default function Dashboard() {
-  const { filtro } = useEmpresa();
   const { SUP, EJE, COLORES, grid, eje, cursor, anim } = useChartTheme();
   const COLOR = coloresIngreso(COLORES);
   const qc = useQueryClient();
@@ -184,8 +182,8 @@ export default function Dashboard() {
   }, [clienteId, anio, mes, desde, hasta]);
 
   const { data: clientes = [] } = useQuery({
-    queryKey: ['clientes', filtro],
-    queryFn: () => api.get('/clientes', { params: filtro }).then((r) => r.data),
+    queryKey: ['clientes', {}],
+    queryFn: () => api.get('/clientes').then((r) => r.data),
   });
   const clientesActivos = clientes.filter((c) => c.activo);
 
@@ -194,7 +192,7 @@ export default function Dashboard() {
     queryFn: () => api.get('/reportes/anios').then((r) => r.data),
   });
 
-  // Si cambia la empresa y el cliente elegido ya no pertenece, se limpia
+  // Si el cliente elegido ya no está activo (o se eliminó), se limpia
   useEffect(() => {
     if (clienteId && !clientesActivos.some((c) => c.id === Number(clienteId))) setClienteId('');
   }, [clienteId, clientesActivos]);
@@ -229,7 +227,7 @@ export default function Dashboard() {
   const cambiarAlcance = (v) => cambiarMes(v === 'anio' ? '' : ultimoMes.current);
 
   const per = periodo();
-  const base = { ...filtro, ...(clienteId ? { clienteId } : {}) };
+  const base = clienteId ? { clienteId } : {};
   const anioGrafica = anio || (per.hasta ? new Date(per.hasta).getFullYear() : anioActual);
 
   const { data: k, isLoading, isError } = useQuery({
@@ -250,11 +248,10 @@ export default function Dashboard() {
   });
 
   // Composición del ingreso del período (dona + franja del panel principal)
-  const comp = composicion || { recurrente: 0, proyecto: 0, variable: 0, total: 0 };
+  const comp = composicion || { recurrente: 0, proyecto: 0, total: 0 };
   const filasComp = [
     { nombre: 'Recurrente', valor: comp.recurrente, color: COLOR.Recurrente },
     { nombre: 'Proyecto', valor: comp.proyecto, color: COLOR.Proyecto },
-    { nombre: 'Variable', valor: comp.variable, color: COLOR.Variable },
   ];
   const datosComp = filasComp.filter((d) => d.valor > 0);
   const pct = (v) => (comp.total > 0 ? Math.round((v / comp.total) * 100) : 0);
@@ -368,7 +365,6 @@ export default function Dashboard() {
                     nombre: MESES[m.mes - 1],
                     Recurrente: m.ingresoRecurrente,
                     Proyecto: m.ingresoProyecto,
-                    Variable: m.ingresoVariable || 0,
                     Utilidad: m.utilidad,
                   }))}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
@@ -389,7 +385,6 @@ export default function Dashboard() {
                   <Tooltip content={<TooltipTrayectoria />} cursor={cursor} />
                   <Area type="monotone" dataKey="Recurrente" stackId="ingreso" stroke={COLOR.Recurrente} strokeWidth={2.5} fill="url(#gradRecurrente)" activeDot={{ r: 4, fill: SUP, stroke: COLOR.Recurrente, strokeWidth: 2 }} {...anim} />
                   <Area type="monotone" dataKey="Proyecto" stackId="ingreso" stroke={COLOR.Proyecto} strokeWidth={2.5} fill="url(#gradProyecto)" activeDot={{ r: 4, fill: SUP, stroke: COLOR.Proyecto, strokeWidth: 2 }} {...anim} />
-                  <Bar dataKey="Variable" fill={COLOR.Variable} radius={[6, 6, 3, 3]} barSize={14} {...anim} />
                   <Line type="monotone" dataKey="Utilidad" stroke={COLOR.Utilidad} strokeWidth={2.5} strokeDasharray="6 4" dot={{ r: 3, fill: SUP, stroke: COLOR.Utilidad, strokeWidth: 2 }} activeDot={{ r: 5, fill: SUP, stroke: COLOR.Utilidad, strokeWidth: 2.5 }} {...anim} />
                 </ComposedChart>
               </ResponsiveContainer>

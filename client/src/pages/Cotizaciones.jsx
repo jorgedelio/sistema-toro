@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { dinero, fechaCorta, ESTADOS_COTIZACION } from '../utils/formato';
 import { Plus } from 'lucide-react';
 import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, BotonesFila, Confirmar } from '../components/ui/Basicos';
@@ -14,14 +13,13 @@ export default function Cotizaciones() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { filtro } = useEmpresa();
   const [eliminando, setEliminando] = useState(null);
   const [duplicando, setDuplicando] = useState(null);
   const [errorEliminar, setErrorEliminar] = useState(null);
 
   const { data: cotizaciones, isLoading } = useQuery({
-    queryKey: ['cotizaciones', filtro],
-    queryFn: () => api.get('/cotizaciones', { params: filtro }).then((r) => r.data),
+    queryKey: ['cotizaciones'],
+    queryFn: () => api.get('/cotizaciones').then((r) => r.data),
   });
 
   const borrar = useMutation({
@@ -47,10 +45,7 @@ export default function Cotizaciones() {
           {cotizaciones.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/cotizaciones/${c.id}`)}>
               <Celda className="font-semibold whitespace-nowrap">{c.numero}</Celda>
-              <Celda className="min-w-[180px]">
-                {c.cliente.nombre}
-                <div className="text-xs text-tg-muted mt-0.5">{c.empresa.nombre}</div>
-              </Celda>
+              <Celda className="min-w-[180px]">{c.cliente.nombre}</Celda>
               <Celda className="capitalize">{c.plantilla}</Celda>
               <Celda className="font-semibold whitespace-nowrap">{dinero(c.total, c.moneda)}</Celda>
               <Celda className="whitespace-nowrap">{fechaCorta(c.fecha)}</Celda>

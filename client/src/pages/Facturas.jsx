@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaDia } from '../utils/formato';
 import { FileText, Plus, Receipt } from 'lucide-react';
@@ -42,7 +41,6 @@ const verArchivo = async (cuotaId, tipo, idx = 0) => {
 export default function Facturas() {
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { filtro } = useEmpresa();
   const [vista, setVista] = usePersistedState('facturas.vista', 'TODAS');
   const [tipoFiltro, setTipoFiltro] = usePersistedState('facturas.tipo', 'TODOS'); // TODOS | PROYECTO | RECURRENTE (solo activos)
   const [proyectoId, setProyectoId] = usePersistedState('facturas.proyecto', '');
@@ -57,9 +55,9 @@ export default function Facturas() {
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState(null);
 
-  // Filtros de servidor: empresa (global) + proyecto. El filtro por fecha (fecha_pago)
-  // se aplica en cliente con los selectores de Año/Mes.
-  const params = { ...filtro };
+  // Filtro de servidor: proyecto. El filtro por fecha (fecha_pago) se aplica en
+  // cliente con los selectores de Año/Mes.
+  const params = {};
   if (proyectoId) params.proyectoId = proyectoId;
 
   const { data: cuotas, isLoading } = useQuery({
@@ -67,8 +65,8 @@ export default function Facturas() {
     queryFn: () => api.get('/cuotas', { params }).then((r) => r.data),
   });
   const { data: proyectos = [] } = useQuery({
-    queryKey: ['proyectos', filtro],
-    queryFn: () => api.get('/proyectos', { params: filtro }).then((r) => r.data),
+    queryKey: ['proyectos'],
+    queryFn: () => api.get('/proyectos').then((r) => r.data),
   });
   const { data: config } = useQuery({
     queryKey: ['config'],
@@ -194,10 +192,10 @@ export default function Facturas() {
             <Fila key={c.id}>
               <Celda className="whitespace-nowrap">{fechaDia(c.fechaEnvio)}</Celda>
               <Celda className="whitespace-nowrap">{fechaDia(c.fechaPago)}</Celda>
-              {/* Proyecto con cliente y empresa debajo: menos columnas, filas de una línea */}
+              {/* Proyecto con el cliente debajo: menos columnas, filas de una línea */}
               <Celda className="min-w-[200px]">
                 <Link className="tg-enlace" to={`/proyectos/${c.proyectoId}`}>{c.proyecto.nombre}</Link>
-                <div className="text-xs text-tg-muted mt-0.5">{c.proyecto.cliente.nombre} · {c.proyecto.empresa.nombre}</div>
+                <div className="text-xs text-tg-muted mt-0.5">{c.proyecto.cliente.nombre}</div>
               </Celda>
               <Celda>{c.descripcion || `Cuota ${c.numero}`}</Celda>
               <Celda className="font-semibold whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>

@@ -133,7 +133,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
   return (
     <Cajon
       titulo={o.nombre}
-      subtitulo={`${o.cliente?.nombre ?? ''} · ${o.empresa?.nombre ?? ''}`}
+      subtitulo={o.cliente?.nombre ?? ''}
       onCerrar={onCerrar}
       pestanas={TABS}
       pestana={tab}
@@ -155,7 +155,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
             <Campo etiqueta="Cliente">
               <select className="campo" value={f.clienteId} onChange={(e) => set('clienteId', Number(e.target.value))}>
-                {clientes.filter((c) => c.empresaId === o.empresaId).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
             </Campo>
             <Campo etiqueta="Valor estimado">
@@ -184,7 +184,7 @@ export default function PanelOportunidad({ oportunidad: o, onCerrar }) {
               <h3 className="tg-rotulo mb-2">Acciones rápidas</h3>
               <div className="flex flex-wrap gap-2">
                 <button className="boton-secundario" onClick={() => navigate(`/cotizaciones/nueva?oportunidadId=${o.id}`)}><Plus aria-hidden="true" /> Crear cotización</button>
-                <button className="boton-secundario" onClick={() => navigate(`/proyectos?nuevoCliente=${f.clienteId}&empresaId=${o.empresaId}`)}><Plus aria-hidden="true" /> Crear proyecto</button>
+                <button className="boton-secundario" onClick={() => navigate(`/proyectos?nuevoCliente=${f.clienteId}`)}><Plus aria-hidden="true" /> Crear proyecto</button>
               </div>
             </section>
 

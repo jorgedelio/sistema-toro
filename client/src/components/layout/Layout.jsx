@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTema } from '../../context/TemaContext';
-import { useEmpresa } from '../../context/EmpresaContext';
 import Notificaciones from './Notificaciones';
 import MenuUsuario from './MenuUsuario';
 import BusquedaGlobal from './BusquedaGlobal';
@@ -10,7 +9,7 @@ import { IconoSol, IconoLuna } from '../ui/IconosTema';
 import logoVino from '../../assets/toro-wordmark-vino.svg';
 import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
-  LayoutDashboard, Building2, Users, FolderKanban, FileText, Receipt, UserCheck,
+  LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
   UserRound, Menu,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ const SECCIONES = [
     { a: '/', nombre: 'Dashboard', Icono: LayoutDashboard },
   ]},
   { titulo: 'ERP', enlaces: [
-    { a: '/empresas', nombre: 'Empresas', Icono: Building2 },
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
     { a: '/proyectos', nombre: 'Proyectos', Icono: FolderKanban },
     { a: '/facturas', nombre: 'Facturas', Icono: FileText },
@@ -55,22 +53,6 @@ function Marca() {
     <Link to="/" className="tg-marca" aria-label="Toro CRM — ir al inicio">
       <img src={oscuro ? logoCrema : logoVino} alt="" className="tg-marca-logo" draggable={false} />
     </Link>
-  );
-}
-
-function SelectorEmpresa() {
-  const { empresaId, empresas, cambiar } = useEmpresa();
-  return (
-    <select
-      value={empresaId || ''}
-      onChange={(e) => cambiar(e.target.value ? Number(e.target.value) : null)}
-      className="tg-pildora-select"
-      title="Ver datos de una empresa o consolidados"
-      aria-label="Empresa"
-    >
-      <option value="">Todas las empresas</option>
-      {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-    </select>
   );
 }
 
@@ -117,7 +99,6 @@ export default function Layout({ children }) {
           </div>
           <BusquedaGlobal />
           <div className="tg-top-acciones">
-            <span className="tg-solo-escritorio contents"><SelectorEmpresa /></span>
             <span className="tg-solo-escritorio contents"><BotonTema /></span>
             <Notificaciones />
             <MenuUsuario />
@@ -126,9 +107,8 @@ export default function Layout({ children }) {
 
         <div className="tg-cuerpo">
           <AguaSidebar secciones={SECCIONES} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
-            {/* En móvil, el selector de empresa y el tema viven acá (la barra no tiene espacio) */}
+            {/* En móvil, el tema vive acá (la barra no tiene espacio) */}
             <div className="tg-solo-movil items-center gap-2 flex-1 min-w-0">
-              <SelectorEmpresa />
               <BotonTema />
             </div>
           </AguaSidebar>

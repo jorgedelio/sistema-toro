@@ -27,7 +27,7 @@ const TONO_CAMP = { ACTIVA: 'success', PAUSADA: 'warning' };
 const nombreEstado = (e) => e.charAt(0) + e.slice(1).toLowerCase();
 const campaniaVacia = (pautaId, moneda) => ({ nombre: '', pautaId, presupuesto: 0, moneda: moneda || 'GTQ', leads: 0, fechaInicio: new Date().toISOString().slice(0, 10), fechaFin: '', estado: 'ACTIVA' });
 // Costo nuevo asociado a la pauta: tipo "Directo (de una pauta)" con la pauta prellenada
-const costoVacio = (pautaId, empresaId, moneda) => ({ empresaId, pautaId, descripcion: '', monto: '', moneda: moneda || 'GTQ', tipo: 'DIRECTO', periodicidad: 'UNICA', fecha: new Date().toISOString().slice(0, 10) });
+const costoVacio = (pautaId, moneda) => ({ pautaId, descripcion: '', monto: '', moneda: moneda || 'GTQ', tipo: 'DIRECTO', periodicidad: 'UNICA', fecha: new Date().toISOString().slice(0, 10) });
 
 export default function PautaDetalle() {
   const { id } = useParams();
@@ -155,13 +155,13 @@ export default function PautaDetalle() {
     <div>
       <Volver to="/pautas">Pautas</Volver>
       <Titulo
-        descripcion={`${p.empresa.nombre} · ${MESES_LARGOS[p.mes - 1]} ${p.anio}`}
+        descripcion={`${MESES_LARGOS[p.mes - 1]} ${p.anio}`}
         accion={(
           <>
             <button type="button" className="boton-secundario" title="Descargar reporte en PDF" onClick={descargarPDF}>
               <Printer aria-hidden="true" /> Reporte PDF
             </button>
-            {puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditPauta({ ...p, empresaId: p.empresaId }); }} onEliminar={() => setEliminandoPauta(true)} />}
+            {puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditPauta({ ...p }); }} onEliminar={() => setEliminandoPauta(true)} />}
           </>
         )}
       >
@@ -241,7 +241,7 @@ export default function PautaDetalle() {
         titulo="Costos"
         subtitulo={costos.length ? `${costos.length} ${costos.length === 1 ? 'costo' : 'costos'}` : undefined}
         className="mb-3"
-        accion={puedeEditar && <button className="boton-secundario" onClick={() => { setError(null); setCosto(costoVacio(p.id, p.empresaId, moneda)); }}><Plus aria-hidden="true" /> Costo</button>}
+        accion={puedeEditar && <button className="boton-secundario" onClick={() => { setError(null); setCosto(costoVacio(p.id, moneda)); }}><Plus aria-hidden="true" /> Costo</button>}
       >
         {costos.length === 0 ? <p className="text-sm text-tg-muted">Sin costos registrados para esta pauta.</p> : (
           <Tabla

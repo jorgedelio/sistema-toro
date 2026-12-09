@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaCorta } from '../utils/formato';
 import { Plus, X } from 'lucide-react';
@@ -21,7 +20,6 @@ export default function Proyectos() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { puedeEditar } = useAuth();
-  const { filtro, empresas, empresaId } = useEmpresa();
   const [clienteFiltro, setClienteFiltro] = usePersistedState('proyectos.cliente', '');
   const [tipoFiltro, setTipoFiltro] = usePersistedState('proyectos.tipo', 'TODOS');
   const [soloActivos, setSoloActivos] = usePersistedState('proyectos.soloActivos', true);
@@ -34,8 +32,8 @@ export default function Proyectos() {
   const [errorEliminar, setErrorEliminar] = useState(null);
 
   const { data: proyectos, isLoading } = useQuery({
-    queryKey: ['proyectos', filtro],
-    queryFn: () => api.get('/proyectos', { params: filtro }).then((r) => r.data),
+    queryKey: ['proyectos'],
+    queryFn: () => api.get('/proyectos').then((r) => r.data),
   });
   const { data: clientes = [] } = useQuery({
     queryKey: ['clientes', {}],
@@ -65,7 +63,7 @@ export default function Proyectos() {
   });
 
   const abrirNuevo = () => setNuevo({
-    nombre: '', empresaId: empresaId || empresas[0]?.id, clienteId: '', tipo: 'PROYECTO',
+    nombre: '', clienteId: '', tipo: 'PROYECTO',
     valorTotal: '', moneda: 'GTQ', fechaInicio: new Date().toISOString().slice(0, 10),
     fechaFin: '', margenObjetivo: '', numEpisodios: '', notas: '',
     cuotas: [{ descripcion: 'Anticipo 50%', monto: '', fechaVencimiento: '' }, { descripcion: 'Saldo 50%', monto: '', fechaVencimiento: '' }],
@@ -75,9 +73,8 @@ export default function Proyectos() {
   useEffect(() => {
     const nuevoCliente = searchParams.get('nuevoCliente');
     if (!nuevoCliente) return;
-    const emp = searchParams.get('empresaId');
     setNuevo({
-      nombre: '', empresaId: emp ? Number(emp) : (empresaId || empresas[0]?.id), clienteId: Number(nuevoCliente), tipo: 'PROYECTO',
+      nombre: '', clienteId: Number(nuevoCliente), tipo: 'PROYECTO',
       valorTotal: '', moneda: 'GTQ', fechaInicio: new Date().toISOString().slice(0, 10),
       fechaFin: '', margenObjetivo: '', numEpisodios: '', notas: '',
       cuotas: [{ descripcion: 'Anticipo 50%', monto: '', fechaVencimiento: '' }, { descripcion: 'Saldo 50%', monto: '', fechaVencimiento: '' }],
@@ -102,20 +99,18 @@ export default function Proyectos() {
     setNuevo({ ...nuevo, cuotas });
   };
 
-  const clientesDeEmpresa = clientes.filter((c) => c.empresaId === Number(nuevo?.empresaId));
-
   if (isLoading) return <Cargando />;
 
-  // Clientes que tienen proyectos (para el selector), ya filtrados por empresa
+  // Clientes que tienen proyectos (para el selector)
   const clientesConProyectos = [...new Map(
     proyectos.map((p) => [p.cliente.id, p.cliente])
   ).values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
-  // Si el cliente elegido ya no tiene proyectos visibles (p. ej. cambió la empresa), se limpia
+  // Si el cliente elegido ya no tiene proyectos visibles, se limpia
   if (clienteFiltro && !clientesConProyectos.some((c) => c.id === Number(clienteFiltro))) {
     setClienteFiltro('');
   }
 
-  // Filtros combinables: solo proyectos activos + cliente, sobre los ya filtrados por empresa
+  // Filtros combinables: solo proyectos activos + cliente + tipo
   const filtrados = proyectos.filter((p) =>
     (!soloActivos || p.estado === 'ACTIVO') &&
     (!clienteFiltro || p.clienteId === Number(clienteFiltro)) &&
@@ -190,10 +185,7 @@ export default function Proyectos() {
           {filtrados.map((p) => (
             <Fila key={p.id} onClick={() => navigate(`/proyectos/${p.id}`)}>
               <Celda className="font-semibold min-w-[180px]">{p.nombre}</Celda>
-              <Celda className="min-w-[160px]">
-                {p.cliente.nombre}
-                <div className="text-xs text-tg-muted mt-0.5">{p.empresa.nombre}</div>
-              </Celda>
+              <Celda className="min-w-[160px]">{p.cliente.nombre}</Celda>
               <Celda><Badge tono={p.tipo === 'RECURRENTE' ? 'accent' : 'info'}>{p.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}</Badge></Celda>
               <Celda className="whitespace-nowrap">{dinero(p.valorTotal, p.moneda)}{p.tipo === 'RECURRENTE' ? '/mes' : ''}</Celda>
               <Celda className="whitespace-nowrap">{fechaCorta(p.fechaInicio)}</Celda>
@@ -223,15 +215,10 @@ export default function Proyectos() {
               <Campo etiqueta="Nombre del proyecto">
                 <input className="campo" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required />
               </Campo>
-              <Campo etiqueta="Empresa">
-                <select className="campo" value={nuevo.empresaId} onChange={(e) => setNuevo({ ...nuevo, empresaId: Number(e.target.value), clienteId: '' })}>
-                  {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-                </select>
-              </Campo>
               <Campo etiqueta="Cliente">
                 <select className="campo" value={nuevo.clienteId} onChange={(e) => setNuevo({ ...nuevo, clienteId: Number(e.target.value) })} required>
                   <option value="">— Elegir —</option>
-                  {clientesDeEmpresa.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </Campo>
               <Campo etiqueta="Tipo de ingreso">

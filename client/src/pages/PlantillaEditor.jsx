@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePlantillaLogo } from '../hooks/usePlantillaLogo';
 import { Trash2, Upload } from 'lucide-react';
 import { Titulo, Campo, Cargando, ErrorAviso, Volver, Panel, Interruptor } from '../components/ui/Basicos';
@@ -14,7 +13,6 @@ export default function PlantillaEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { empresas } = useEmpresa();
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
   const [errorLogo, setErrorLogo] = useState(null);
@@ -25,11 +23,16 @@ export default function PlantillaEditor() {
     queryKey: ['plantilla', id],
     queryFn: () => api.get(`/plantillas/${id}`).then((r) => r.data),
   });
+  // El emisor del PDF siempre es Toro (Configuración → Datos de Toro)
+  const { data: toro } = useQuery({
+    queryKey: ['config-toro'],
+    queryFn: () => api.get('/config/toro').then((r) => r.data),
+  });
 
   useEffect(() => {
     if (plantilla && !form) {
-      const { empresaEmisora, cotizaciones, creadaEn, logoUrl, ...resto } = plantilla;
-      setForm({ ...resto, empresaEmisoraId: plantilla.empresaEmisoraId || '' });
+      const { empresaEmisora, empresaEmisoraId, cotizaciones, creadaEn, logoUrl, ...resto } = plantilla;
+      setForm(resto);
       setTieneLogo(!!plantilla.logoUrl);
     }
   }, [plantilla, form]);
@@ -73,7 +76,6 @@ export default function PlantillaEditor() {
   if (isLoading || !form) return <Cargando />;
 
   const set = (campo) => (e) => setForm({ ...form, [campo]: e.target.value });
-  const empresaNombre = empresas.find((em) => em.id === Number(form.empresaEmisoraId))?.nombre;
 
   return (
     <div>
@@ -97,12 +99,6 @@ export default function PlantillaEditor() {
           <Panel titulo="General"><div className="space-y-3">
             <Campo etiqueta="Nombre de la plantilla">
               <input className="campo" value={form.nombre} onChange={set('nombre')} />
-            </Campo>
-            <Campo etiqueta="Empresa emisora">
-              <select className="campo" value={form.empresaEmisoraId} onChange={set('empresaEmisoraId')}>
-                <option value="">— Sin empresa —</option>
-                {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-              </select>
             </Campo>
             <Interruptor
               activo={!!form.porDefecto}
@@ -161,7 +157,7 @@ export default function PlantillaEditor() {
         {/* Vista previa en vivo */}
         <div className="lg:sticky lg:top-4">
           <div className="tg-rotulo mb-2">Vista previa (datos de ejemplo)</div>
-          <PreviewPlantilla form={form} logo={logo} empresaNombre={empresaNombre} />
+          <PreviewPlantilla form={form} logo={logo} emisor={toro} />
         </div>
       </div>
     </div>
@@ -184,7 +180,7 @@ function GradientPicker({ etiqueta, desde, hasta, onDesde, onHasta }) {
 
 // Maqueta HTML que refleja el PDF final con gradientes (la generación real está en el backend).
 // Es "papel": colores fijos en hex, no tokens del tema (el PDF siempre es claro).
-function PreviewPlantilla({ form, logo, empresaNombre }) {
+function PreviewPlantilla({ form, logo, emisor }) {
   const g = (c1, c2) => `linear-gradient(135deg, ${c1}, ${c2})`;
   const gradPrimario = g(form.colorPrimario, form.colorPrimario2);
   const gradAcento = g(form.colorAcento, form.colorAcento2);
@@ -267,7 +263,9 @@ function PreviewPlantilla({ form, logo, empresaNombre }) {
           {form.bancoCuentaNumero && <div>Cuenta: {form.bancoCuentaNumero}</div>}
         </div>
         <div className="text-right">
-          <div className="font-semibold uppercase tracking-wider mb-0.5">{empresaNombre || 'Contacto'}</div>
+          {/* Espejo del pie del PDF: "NOMBRE · NIT x" + dirección (lineaEmisor en services/pdf.js) */}
+          <div className="font-semibold uppercase tracking-wider mb-0.5">{emisor ? [emisor.nombre, emisor.nit && `NIT ${emisor.nit}`].filter(Boolean).join(' · ') : 'Contacto'}</div>
+          {emisor?.direccion && <div>{emisor.direccion}</div>}
           {form.contactoTelefono && <div>{form.contactoTelefono}</div>}
           {form.contactoEmail && <div>{form.contactoEmail}</div>}
           {form.contactoWeb && <div>{form.contactoWeb}</div>}

@@ -2,28 +2,27 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useEmpresa } from '../context/EmpresaContext';
-import { Landmark, TrendingUp, Wallet } from 'lucide-react';
+import { Landmark, TrendingUp, Wallet, Receipt, Scale, Percent } from 'lucide-react';
 import { dinero } from '../utils/formato';
 import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, Segmentado } from '../components/ui/Basicos';
+import KpiCard from '../components/ui/KpiCard';
 import FlujoCaja from './FlujoCaja';
 
 const inicioAnio = `${new Date().getFullYear()}-01-01`;
 const hoy = new Date().toISOString().slice(0, 10);
 
 export default function Reportes() {
-  const { filtro } = useEmpresa();
   const [vista, setVista] = useState('utilidad');
   const [periodo, setPeriodo] = useState({ desde: inicioAnio, hasta: hoy });
 
   const { data: utilidades, isLoading: cargandoU } = useQuery({
-    queryKey: ['utilidad-proyectos', filtro],
-    queryFn: () => api.get('/reportes/utilidad-proyectos', { params: filtro }).then((r) => r.data),
+    queryKey: ['utilidad-proyectos'],
+    queryFn: () => api.get('/reportes/utilidad-proyectos').then((r) => r.data),
     enabled: vista === 'utilidad',
   });
   const { data: impuestos, isLoading: cargandoI } = useQuery({
-    queryKey: ['impuestos', filtro, periodo],
-    queryFn: () => api.get('/reportes/impuestos', { params: { ...filtro, ...periodo } }).then((r) => r.data),
+    queryKey: ['impuestos', periodo],
+    queryFn: () => api.get('/reportes/impuestos', { params: periodo }).then((r) => r.data),
     enabled: vista === 'impuestos',
   });
 
@@ -55,7 +54,7 @@ export default function Reportes() {
                 <Fila key={u.id}>
                   <Celda className="min-w-[200px]">
                     <Link className="tg-enlace font-semibold" to={`/proyectos/${u.id}`}>{u.nombre}</Link>
-                    <div className="text-xs text-tg-muted mt-0.5">{u.cliente} · {u.empresa}</div>
+                    <div className="text-xs text-tg-muted mt-0.5">{u.cliente}</div>
                   </Celda>
                   <Celda><Badge tono={u.tipo === 'RECURRENTE' ? 'accent' : 'info'}>{u.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}</Badge></Celda>
                   <Celda className="whitespace-nowrap tabular-nums">{dinero(u.ingreso)}</Celda>
@@ -94,29 +93,14 @@ export default function Reportes() {
             </div>
             <p className="text-xs text-tg-muted self-end pb-3 max-w-[48ch]">Criterio de lo percibido: cuotas pagadas en el período (por fecha de pago).</p>
           </div>
-          {cargandoI ? <Cargando /> : !impuestos?.filas.length ? <Vacio>No hay pagos registrados en el período.</Vacio> : (
-            <Tabla
-              columnas={['Empresa', 'Ingreso (con IVA)', 'Base imponible', 'IVA (12%)', 'ISR (5%)']}
-              pie={(
-                <tr>
-                  <td className="px-4 py-3 font-bold">Total</td>
-                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap">{dinero(impuestos.total.precio)}</td>
-                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap">{dinero(impuestos.total.base)}</td>
-                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap text-tg-accent-text">{dinero(impuestos.total.iva)}</td>
-                  <td className="px-4 py-3 font-bold tabular-nums whitespace-nowrap text-tg-accent-text">{dinero(impuestos.total.isr)}</td>
-                </tr>
-              )}
-            >
-              {impuestos.filas.map((f) => (
-                <Fila key={f.empresa}>
-                  <Celda className="font-semibold">{f.empresa}</Celda>
-                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.precio)}</Celda>
-                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.base)}</Celda>
-                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.iva)}</Celda>
-                  <Celda className="tabular-nums whitespace-nowrap">{dinero(f.isr)}</Celda>
-                </Fila>
-              ))}
-            </Tabla>
+          {/* Una sola empresa: el período se resume en cuatro cifras (sin tabla por empresa) */}
+          {cargandoI ? <Cargando /> : !impuestos?.total.precio ? <Vacio>No hay pagos registrados en el período.</Vacio> : (
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3">
+              <KpiCard titulo="Ingreso (con IVA)" Icono={Wallet} valor={dinero(impuestos.total.precio)} sub="cuotas pagadas" />
+              <KpiCard titulo="Base imponible" Icono={Scale} valor={dinero(impuestos.total.base)} sub="ingreso ÷ 1.12" />
+              <KpiCard titulo="IVA (12%)" Icono={Receipt} valor={dinero(impuestos.total.iva)} sub="débito fiscal" />
+              <KpiCard titulo="ISR (5%)" Icono={Percent} valor={dinero(impuestos.total.isr)} sub="régimen opcional simplificado" />
+            </div>
           )}
         </>
       )}

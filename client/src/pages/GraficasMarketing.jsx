@@ -7,7 +7,6 @@ import {
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { api } from '../api/client';
-import { useEmpresa } from '../context/EmpresaContext';
 import { useChartTheme, TooltipSeries } from '../components/charts';
 import { useLogos } from '../hooks/useLogos';
 import { usePersistedState } from '../hooks/usePersistedState';
@@ -31,7 +30,6 @@ function Grafica({ titulo, descripcion, extra, children }) {
 }
 
 export default function GraficasMarketing() {
-  const { filtro } = useEmpresa();
   const { oscuro, SUP, EJE, GRID, COLORES } = useChartTheme();
   // Series de marca por tema (hex, no var(): el export usa html2canvas). Los nombres
   // heredados se conservan para no tocar cada gráfica: el significado manda.
@@ -45,12 +43,12 @@ export default function GraficasMarketing() {
   const graficasRef = useRef(null);
 
   const { data: pautas = [], isLoading: cargandoP } = useQuery({
-    queryKey: ['pautas', filtro],
-    queryFn: () => api.get('/pautas', { params: filtro }).then((r) => r.data),
+    queryKey: ['pautas', {}],
+    queryFn: () => api.get('/pautas').then((r) => r.data),
   });
   const { data: campanias = [], isLoading: cargandoC } = useQuery({
-    queryKey: ['campanias', filtro],
-    queryFn: () => api.get('/campanias', { params: filtro }).then((r) => r.data),
+    queryKey: ['campanias', {}],
+    queryFn: () => api.get('/campanias').then((r) => r.data),
   });
   const { data: config } = useQuery({ queryKey: ['config'], queryFn: () => api.get('/config').then((r) => r.data) });
   const tc = Number(config?.tipoCambio) || 7.8;

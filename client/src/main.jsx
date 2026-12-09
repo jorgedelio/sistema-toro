@@ -6,7 +6,6 @@ import App from './App';
 import PantallaCarga from './components/PantallaCarga';
 import { AuthProvider } from './context/AuthContext';
 import { TemaProvider } from './context/TemaContext';
-import { EmpresaProvider } from './context/EmpresaContext';
 import { ToastProvider } from './context/ToastContext';
 import './index.css';
 
@@ -20,13 +19,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <TemaProvider>
           <AuthProvider>
-            <EmpresaProvider>
-              <ToastProvider>
-                <App />
-                {/* Solo en la carga inicial o al refrescar; la app monta detrás en paralelo */}
-                <PantallaCarga />
-              </ToastProvider>
-            </EmpresaProvider>
+            <ToastProvider>
+              <App />
+              {/* Solo en la carga inicial o al refrescar; la app monta detrás en paralelo */}
+              <PantallaCarga />
+            </ToastProvider>
           </AuthProvider>
         </TemaProvider>
       </BrowserRouter>

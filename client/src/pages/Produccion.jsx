@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { fechaCorta, fechaInput, ETAPAS_PRODUCCION } from '../utils/formato';
 import Tablero from '../components/kanban/Tablero';
 import { CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -24,14 +23,13 @@ const tonoCarga = (n) => (n > 4 ? 'danger' : n > 0 ? 'warning' : 'success');
 export default function Produccion() {
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { filtro } = useEmpresa();
   const [vista, setVista] = useState('kanban');
   const [editando, setEditando] = useState(null);
   const [error, setError] = useState(null);
 
   const { data: unidades, isLoading } = useQuery({
-    queryKey: ['unidades', filtro],
-    queryFn: () => api.get('/produccion/unidades', { params: filtro }).then((r) => r.data),
+    queryKey: ['unidades'],
+    queryFn: () => api.get('/produccion/unidades').then((r) => r.data),
   });
   const { data: proyectos = [] } = useQuery({
     queryKey: ['proyectos', {}],

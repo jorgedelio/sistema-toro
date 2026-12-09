@@ -3,7 +3,6 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { useTema } from '../context/TemaContext';
 import { calcularImpuestos } from '../utils/fiscal';
 import { dinero, ESTADOS_COTIZACION } from '../utils/formato';
@@ -21,7 +20,6 @@ export default function CotizacionEditor() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { empresas, empresaId } = useEmpresa();
   const { oscuro } = useTema();
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
@@ -58,7 +56,6 @@ export default function CotizacionEditor() {
         const b = JSON.parse(guardado);
         sessionStorage.removeItem('borradorIA');
         setForm({
-          empresaId: empresaId || empresas[0]?.id || '',
           clienteId: '',
           oportunidadId: null,
           tipo: b.tipo,
@@ -75,7 +72,6 @@ export default function CotizacionEditor() {
     }
     if (esNueva && !form) {
       setForm({
-        empresaId: empresaId || empresas[0]?.id || '',
         clienteId: '',
         oportunidadId: params.get('oportunidadId') ? Number(params.get('oportunidadId')) : null,
         tipo: 'PROYECTO',
@@ -96,14 +92,13 @@ export default function CotizacionEditor() {
         lineas: existente.lineas.length ? existente.lineas.map((l) => ({ descripcion: l.descripcion, detalle: l.detalle || '', cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) })) : [{ ...LINEA_VACIA }],
       });
     }
-  }, [esNueva, existente, form, empresas, empresaId, params]);
+  }, [esNueva, existente, form, params]);
 
   // Prefill desde la oportunidad (automatización "Haciendo cotización")
   useEffect(() => {
     if (oportunidad && form && !form.clienteId) {
       setForm((f) => ({
         ...f,
-        empresaId: oportunidad.empresaId,
         clienteId: oportunidad.clienteId,
         tipo: oportunidad.tipo,
         moneda: oportunidad.moneda,
@@ -159,7 +154,6 @@ export default function CotizacionEditor() {
   };
   const total = form.lineas.reduce((s, l) => s + (Number(l.cantidad) || 0) * (Number(l.precioUnitario) || 0), 0);
   const { base, iva, isr } = calcularImpuestos(total);
-  const clientesDeEmpresa = clientes.filter((c) => c.empresaId === Number(form.empresaId));
   const estado = existente?.estado || 'BORRADOR';
   const soloLectura = !puedeEditar;
 
@@ -213,18 +207,12 @@ export default function CotizacionEditor() {
       <form onSubmit={(e) => { e.preventDefault(); if (total <= 0) { setError('Agregá al menos una línea con precio mayor a 0.'); return; } guardar.mutate(form); }} className="space-y-4">
         <Panel titulo="Cliente y condiciones">
           <div className="space-y-4">
-          {/* Identidad de la cotización: de qué marca y a quién (fila primaria).
-              Empresa lidera porque habilita la lista de clientes. */}
+          {/* A quién va la cotización (fila primaria) */}
           <div className="grid sm:grid-cols-2 gap-3">
-            <Campo etiqueta="Empresa (marca)">
-              <select className="campo" disabled={soloLectura} value={form.empresaId} onChange={(e) => setForm({ ...form, empresaId: Number(e.target.value), clienteId: '' })}>
-                {empresas.map((em) => <option key={em.id} value={em.id}>{em.nombre}</option>)}
-              </select>
-            </Campo>
             <Campo etiqueta="Cliente">
               <select className="campo" disabled={soloLectura} value={form.clienteId} onChange={(e) => setForm({ ...form, clienteId: Number(e.target.value) })} required>
                 <option value="">— Elegir —</option>
-                {clientesDeEmpresa.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
             </Campo>
           </div>

@@ -42,12 +42,11 @@ export default function ColaboradorDetalle() {
           style={{ '--i': 1 }}
         >
           {directos.length === 0 ? <p className="text-sm text-tg-muted">Sin costos directos asignados a esta persona.</p> : (
-            <Tabla plana columnas={['Descripción', 'Proyecto', 'Empresa', 'Monto', 'Fecha']}>
+            <Tabla plana columnas={['Descripción', 'Proyecto', 'Monto', 'Fecha']}>
               {directos.map((c) => (
                 <Fila key={c.id}>
                   <Celda className="font-semibold min-w-[180px]">{c.descripcion}</Celda>
                   <Celda>{c.proyecto ? <Link className="tg-enlace" to={`/proyectos/${c.proyectoId}`}>{c.proyecto.nombre}</Link> : '—'}</Celda>
-                  <Celda>{c.empresa?.nombre || '—'}</Celda>
                   <Celda className="font-semibold whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>
                   <Celda className="whitespace-nowrap">{fechaCorta(c.fecha)}</Celda>
                 </Fila>

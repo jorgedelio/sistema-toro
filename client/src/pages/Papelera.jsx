@@ -22,7 +22,7 @@ export default function Papelera() {
   const recargar = () => {
     qc.invalidateQueries({ queryKey: ['papelera'] });
     // refrescar las listas de los módulos al restaurar
-    ['proyectos', 'clientes', 'empresas', 'cuotas', 'costos', 'colaboradores', 'cotizaciones', 'oportunidades'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    ['proyectos', 'clientes', 'cuotas', 'costos', 'colaboradores', 'cotizaciones', 'oportunidades'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
 
   const restaurar = useMutation({

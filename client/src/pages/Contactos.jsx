@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Download, LayoutList, Kanban as LayoutKanban, Plus, Search } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { fechaCorta } from '../utils/formato';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Segmentado, Paginacion, Aviso } from '../components/ui/Basicos';
@@ -15,7 +14,7 @@ import { ESTADOS, ESTADO_TONO, iniciales } from '../utils/estadosContacto';
 const ORDEN_KANBAN = ['Nuevo', 'Abierto', 'En curso', 'Negocio abierto', 'Sin calificar', 'Intento de contacto', 'Conectado', 'Mal momento'];
 const COLUMNAS_KANBAN = ORDEN_KANBAN.map((e) => ({ id: e, nombre: e, tono: ESTADO_TONO[e] }));
 
-const contactoVacio = () => ({ nombre: '', correo: '', telefono: '', estado: 'Nuevo', empresaId: '', notas: '' });
+const contactoVacio = () => ({ nombre: '', correo: '', telefono: '', estado: 'Nuevo', notas: '' });
 
 // Parser de una línea CSV que respeta comillas dobles (HubSpot suele entrecomillar).
 function parseCSVLine(linea) {
@@ -39,10 +38,8 @@ function parseCSVLine(linea) {
 export default function Contactos() {
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
-  const { empresas } = useEmpresa();
   const [search, setSearch] = usePersistedState('contactos.search', '');
   const [estadoF, setEstadoF] = usePersistedState('contactos.estado', '');
-  const [empresaF, setEmpresaF] = usePersistedState('contactos.empresa', '');
   const [vista, setVista] = usePersistedState('contactos.vista', 'tabla'); // 'tabla' | 'panel'
   const [pageSize, setPageSize] = usePersistedState('contactos.pageSize', 10);
   const [page, setPage] = useState(1);
@@ -56,15 +53,14 @@ export default function Contactos() {
   const params = {};
   if (search) params.search = search;
   if (estadoF) params.estado = estadoF;
-  if (empresaF) params.empresaId = empresaF;
 
   const { data: contactos = [], isLoading } = useQuery({
-    queryKey: ['contactos', search, estadoF, empresaF],
+    queryKey: ['contactos', search, estadoF],
     queryFn: () => api.get('/contactos', { params }).then((r) => r.data),
   });
 
   // Paginación de la tabla (10 por defecto). Al cambiar filtros o tamaño, volver a la pág. 1.
-  useEffect(() => { setPage(1); }, [search, estadoF, empresaF, pageSize]);
+  useEffect(() => { setPage(1); }, [search, estadoF, pageSize]);
   const totalPaginas = Math.max(1, Math.ceil(contactos.length / pageSize));
   const paginaActual = Math.min(page, totalPaginas);
   const desde = contactos.length ? (paginaActual - 1) * pageSize + 1 : 0;
@@ -85,9 +81,9 @@ export default function Contactos() {
   });
   // Cambio de estado por drag & drop en el kanban (optimista para evitar el salto).
   const moverEstado = useMutation({
-    mutationFn: ({ contacto, estado }) => api.put(`/contactos/${contacto.id}`, { ...contacto, empresaId: contacto.empresaId ?? '', estado }),
+    mutationFn: ({ contacto, estado }) => api.put(`/contactos/${contacto.id}`, { ...contacto, estado }),
     onMutate: ({ contacto, estado }) => {
-      const key = ['contactos', search, estadoF, empresaF];
+      const key = ['contactos', search, estadoF];
       const previo = qc.getQueryData(key);
       qc.setQueryData(key, (old) => (old || []).map((c) => (c.id === contacto.id ? { ...c, estado } : c)));
       return { key, previo };
@@ -142,7 +138,7 @@ export default function Contactos() {
   return (
     <div>
       <Titulo
-        descripcion="Personas y empresas con las que conversamos, antes de convertirse en oportunidades."
+        descripcion="Personas con las que conversamos, antes de convertirse en oportunidades."
         accion={puedeEditar && (
           <>
             <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>
@@ -177,13 +173,6 @@ export default function Contactos() {
             {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
-        <div>
-          <label className="etiqueta" htmlFor="contactos-empresa">Empresa</label>
-          <select id="contactos-empresa" className="campo !w-auto" value={empresaF} onChange={(e) => setEmpresaF(e.target.value)}>
-            <option value="">Todas</option>
-            {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
-        </div>
         <div className="sm:ml-auto">
           <Segmentado
             etiqueta="Vista"
@@ -200,17 +189,16 @@ export default function Contactos() {
       {isLoading ? <Cargando /> : (contactos.length === 0 && vista === 'tabla') ? <Vacio>Sin contactos. Crea uno con “Nuevo contacto”.</Vacio> : vista === 'tabla' ? (
         <>
         <Tabla
-          columnas={['Nombre', 'Correo', 'Teléfono', 'Empresa', 'Estado', 'Creado', '']}
+          columnas={['Nombre', 'Correo', 'Teléfono', 'Estado', 'Creado', '']}
         >
           {contactosPagina.map((c) => (
             <Fila key={c.id} onClick={() => setSelId(c.id)}>
               <Celda className="font-semibold">{c.nombre}</Celda>
               <Celda>{c.correo || '—'}</Celda>
               <Celda className="whitespace-nowrap">{c.telefono || '—'}</Celda>
-              <Celda>{c.empresa?.nombre || '—'}</Celda>
               <Celda><Badge tono={ESTADO_TONO[c.estado]}>{c.estado}</Badge></Celda>
               <Celda className="whitespace-nowrap">{fechaCorta(c.creadoEn)}</Celda>
-              <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...c, empresaId: c.empresaId ?? '', correo: c.correo ?? '', telefono: c.telefono ?? '', notas: c.notas ?? '' }); }} onEliminar={() => setEliminando(c)} />}</Celda>
+              <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...c, correo: c.correo ?? '', telefono: c.telefono ?? '', notas: c.notas ?? '' }); }} onEliminar={() => setEliminando(c)} />}</Celda>
             </Fila>
           ))}
         </Tabla>
@@ -239,7 +227,6 @@ export default function Contactos() {
                 <span className="grid place-items-center w-8 h-8 shrink-0 rounded-full text-[11px] font-semibold bg-tg-primary text-tg-primary-ink" aria-hidden="true">{iniciales(c.nombre)}</span>
                 <div className="min-w-0">
                   <div className="font-semibold text-sm truncate">{c.nombre}</div>
-                  {c.empresa?.nombre && <div className="text-[11px] text-tg-accent-text truncate">{c.empresa.nombre}</div>}
                 </div>
               </div>
               {(c.correo || c.telefono) && (
@@ -264,12 +251,6 @@ export default function Contactos() {
                   {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </Campo>
-              <Campo etiqueta="Empresa">
-                <select className="campo" value={editando.empresaId} onChange={(e) => set({ empresaId: e.target.value })}>
-                  <option value="">— Sin empresa —</option>
-                  {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-                </select>
-              </Campo>
             </div>
             <Campo etiqueta="Notas"><textarea className="campo" rows={3} value={editando.notas} onChange={(e) => set({ notas: e.target.value })} /></Campo>
             <div className="flex justify-end gap-2 pt-2">
@@ -285,10 +266,10 @@ export default function Contactos() {
         {importar && (
           <div className="space-y-3">
             <ErrorAviso error={error} />
-            <p className="text-sm text-tg-muted">Pega un arreglo JSON o un CSV con cabecera. Columnas: nombre, correo, telefono, estado, empresa.</p>
+            <p className="text-sm text-tg-muted">Pega un arreglo JSON o un CSV con cabecera. Columnas: nombre, correo, telefono, estado (también acepta el CSV de contactos de HubSpot).</p>
             <textarea
               className="campo font-mono text-xs" rows={8}
-              placeholder={'[{"nombre":"Ana","correo":"ana@x.com","empresa":"Toro Content Factory"}]\n— o —\nnombre,correo,telefono,estado,empresa'}
+              placeholder={'[{"nombre":"Ana","correo":"ana@x.com"}]\n— o —\nnombre,correo,telefono,estado'}
               value={importar.texto}
               onChange={(e) => setImportar({ texto: e.target.value })}
             />
@@ -319,7 +300,7 @@ export default function Contactos() {
       />
 
       {selId && contactos.find((c) => c.id === selId) && (
-        <PanelContacto key={selId} contacto={contactos.find((c) => c.id === selId)} empresas={empresas} onCerrar={() => setSelId(null)} />
+        <PanelContacto key={selId} contacto={contactos.find((c) => c.id === selId)} onCerrar={() => setSelId(null)} />
       )}
     </div>
   );

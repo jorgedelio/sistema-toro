@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { dinero, dineroCorto, MESES } from '../utils/formato';
@@ -17,22 +16,20 @@ const signo = (v) => (v >= 0 ? 'text-tg-success' : 'text-tg-danger');
 const COLUMNAS = ['Mes', 'Cobrado', 'Por cobrar', 'C. fijos', 'C. directos', 'IVA', 'ISR', 'Ganancia', 'Margen', 'Saldo acum.'];
 
 export default function FlujoCaja() {
-  const { filtro, empresaActual } = useEmpresa();
   const { oscuro, EJE, GRID, SUP, COLORES } = useChartTheme();
   const [anio, setAnio] = usePersistedState('reportes.flujoAnio', String(new Date().getFullYear()));
 
   const descargarPDF = async () => {
-    const res = await api.get('/reportes/flujo-caja/pdf', { params: { ...filtro, anio, tema: oscuro ? 'oscuro' : 'claro' }, responseType: 'blob' });
-    const slug = (empresaActual?.nombre || 'todas').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+    const res = await api.get('/reportes/flujo-caja/pdf', { params: { anio, tema: oscuro ? 'oscuro' : 'claro' }, responseType: 'blob' });
     const url = URL.createObjectURL(res.data);
-    const a = document.createElement('a'); a.href = url; a.download = `flujo-caja-${slug}-${anio}.pdf`;
+    const a = document.createElement('a'); a.href = url; a.download = `flujo-caja-toro-${anio}.pdf`;
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   };
 
   const { data: anios = [] } = useQuery({ queryKey: ['reportes-anios'], queryFn: () => api.get('/reportes/anios').then((r) => r.data) });
   const { data: meses, isLoading } = useQuery({
-    queryKey: ['flujo-caja', filtro, anio],
-    queryFn: () => api.get('/reportes/flujo-caja', { params: { ...filtro, anio } }).then((r) => r.data),
+    queryKey: ['flujo-caja', anio],
+    queryFn: () => api.get('/reportes/flujo-caja', { params: { anio } }).then((r) => r.data),
   });
 
   const aniosOpc = useMemo(() => [...new Set([...anios, new Date().getFullYear()])].sort((a, b) => b - a), [anios]);
@@ -65,7 +62,6 @@ export default function FlujoCaja() {
             {aniosOpc.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
-        <span className="text-sm text-tg-muted pb-3">{empresaActual ? empresaActual.nombre : 'Todas las empresas'}</span>
         <button className="boton-secundario sm:ml-auto" onClick={descargarPDF} disabled={!meses}><FileDown aria-hidden="true" /> Exportar PDF</button>
       </div>
 
