@@ -250,11 +250,11 @@
   .tg-cuerpo { display: flex; gap: 12px; flex: 1; min-height: 0; }
 
   .tg-sidebar {
-    z-index: var(--tg-z-sidebar);
+    position: relative; z-index: var(--tg-z-sidebar);
     flex: none; width: 236px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
     transition: width 240ms cubic-bezier(.24, .89, .26, 1), transform 260ms cubic-bezier(.24, .89, .26, 1);
   }
-  .tg-nav { flex: 1; overflow-y: auto; padding: 12px 10px; scrollbar-width: none; }
+  .tg-nav { position: relative; flex: 1; overflow-y: auto; padding: 12px 10px; scrollbar-width: none; }
   .tg-nav::-webkit-scrollbar { display: none; }
   .tg-nav-grupo + .tg-nav-grupo { margin-top: 14px; }
   .tg-nav-titulo {
@@ -264,44 +264,130 @@
   .tg-nav a {
     position: relative; z-index: 1; display: flex; align-items: center; gap: 11px;
     min-height: 44px; padding: 0 8px; border-radius: 999px;
-    font-size: 0.875rem; font-weight: 500; color: var(--tg-ink); white-space: nowrap;
+    font-size: 0.875rem; font-weight: 500; white-space: nowrap;
+    /* Reposo en --tg-muted (≥ 6.6:1); la luz lo lleva a --tg-ink */
+    color: var(--tg-muted);
+    color: color-mix(in srgb, var(--tg-ink) calc(35% + var(--lgs-lit, 0) * 65%), var(--tg-muted));
     -webkit-tap-highlight-color: transparent;
   }
   .tg-nav a + a { margin-top: 2px; }
-  /* El ítem activo lo marca la gota de agua (AguaSidebar); el texto sigue en tinta */
-  .tg-nav a[aria-current="page"] { font-weight: 600; }
+  /* El ítem activo lo marca el marcador de SidebarSpotlight; el texto va en tinta */
+  .tg-nav a[aria-current="page"] { font-weight: 600; color: var(--tg-ink); }
 
-  /* AguaSidebar: canvas de agua y gota CSS de respaldo debajo del contenido */
-  .tg-agua { position: relative; isolation: isolate; }
-  .tg-agua > .tg-nav, .tg-agua > .tg-sidebar-pie, .tg-agua > .tg-solo-movil { position: relative; z-index: 1; }
-  .tg-agua-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  .tg-agua[data-gl="off"] .tg-agua-canvas { display: none; }
-  .tg-agua-gota {
-    display: none; position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
-    border-radius: 999px; transform-origin: 50% 50%; will-change: transform, height;
-    background: radial-gradient(120% 140% at 30% 0%, rgb(255 255 255 / 75%), transparent 55%), rgb(255 250 241 / 62%);
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 95%), inset 0 -2px 6px rgb(200 77 25 / 16%),
-      inset 0 0 0 1px rgb(255 255 255 / 55%), 0 6px 16px -6px rgb(80 7 17 / 38%);
+  /* ---------------------------------------------------------------------------
+     SidebarSpotlight (.lgs): vidrio + luz que sigue al puntero + marcador de gota.
+     Capas dentro del aside: superficie (0) < luz (0) < contenido (1).
+     Las variables --lgs-x/y/power las escribe el componente mientras la luz se
+     mueve; --lgs-lit, en cada enlace.
+     --------------------------------------------------------------------------- */
+  .lgs {
+    --lgs-tint-rgb: 251 241 223;     /* crema (= --tg-rail) */
+    --lgs-fill: .66;
+    --lgs-frost: 18px;
+    --lgs-beam-rgb: 255 222 160;     /* crema cálida: sobre vidrio crema tiene que leerse */
+    --lgs-accent-rgb: 255 252 245;   /* marcador: crema casi blanca */
+    /* Intensidad por tema: en claro la luz oscurece apenas el crema (el texto vino
+       gana contraste); en oscuro aclara el fondo bajo texto crema, así que va baja
+       para que el texto encendido siga ≥ 4.5:1 */
+    --lgs-k-cono: .75; --lgs-k-brillo: .6;
+    --lgs-x: 0px; --lgs-y: 0px; --lgs-power: 0;
   }
-  .dark .tg-agua-gota {
-    background: radial-gradient(120% 140% at 30% 0%, rgb(242 214 157 / 26%), transparent 55%), rgb(116 18 34 / 62%);
-    box-shadow: inset 0 1px 1px rgb(242 214 157 / 45%), inset 0 0 0 1px rgb(242 214 157 / 20%), 0 6px 16px -6px rgb(0 0 0 / 55%);
+  /* El vidrio lo pinta .lgs-surface; el aside conserva borde y sombra exterior */
+  .tg-sidebar.lgs {
+    background: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 8px 24px rgb(var(--tg-shadow-rgb) / 14%);
   }
-  .tg-agua[data-gl="off"] .tg-agua-gota { display: block; }
-  /* Vidrio con refracción (solo Chromium; en el resto queda el blur normal) */
-  .tg-sidebar.tg-agua[data-refract="on"] {
-    backdrop-filter: url(#tg-agua-refract) blur(10px) saturate(1.35);
+  .dark .lgs {
+    --lgs-tint-rgb: 42 10 16;        /* vino (= --tg-rail) */
+    --lgs-fill: .70;
+    --lgs-beam-rgb: 255 240 214;     /* blanco cálido */
+    --lgs-accent-rgb: 242 214 157;   /* crema */
+    --lgs-k-cono: .2; --lgs-k-brillo: .2;
   }
-  /* "Pop" sutil del ícono al elegir un ítem */
-  .tg-chip-icono[data-pop] svg { animation: tg-pop 480ms cubic-bezier(.3, 1.6, .5, 1) both; }
-  @keyframes tg-pop { 0% { transform: scale(.74); } 60% { transform: scale(1.16); } 100% { transform: scale(1.06); } }
-  .tg-sidebar-pie { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--tg-line); }
-  .tg-tip {
-    position: fixed; z-index: var(--tg-z-tooltip); transform: translateY(-50%); pointer-events: none;
+  /* Con el lente (Chromium) el vidrio es más claro: el borde refracta y no hace falta tanto blur */
+  .lgs[data-lente] { --lgs-frost: 8px; }
+  .lgs > :is(.tg-nav, .tg-sidebar-pie, .tg-solo-movil) { position: relative; z-index: 1; }
+  .lgs-surface, .lgs-fx { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; }
+  .lgs-surface {
+    background: linear-gradient(165deg, var(--tg-gloss), transparent 32% 73%, var(--tg-gloss)), rgb(var(--lgs-tint-rgb) / var(--lgs-fill));
+    backdrop-filter: blur(var(--lgs-frost)) saturate(1.35);
+    -webkit-backdrop-filter: blur(var(--lgs-frost)) saturate(1.35);
+    box-shadow: inset 1px 1px 1px var(--tg-edge-light), inset -1px -1px 1px var(--tg-edge-shade),
+      inset 0 12px 16px -12px var(--tg-gloss);
+  }
+  /* El desplazamiento puede sacar píxeles por las esquinas: se recorta con su propio contorno */
+  .lgs[data-lente] .lgs-surface {
+    backdrop-filter: var(--lgs-lente, blur(0px)) blur(var(--lgs-frost)) saturate(1.35);
+    clip-path: inset(0 round 27px);
+  }
+
+  /* La luz: barra en el borde izquierdo, cono hacia la derecha y brillo bajo el puntero.
+     Solo translate y opacity cambian por cuadro (piezas de tamaño fijo). */
+  .lgs-fx { overflow: hidden; }
+  .lgs-fx > span { position: absolute; top: 0; left: 0; will-change: translate, opacity; }
+  .lgs-cono {
+    width: 100%; height: 240px; translate: 0 calc(var(--lgs-y) - 120px);
+    background: conic-gradient(from 56deg at 0% 50%, transparent 0deg, rgb(var(--lgs-beam-rgb)) 22deg 46deg, transparent 68deg);
+    -webkit-mask-image: linear-gradient(to right, #000, transparent 110%);
+    mask-image: linear-gradient(to right, #000, transparent 110%);
+    opacity: calc(var(--lgs-power) * var(--lgs-k-cono));
+  }
+  .lgs-brillo {
+    width: 140px; height: 140px; translate: calc(var(--lgs-x) - 70px) calc(var(--lgs-y) - 70px);
+    background: radial-gradient(closest-side, rgb(var(--lgs-beam-rgb) / 55%), transparent);
+    opacity: calc(var(--lgs-power) * var(--lgs-k-brillo));
+  }
+  .lgs-fuente {
+    width: 3px; height: 38px; translate: 0 calc(var(--lgs-y) - 19px); border-radius: 0 3px 3px 0;
+    background: rgb(var(--lgs-beam-rgb));
+    box-shadow: 0 0 14px 3px rgb(var(--lgs-beam-rgb) / 85%), 0 0 0 1px rgb(var(--tg-primary-rgb) / 14%);
+    opacity: min(1, calc(var(--lgs-power) * 1.4));
+  }
+  .lgs:not([data-lista]) :is(.lgs-fx, .lgs-marcador) { visibility: hidden; }
+
+  /* Ítems encendidos: el chip del ícono toma luz (solo opacity por cuadro) */
+  .lgs .tg-nav .tg-chip-icono { position: relative; }
+  .lgs .tg-nav .tg-chip-icono::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 0 12px rgb(var(--lgs-beam-rgb) / 75%), inset 0 0 0 1px rgb(var(--lgs-beam-rgb) / 70%);
+    opacity: var(--lgs-lit, 0);
+  }
+  .lgs-insignia {
+    position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--tg-danger); box-shadow: 0 0 0 2px var(--tg-surface);
+  }
+
+  /* El marcador: ruta actual. Se mueve al navegar, nunca con el hover. */
+  .lgs-marcador {
+    position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 44px; border-radius: 999px;
+    pointer-events: none; opacity: 0;
+    background: radial-gradient(120% 140% at 28% 0%, rgb(255 255 255 / 80%), transparent 55%), rgb(var(--lgs-accent-rgb) / 66%);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 95%), inset 0 -7px 10px -6px rgb(var(--tg-accent-rgb) / 16%),
+      inset 0 0 0 1px rgb(255 255 255 / 60%), 0 6px 16px -6px rgb(var(--tg-primary-rgb) / 34%);
+    transition: translate .46s cubic-bezier(.2, .8, .2, 1), inline-size .46s cubic-bezier(.2, .8, .2, 1),
+      block-size .46s cubic-bezier(.2, .8, .2, 1), border-radius .2s ease;
+  }
+  .lgs-marcador::after {
+    content: ""; position: absolute; inset: 4px 22% auto 22%; height: 6px; border-radius: 999px;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 85%), transparent); filter: blur(1px);
+  }
+  .dark .lgs-marcador {
+    background: radial-gradient(120% 140% at 28% 0%, rgb(var(--lgs-accent-rgb) / 30%), transparent 55%), rgb(var(--lgs-accent-rgb) / 13%);
+    box-shadow: inset 0 1px 1px rgb(var(--lgs-accent-rgb) / 60%), inset 0 -7px 10px -6px rgb(var(--lgs-accent-rgb) / 18%),
+      inset 0 0 0 1px rgb(var(--lgs-accent-rgb) / 24%), 0 6px 16px -6px rgb(0 0 0 / 55%);
+  }
+  .dark .lgs-marcador::after { background: linear-gradient(to bottom, rgb(var(--lgs-accent-rgb) / 55%), transparent); }
+
+  /* Etiqueta de la sidebar colapsada (en portal, a la derecha de la luz) */
+  .lgs-chip {
+    position: fixed; top: 0; left: 0; z-index: var(--tg-z-tooltip); transform: translateY(-50%); pointer-events: none;
     padding: 6px 11px; border-radius: 10px; border: 1px solid var(--tg-rim);
     background: var(--tg-surface); color: var(--tg-ink); font-size: 0.8125rem; font-weight: 500;
     box-shadow: 0 6px 16px rgb(var(--tg-shadow-rgb) / 20%); white-space: nowrap;
+    opacity: 0; transition: opacity .18s ease;
   }
+  .lgs-chip[data-visible] { opacity: 1; }
+  .tg-sidebar-pie { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--tg-line); }
 
   .tg-escenario { position: relative; z-index: var(--tg-z-base); flex: 1; min-width: 0; display: flex; border-radius: 32px; }
   .tg-escenario-scroll {
@@ -315,7 +401,9 @@
   /* Sidebar colapsada (solo escritorio): riel de íconos con tooltips */
   @media (min-width: 1024px) {
     .tg-sidebar[data-colapsada] { width: 72px; }
-    .tg-sidebar[data-colapsada] .tg-nav-texto { display: none; }
+    /* Oculto solo a la vista: el enlace conserva su nombre accesible */
+    .tg-sidebar[data-colapsada] .tg-nav-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .tg-sidebar[data-colapsada] .lgs-marcador { border-radius: 14px; }
     .tg-sidebar[data-colapsada] .tg-nav-titulo { height: 1px; padding: 0; margin: 4px 14px 10px; overflow: hidden; color: transparent; background: var(--tg-line); }
     .tg-sidebar[data-colapsada] .tg-nav a { justify-content: center; padding: 0; }
     .tg-sidebar[data-colapsada] .tg-sidebar-pie { justify-content: center; }
@@ -914,11 +1002,11 @@
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .tg-fondo::before, .tg-carga { animation: none; }
-  .tg-entra, .tg-crece-x, .tg-cajon, .tg-hoja, .tg-chip-icono[data-pop] svg { animation: none; }
+  .tg-entra, .tg-crece-x, .tg-cajon, .tg-hoja { animation: none; }
   :is(.tg-app, .tg-capas) :is(*, *::before, *::after) { transition-duration: .01ms !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa, .tg-cajon,
+  .tg-top, .tg-sidebar, .lgs-surface, .tg-escenario, .tg-menu, .tg-dialogo, .tg-capa, .tg-cajon,
   .tarjeta, .tg-panel, .tg-metrica, .tg-hundida, .tg-carril, .tg-item {
     background: var(--tg-surface) !important;
     backdrop-filter: none !important;
@@ -927,8 +1015,10 @@
   .tg-capa { background: rgb(var(--tg-shadow-rgb) / 70%) !important; }
   .tg-metrica[data-tono] { color: var(--tg-ink); --tg-muted: var(--tg-ink); }
   .tg-fondo::before, .tg-fondo::after { display: none; }
-  /* Sidebar sólida: sin agua; la gota de respaldo es una píldora opaca */
-  .tg-agua-gota { background: var(--tg-pick) !important; box-shadow: inset 0 0 0 1px var(--tg-line) !important; }
+  /* Sidebar sólida: el marcador es una píldora opaca; la luz se queda (no es transparencia) */
+  .lgs-surface { clip-path: none !important; }
+  .lgs-marcador { background: var(--tg-pick) !important; box-shadow: inset 0 0 0 1px var(--tg-line) !important; }
+  .lgs-marcador::after { display: none; }
   .tg-nav a[aria-current="page"] { color: var(--tg-pick-ink); }
 }
 @media (prefers-contrast: more) {
@@ -937,5 +1027,7 @@
 @media (forced-colors: active) {
   :is(.tg-app, .tg-capas) :is(.tarjeta, .tg-panel, .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, button) { border: 1px solid CanvasText; }
   .tg-nav a[aria-current="page"] { outline: 2px solid Highlight; }
-  .tg-agua-gota { display: none !important; }
+  .lgs-fx, .lgs-marcador, .lgs .tg-nav .tg-chip-icono::after { display: none !important; }
+  .tg-nav a { color: LinkText; }
+  .lgs-chip { border-color: CanvasText; }
 }

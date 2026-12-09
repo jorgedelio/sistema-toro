@@ -4,7 +4,7 @@ import { useTema } from '../../context/TemaContext';
 import Notificaciones from './Notificaciones';
 import MenuUsuario from './MenuUsuario';
 import BusquedaGlobal from './BusquedaGlobal';
-import AguaSidebar from './AguaSidebar';
+import SidebarSpotlight from './SidebarSpotlight';
 import { IconoSol, IconoLuna } from '../ui/IconosTema';
 import logoVino from '../../assets/toro-wordmark-vino.svg';
 import logoCrema from '../../assets/toro-wordmark-crema.svg';
@@ -14,8 +14,10 @@ import {
   UserRound, Menu,
 } from 'lucide-react';
 
-// Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca la
-// gota de agua de AguaSidebar; los íconos son neutros (sin color por módulo).
+// Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca el
+// marcador de SidebarSpotlight; los íconos son neutros (sin color por módulo).
+// Un enlace acepta `insignia` (texto, p. ej. "2 vencidas"): punto en el ícono y
+// nombre accesible "Facturas, 2 vencidas". Hoy ningún enlace la usa.
 const SECCIONES = [
   { titulo: 'General', enlaces: [
     { a: '/', nombre: 'Dashboard', Icono: LayoutDashboard },
@@ -106,12 +108,12 @@ export default function Layout({ children }) {
         </header>
 
         <div className="tg-cuerpo">
-          <AguaSidebar secciones={SECCIONES} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
+          <SidebarSpotlight secciones={SECCIONES} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
             {/* En móvil, el tema vive acá (la barra no tiene espacio) */}
             <div className="tg-solo-movil items-center gap-2 flex-1 min-w-0">
               <BotonTema />
             </div>
-          </AguaSidebar>
+          </SidebarSpotlight>
           {menuAbierto && <div className="tg-capa tg-capa-menu lg:hidden" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
           <main className="tg-escenario" id="contenido">
             <div className="tg-escenario-scroll" ref={escenario}>{children}</div>
