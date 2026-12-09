@@ -417,8 +417,12 @@
   .tg-vista-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
   /* Móvil: título arriba, acciones debajo alineadas a la izquierda (no "colgadas" a la derecha) */
   @media (max-width: 767px) {
-    .tg-vista-cabeza { flex-direction: column; align-items: stretch; }
+    /* nowrap: en una columna con wrap, la línea toma el ancho del contenido y un
+       título largo desborda la tarjeta en vez de ajustarse */
+    .tg-vista-cabeza { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
     .tg-vista-acciones { justify-content: flex-start; }
+    /* Nombres largos (detalle de proyecto o pauta): se ajustan en vez de cortarse */
+    .tg-vista-cabeza h1 { white-space: normal; overflow-wrap: anywhere; }
   }
 
   /* ---------------------------------------------------------------------------

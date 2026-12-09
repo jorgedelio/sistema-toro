@@ -184,6 +184,15 @@ Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna
   - `Segmentado` acepta íconos (16px) y también sirve de sub-navegación con `NavLink` (`a[aria-current="page"]`, p. ej. Cotizaciones / Plantillas). El selector Tabla/Tablero de Ventas y Contactos es un `Segmentado`.
   - `ESTADOS_COTIZACION` (`utils/formato.js`) declara `tono` en vez de clases Tailwind.
   - La vista previa del editor de plantillas es "papel": colores fijos en hex, porque el PDF siempre es claro y `neutral-*` ahora depende del tema.
+- **Marketing y proyectos** (Fase 4):
+  - Páginas de detalle (proyecto, pauta): `Volver` + `Titulo` con badge de estado y datos en `descripcion`; "Reporte PDF" como `boton-secundario` con ícono `Printer` (adiós al SVG de impresora propio).
+  - Secciones con tabla (plan de pagos, costos, campañas, unidades) = `Panel` + `Tabla plana`; filas de totales "Suma" en `text-tg-muted` + cifra `text-tg-ink` (sin color de módulo, sin mayúsculas).
+  - Grupos de `KpiCard` sueltos (eficiencia, resumen financiero) = `section` con `.tg-panel-cabeza`; grilla `1 → 2 (480px) → 3 (sm) → 6 (xl)`.
+  - Semáforos de KPIs: `var(--tg-success|warning|danger)` en vez de hex (`colorSemantico` los deja pasar).
+  - Estados de proyecto y campaña por tono (`ACTIVO/ACTIVA` éxito, `PAUSADO/PAUSADA` ocre, terminado/finalizada neutro), con nombre en caso oración.
+  - Toggles de fila y de vista ("Solo activos", estado de campaña, "Con impuestos") = `Interruptor`; filtros de tipo/estado y Mensual/Anual = `Segmentado`.
+  - Gráficas de Marketing: colores de serie desde `useChartTheme().COLORES` (hex por tema, compatibles con html2canvas); cada gráfica es un `Panel`.
+  - Cabecera de página en móvil: `flex-wrap: nowrap` y `h1` que se ajusta (`overflow-wrap: anywhere`), para que los nombres largos no desborden la tarjeta.
 - **Estados** (`Badge` → `.tg-estado[data-tono]`): `tono` = success | warning | danger | info | accent. Compatibilidad: si una página aún pasa `clase` con colores Tailwind, `utils/tonos.js#tonoDeClase` lo traduce y descarta las clases de color. `EstadoDropdown`: PAGADA success, PENDIENTE warning, ENVIADA info, VENCIDA danger.
 - **Métricas** (`KpiCard` → `.tg-metrica`): etiqueta + ícono lucide opcional (`Icono`), valor 700, pie, barra `progreso` (`.tg-pista`). `tono="vino|naranja"` = variante destacada sólida con texto crema; `destacado` = solo borde de acento; `color` hex heredado se traduce al token semántico (`utils/tonos.js#colorSemantico`); `conteo={{ valor, formato }}` anima el número.
 - **Modales** (`Modal` → `.tg-capa` + `.tg-dialogo`, `role="dialog"`, `aria-modal`, cerrar con X de 40px y Esc). **Menús** `.tg-menu` / `.tg-menu-item` (40px). **Toasts** `.tg-toast[data-tipo]` sólidos con punto de estado, `aria-live`. **Tooltips de gráficas** `.tg-tooltip`.

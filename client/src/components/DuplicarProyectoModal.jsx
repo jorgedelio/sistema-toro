@@ -86,7 +86,7 @@ export default function DuplicarProyectoModal({ proyecto, onCerrar }) {
             </Campo>
           )}
         </div>
-        <p className="text-xs text-neutral-500">Se copian el plan de pagos (fechas reseteadas) y los costos directos. No se copian pagos ni archivos; el nuevo proyecto inicia en estado Activo.</p>
+        <p className="text-xs text-tg-muted">Se copian el plan de pagos (fechas reseteadas) y los costos directos. No se copian pagos ni archivos; el nuevo proyecto inicia en estado Activo.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="boton-secundario" onClick={onCerrar}>Cancelar</button>
           <button className="boton" disabled={duplicar.isPending}>Duplicar proyecto</button>

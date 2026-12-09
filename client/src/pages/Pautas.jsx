@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero } from '../utils/formato';
+import { Plus, X } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, CalcDropdown, CALCULOS } from '../components/ui/Basicos';
 
 export const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -20,8 +21,8 @@ const nuevaPauta = (empresaId) => ({
 // Campos comunes de la pauta (compartidos por crear y editar)
 function CamposPauta({ v, set, empresas, editando }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="col-span-2">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
+      <div className="min-[480px]:col-span-2">
         <Campo etiqueta="Nombre de la pauta">
           <input className="campo" value={v.nombre} onChange={(e) => set({ ...v, nombre: e.target.value })} required />
         </Campo>
@@ -48,8 +49,8 @@ function CamposPauta({ v, set, empresas, editando }) {
       </Campo>
       {editando && (
         <Campo etiqueta="Leads">
-          <input type="number" className="campo bg-neutral-100 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed" value={v.leads ?? 0} readOnly disabled />
-          <p className="text-[11px] text-neutral-500 mt-1">Suma automática de leads de campañas asociadas</p>
+          <input type="number" className="campo cursor-not-allowed" value={v.leads ?? 0} readOnly disabled />
+          <p className="text-xs text-tg-muted mt-1">Suma automática de leads de campañas asociadas</p>
         </Campo>
       )}
       <Campo etiqueta="Pedidos"><input type="number" min="0" className="campo" value={v.pedidos} onChange={(e) => set({ ...v, pedidos: e.target.value })} /></Campo>
@@ -117,21 +118,24 @@ export default function Pautas() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && <button className="boton" onClick={() => { setError(null); setNuevo(nuevaPauta(empresaId)); }}>+ Nueva pauta</button>}>
+      <Titulo
+        descripcion="Inversión publicitaria por mes: leads, pedidos, ventas y comisión contra la meta."
+        accion={puedeEditar && <button className="boton" onClick={() => { setError(null); setNuevo(nuevaPauta(empresaId)); }}><Plus aria-hidden="true" /> Nueva pauta</button>}
+      >
         Pautas
       </Titulo>
 
-      <div className="flex flex-wrap items-end gap-3 mb-4">
+      <div className="tg-filtros">
         <div>
-          <label className="etiqueta">Año</label>
-          <select className="campo !w-auto text-sm" value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
+          <label className="etiqueta" htmlFor="pautas-anio">Año</label>
+          <select id="pautas-anio" className="campo" value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
             <option value="">Todos</option>
             {anios.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
         <div>
-          <label className="etiqueta">Mes</label>
-          <select className="campo !w-auto text-sm" value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)}>
+          <label className="etiqueta" htmlFor="pautas-mes">Mes</label>
+          <select id="pautas-mes" className="campo" value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)}>
             <option value="">Todos</option>
             {MESES_LARGOS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
           </select>
@@ -140,22 +144,22 @@ export default function Pautas() {
 
       {pautas.length === 0 ? <Vacio>Sin pautas. Crea una para empezar a medir tu marketing.</Vacio> : (
         <Tabla
-          columnas={['Pauta', 'Empresa', 'Mes', 'Año', 'Leads', 'Pedidos', 'Ventas', 'Comisión sin IVA', 'Meta', '']}
+          columnas={['Pauta', 'Período', 'Leads', 'Pedidos', 'Ventas', 'Comisión sin IVA', 'Meta', '']}
           pie={(
             <tr>
-              <td colSpan={6} className="px-4 py-2.5 text-right text-neutral-500 whitespace-nowrap">
+              <td colSpan={4} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap">
                 {pautas.length} {pautas.length === 1 ? 'pauta' : 'pautas'}
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calculo].etiqueta} ventas</span>
-                  <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(valorResumen, 'GTQ')}</span>
+                  <span className="block text-xs font-medium text-tg-muted">{CALCULOS[calculo].etiqueta} ventas</span>
+                  <span className="block font-bold text-tg-ink whitespace-nowrap">{dinero(valorResumen, 'GTQ')}</span>
                 </CalcDropdown>
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculoComision} setCalculo={setCalculoComision}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">{CALCULOS[calculoComision].etiqueta} comisión</span>
-                  <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(valorComision, 'GTQ')}</span>
+                  <span className="block text-xs font-medium text-tg-muted">{CALCULOS[calculoComision].etiqueta} comisión</span>
+                  <span className="block font-bold text-tg-ink whitespace-nowrap">{dinero(valorComision, 'GTQ')}</span>
                 </CalcDropdown>
               </td>
               <td colSpan={2} />
@@ -164,15 +168,16 @@ export default function Pautas() {
         >
           {pautas.map((p) => (
             <Fila key={p.id} onClick={() => navigate(`/pautas/${p.id}`)}>
-              <Celda className="font-semibold">{p.nombre}</Celda>
-              <Celda>{p.empresa.nombre}</Celda>
-              <Celda>{MESES_LARGOS[p.mes - 1]}</Celda>
-              <Celda>{p.anio}</Celda>
-              <Celda>{p.leads}</Celda>
-              <Celda>{p.pedidos}</Celda>
-              <Celda className="font-semibold">{dinero(p.ventas, p.moneda)}</Celda>
-              <Celda>{Number(p.comision) ? dinero(p.comision, p.moneda) : '—'}</Celda>
-              <Celda>{dinero(p.meta, p.moneda)}</Celda>
+              <Celda className="min-w-[170px]">
+                <span className="font-semibold">{p.nombre}</span>
+                <div className="text-xs text-tg-muted mt-0.5">{p.empresa.nombre}</div>
+              </Celda>
+              <Celda className="whitespace-nowrap">{MESES_LARGOS[p.mes - 1]} {p.anio}</Celda>
+              <Celda className="tabular-nums">{p.leads}</Celda>
+              <Celda className="tabular-nums">{p.pedidos}</Celda>
+              <Celda className="font-semibold whitespace-nowrap">{dinero(p.ventas, p.moneda)}</Celda>
+              <Celda className="whitespace-nowrap">{Number(p.comision) ? dinero(p.comision, p.moneda) : '—'}</Celda>
+              <Celda className="whitespace-nowrap">{dinero(p.meta, p.moneda)}</Celda>
               <Celda>{puedeEditar && <BotonesFila onEditar={() => { setError(null); setEditando({ ...p, empresaId: p.empresaId, ventas: Number(p.ventas), comision: Number(p.comision), meta: Number(p.meta) }); }} onEliminar={() => { setErrorEliminar(null); setEliminando(p); }} />}</Celda>
             </Fila>
           ))}
@@ -187,19 +192,19 @@ export default function Pautas() {
             <CamposPauta v={nuevo} set={setNuevo} empresas={empresas} />
 
             {/* Campañas asociadas */}
-            <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-2">
+            <div className="tg-hundida p-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="font-semibold text-sm">Campañas asociadas</span>
-                <button type="button" className="boton-secundario !py-1 text-xs" onClick={agregarCampania}>+ Campaña</button>
+                <button type="button" className="tg-boton-texto chico" onClick={agregarCampania}><Plus className="w-3.5 h-3.5" aria-hidden="true" /> Campaña</button>
               </div>
               {nuevo.campanias.length === 0
-                ? <p className="text-xs text-neutral-500">Opcional. Agrega campañas con “+ Campaña”.</p>
+                ? <p className="text-xs text-tg-muted">Opcional. Agrega campañas con el botón Campaña.</p>
                 : nuevo.campanias.map((c, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_120px_150px_32px] gap-2 mb-2 items-center">
-                    <input className="campo !py-1.5" placeholder="Nombre de campaña" value={c.nombre} onChange={(e) => setCampania(i, 'nombre', e.target.value)} />
-                    <input type="number" step="0.01" min="0" className="campo !py-1.5" placeholder={`Presup. (${nuevo.moneda})`} value={c.presupuesto} onChange={(e) => setCampania(i, 'presupuesto', e.target.value)} />
-                    <input type="date" className="campo !py-1.5" value={c.fechaInicio} onChange={(e) => setCampania(i, 'fechaInicio', e.target.value)} />
-                    <button type="button" className="text-red-500 hover:text-red-700" onClick={() => quitarCampania(i)}>×</button>
+                  <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_120px_150px_40px] gap-2 mb-2 items-center">
+                    <input className="campo col-span-2 sm:col-span-1" aria-label={`Campaña ${i + 1}: nombre`} placeholder="Nombre de campaña" value={c.nombre} onChange={(e) => setCampania(i, 'nombre', e.target.value)} />
+                    <input type="number" step="0.01" min="0" className="campo" aria-label={`Campaña ${i + 1}: presupuesto`} placeholder={`Presup. (${nuevo.moneda})`} value={c.presupuesto} onChange={(e) => setCampania(i, 'presupuesto', e.target.value)} />
+                    <input type="date" className="campo" aria-label={`Campaña ${i + 1}: inicio`} value={c.fechaInicio} onChange={(e) => setCampania(i, 'fechaInicio', e.target.value)} />
+                    <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Quitar campaña" aria-label={`Quitar campaña ${i + 1}`} onClick={() => quitarCampania(i)}><X /></button>
                   </div>
                 ))}
             </div>

@@ -6,14 +6,13 @@ import { useAuth } from '../context/AuthContext';
 import { useEmpresa } from '../context/EmpresaContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, fechaCorta } from '../utils/formato';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, CalcDropdown, CALCULOS } from '../components/ui/Basicos';
+import { Plus, X } from 'lucide-react';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, CalcDropdown, CALCULOS, Segmentado, Interruptor } from '../components/ui/Basicos';
 import DuplicarProyectoModal from '../components/DuplicarProyectoModal';
 
-const ESTADOS = {
-  ACTIVO: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  PAUSADO: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
-  TERMINADO: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400',
-};
+// Estado del proyecto → tono del badge (TERMINADO queda neutro) y nombre legible
+const TONO_ESTADO = { ACTIVO: 'success', PAUSADO: 'warning' };
+const nombreEstado = (e) => e.charAt(0) + e.slice(1).toLowerCase();
 
 // Convierte un valor a GTQ para poder sumar/comparar proyectos en distintas monedas
 const aGTQ = (monto, moneda, tipoCambio) => (moneda === 'USD' ? Number(monto || 0) * tipoCambio : Number(monto || 0));
@@ -131,66 +130,55 @@ export default function Proyectos() {
 
   return (
     <div>
-      <Titulo accion={puedeEditar && <button className="boton" onClick={abrirNuevo}>+ Nuevo proyecto</button>}>Proyectos</Titulo>
+      <Titulo
+        descripcion="Proyectos con fecha de fin y servicios recurrentes, con su plan de pagos."
+        accion={puedeEditar && <button className="boton" onClick={abrirNuevo}><Plus aria-hidden="true" /> Nuevo proyecto</button>}
+      >
+        Proyectos
+      </Titulo>
 
-      <div className="flex flex-wrap gap-2 mb-3">
-        {[['TODOS', 'Todos'], ['PROYECTO', 'Proyecto'], ['RECURRENTE', 'Recurrente']].map(([v, nombre]) => (
-          <button key={v} onClick={() => setTipoFiltro(v)}
-            style={tipoFiltro === v ? { backgroundImage: 'var(--accent-grad)' } : undefined}
-            className={`px-3.5 py-1.5 rounded-xl text-sm border transition ${tipoFiltro === v ? 'text-white border-transparent shadow-suave' : 'border-neutral-200 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}>
-            {nombre}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-        <div className="flex items-center gap-2">
-          <label className="etiqueta !mb-0">Cliente</label>
-          <select className="campo !w-auto text-sm" value={clienteFiltro} onChange={(e) => setClienteFiltro(e.target.value)}>
-            <option value="">Todos los clientes</option>
-            {clientesConProyectos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={soloActivos}
-          onClick={() => setSoloActivos((v) => !v)}
-          className="flex items-center gap-2 text-sm select-none"
-          title="Mostrar solo proyectos con estado ACTIVO (oculta los TERMINADO)"
-        >
-          <span
-            className={`relative w-9 h-5 rounded-full transition ${soloActivos ? '' : 'bg-neutral-300 dark:bg-neutral-700'}`}
-            style={soloActivos ? { backgroundImage: 'var(--accent-grad)' } : undefined}
-          >
-            <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${soloActivos ? 'translate-x-4' : ''}`} />
-          </span>
-          Solo proyectos activos
-        </button>
+      <div className="tg-filtros !items-center">
+        <Segmentado
+          etiqueta="Tipo de proyecto"
+          valor={tipoFiltro}
+          onCambiar={setTipoFiltro}
+          opciones={[{ valor: 'TODOS', etiqueta: 'Todos' }, { valor: 'PROYECTO', etiqueta: 'Proyecto' }, { valor: 'RECURRENTE', etiqueta: 'Recurrente' }]}
+        />
+        <select className="tg-pildora-select" aria-label="Cliente" value={clienteFiltro} onChange={(e) => setClienteFiltro(e.target.value)}>
+          <option value="">Todos los clientes</option>
+          {clientesConProyectos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+        <Interruptor
+          activo={soloActivos}
+          etiquetas={['Solo proyectos activos', 'Solo proyectos activos']}
+          titulo="Mostrar solo proyectos con estado Activo (oculta pausados y terminados)"
+          onCambiar={setSoloActivos}
+        />
       </div>
 
       {proyectos.length === 0 ? <Vacio>Sin proyectos. Crea uno o gana un negocio en el pipeline.</Vacio>
         : filtrados.length === 0 ? <Vacio>No hay proyectos con estos filtros.</Vacio> : (
         <Tabla
-          columnas={['Proyecto', 'Cliente', 'Empresa', 'Tipo', 'Valor', 'Inicio', 'Fin', 'Estado', '']}
+          columnas={['Proyecto', 'Cliente', 'Tipo', 'Valor', 'Inicio', 'Fin', 'Estado', '']}
           pie={(
             <tr>
-              <td colSpan={4} className="px-4 py-2.5 text-right text-neutral-500 whitespace-nowrap align-bottom">
+              <td colSpan={3} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap align-bottom">
                 {filtrados.length} {filtrados.length === 1 ? 'proyecto' : 'proyectos'}
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo}>
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block mb-0.5">{CALCULOS[calculo].etiqueta}</span>
+                  {/* Dos cifras: un total único no es comparable con un valor /mes */}
+                  <span className="block text-xs font-medium text-tg-muted mb-0.5">{CALCULOS[calculo].etiqueta}</span>
                   {valoresUnico.length > 0 && (
                     <span className="block whitespace-nowrap">
-                      <span className="text-[11px] text-neutral-500">Único ({valoresUnico.length}): </span>
-                      <span className="font-bold text-[color:var(--accent-from)]">{dinero(calcUnico, 'GTQ')}</span>
+                      <span className="text-xs text-tg-muted">Único ({valoresUnico.length}): </span>
+                      <span className="font-bold text-tg-ink">{dinero(calcUnico, 'GTQ')}</span>
                     </span>
                   )}
                   {valoresRecurrente.length > 0 && (
                     <span className="block whitespace-nowrap">
-                      <span className="text-[11px] text-neutral-500">Recurrente ({valoresRecurrente.length}): </span>
-                      <span className="font-bold text-[color:var(--accent-from)]">{dinero(calcRecurrente, 'GTQ')}/mes</span>
+                      <span className="text-xs text-tg-muted">Recurrente ({valoresRecurrente.length}): </span>
+                      <span className="font-bold text-tg-ink">{dinero(calcRecurrente, 'GTQ')}/mes</span>
                     </span>
                   )}
                 </CalcDropdown>
@@ -201,18 +189,16 @@ export default function Proyectos() {
         >
           {filtrados.map((p) => (
             <Fila key={p.id} onClick={() => navigate(`/proyectos/${p.id}`)}>
-              <Celda className="font-semibold">{p.nombre}</Celda>
-              <Celda>{p.cliente.nombre}</Celda>
-              <Celda>{p.empresa.nombre}</Celda>
-              <Celda>
-                <Badge clase={p.tipo === 'RECURRENTE' ? 'bg-toro-naranja/15 text-toro-naranja-hondo dark:text-toro-naranja-claro' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'}>
-                  {p.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}
-                </Badge>
+              <Celda className="font-semibold min-w-[180px]">{p.nombre}</Celda>
+              <Celda className="min-w-[160px]">
+                {p.cliente.nombre}
+                <div className="text-xs text-tg-muted mt-0.5">{p.empresa.nombre}</div>
               </Celda>
-              <Celda>{dinero(p.valorTotal, p.moneda)}{p.tipo === 'RECURRENTE' ? '/mes' : ''}</Celda>
-              <Celda>{fechaCorta(p.fechaInicio)}</Celda>
-              <Celda>{p.fechaFin ? fechaCorta(p.fechaFin) : '∞'}</Celda>
-              <Celda><Badge clase={ESTADOS[p.estado]}>{p.estado}</Badge></Celda>
+              <Celda><Badge tono={p.tipo === 'RECURRENTE' ? 'accent' : 'info'}>{p.tipo === 'RECURRENTE' ? 'Recurrente' : 'Proyecto'}</Badge></Celda>
+              <Celda className="whitespace-nowrap">{dinero(p.valorTotal, p.moneda)}{p.tipo === 'RECURRENTE' ? '/mes' : ''}</Celda>
+              <Celda className="whitespace-nowrap">{fechaCorta(p.fechaInicio)}</Celda>
+              <Celda className="whitespace-nowrap">{p.fechaFin ? fechaCorta(p.fechaFin) : <span className="text-tg-muted">Sin fin</span>}</Celda>
+              <Celda><Badge tono={TONO_ESTADO[p.estado]}>{nombreEstado(p.estado)}</Badge></Celda>
               <Celda>
                 {puedeEditar && (
                   <BotonesFila
@@ -233,7 +219,7 @@ export default function Proyectos() {
         {nuevo && (
           <form onSubmit={(e) => { e.preventDefault(); crear.mutate(nuevo); }} className="space-y-3">
             <ErrorAviso error={error} />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Nombre del proyecto">
                 <input className="campo" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required />
               </Campo>
@@ -280,29 +266,29 @@ export default function Proyectos() {
             </div>
 
             {nuevo.tipo === 'PROYECTO' && (
-              <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3">
-                <div className="flex items-center justify-between mb-2">
+              <div className="tg-hundida p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <span className="font-semibold text-sm">Plan de pagos por cuotas</span>
-                  <div className="flex gap-2">
-                    <button type="button" className="boton-secundario !py-1 text-xs" onClick={repartirCuotas}>Repartir en partes iguales</button>
-                    <button type="button" className="boton-secundario !py-1 text-xs" onClick={() => setNuevo({ ...nuevo, cuotas: [...nuevo.cuotas, { descripcion: `Cuota ${nuevo.cuotas.length + 1}`, monto: '', fechaVencimiento: '' }] })}>+ Cuota</button>
+                  <div className="flex flex-wrap gap-1">
+                    <button type="button" className="tg-boton-texto chico" onClick={repartirCuotas}>Repartir en partes iguales</button>
+                    <button type="button" className="tg-boton-texto chico" onClick={() => setNuevo({ ...nuevo, cuotas: [...nuevo.cuotas, { descripcion: `Cuota ${nuevo.cuotas.length + 1}`, monto: '', fechaVencimiento: '' }] })}><Plus className="w-3.5 h-3.5" aria-hidden="true" /> Cuota</button>
                   </div>
                 </div>
                 {nuevo.cuotas.map((c, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_120px_150px_32px] gap-2 mb-2 items-center">
-                    <input className="campo !py-1.5" placeholder="Descripción" value={c.descripcion} onChange={(e) => setCuota(i, 'descripcion', e.target.value)} />
-                    <input type="number" step="0.01" className="campo !py-1.5" placeholder="Monto" value={c.monto} onChange={(e) => setCuota(i, 'monto', e.target.value)} required />
-                    <input type="date" className="campo !py-1.5" value={c.fechaVencimiento} onChange={(e) => setCuota(i, 'fechaVencimiento', e.target.value)} required />
-                    <button type="button" className="text-red-500 hover:text-red-700" onClick={() => setNuevo({ ...nuevo, cuotas: nuevo.cuotas.filter((_, j) => j !== i) })}>×</button>
+                  <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_120px_150px_40px] gap-2 mb-2 items-center">
+                    <input className="campo col-span-2 sm:col-span-1" aria-label={`Cuota ${i + 1}: descripción`} placeholder="Descripción" value={c.descripcion} onChange={(e) => setCuota(i, 'descripcion', e.target.value)} />
+                    <input type="number" step="0.01" className="campo" aria-label={`Cuota ${i + 1}: monto`} placeholder="Monto" value={c.monto} onChange={(e) => setCuota(i, 'monto', e.target.value)} required />
+                    <input type="date" className="campo" aria-label={`Cuota ${i + 1}: vencimiento`} value={c.fechaVencimiento} onChange={(e) => setCuota(i, 'fechaVencimiento', e.target.value)} required />
+                    <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Quitar cuota" aria-label={`Quitar cuota ${i + 1}`} onClick={() => setNuevo({ ...nuevo, cuotas: nuevo.cuotas.filter((_, j) => j !== i) })}><X /></button>
                   </div>
                 ))}
-                <div className="text-xs text-neutral-500">
+                <div className="text-xs text-tg-muted">
                   Suma de cuotas: {dinero(nuevo.cuotas.reduce((s, c) => s + (Number(c.monto) || 0), 0), nuevo.moneda)} / {dinero(nuevo.valorTotal || 0, nuevo.moneda)}
                 </div>
               </div>
             )}
             {nuevo.tipo === 'RECURRENTE' && (
-              <p className="text-xs text-neutral-500">Las mensualidades se generan automáticamente en el calendario de facturas a partir de la fecha de inicio.</p>
+              <p className="text-xs text-tg-muted">Las mensualidades se generan automáticamente en el calendario de facturas a partir de la fecha de inicio.</p>
             )}
 
             <div className="flex justify-end gap-2 pt-2">

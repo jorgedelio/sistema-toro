@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Paperclip, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useTema } from '../context/TemaContext';
 import { useToast } from '../context/ToastContext';
 import { dinero, fechaCorta, fechaDia, fechaInput, ETAPAS_PRODUCCION } from '../utils/formato';
 import { calcularImpuestos } from '../utils/fiscal';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Cargando, ErrorAviso, BotonesFila, Confirmar } from '../components/ui/Basicos';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Cargando, ErrorAviso, BotonesFila, Confirmar, Volver, Panel, Segmentado, Badge } from '../components/ui/Basicos';
 import KpiCard from '../components/ui/KpiCard';
 import DuplicarProyectoModal from '../components/DuplicarProyectoModal';
 import ModalEditarFactura from '../components/ModalEditarFactura';
@@ -172,7 +172,8 @@ export default function ProyectoDetalle() {
   const totalCostos = p.costos.reduce((s, c) => s + aGTQ(c.monto, c.moneda), 0);
 
   // Resumen financiero (lógica fiscal GT, en GTQ)
-  const ROJO = '#ef4444', AMARILLO = '#eab308', VERDE = '#22c55e';
+  // Semáforo con tokens semánticos (pasan AA sobre el vidrio)
+  const ROJO = 'var(--tg-danger)', AMARILLO = 'var(--tg-warning)', VERDE = 'var(--tg-success)';
   const fin = (() => {
     const ingreso = u.ingreso;
     const costosDir = u.costosDirectos; // solo costos directos (sin overhead prorrateado)
@@ -212,21 +213,25 @@ export default function ProyectoDetalle() {
 
   return (
     <div>
-      <Link to="/proyectos" className="text-sm text-[color:var(--accent-from)] hover:underline">← Proyectos</Link>
-      <Titulo accion={(
-        <div className="flex gap-1 justify-end">
-          <button
-            type="button"
-            title="Descargar reporte en PDF"
-            aria-label="Descargar reporte en PDF"
-            className="px-2 py-1 rounded-lg text-neutral-400 hover:text-[color:var(--accent-from)] hover:bg-neutral-100 dark:hover:bg-neutral-900 transition"
-            onClick={descargarPDF}
-          >
-            <IconoImpresora />
-          </button>
-          {puedeEditar && <BotonesFila onDuplicar={() => setDuplicando(true)} onEditar={() => abrirEdicion(p)} onEliminar={() => setEliminando(true)} />}
-        </div>
-      )}>
+      <Volver to="/proyectos">Proyectos</Volver>
+      <Titulo
+        descripcion={(
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Badge tono={p.estado === 'ACTIVO' ? 'success' : p.estado === 'PAUSADO' ? 'warning' : undefined}>{p.estado.charAt(0) + p.estado.slice(1).toLowerCase()}</Badge>
+            <span>
+              {p.cliente.nombre} · {p.empresa.nombre} · {p.tipo === 'RECURRENTE' ? `Recurrente ${dinero(p.valorTotal, p.moneda)}/mes` : `Proyecto ${dinero(p.valorTotal, p.moneda)}`} · {fechaCorta(p.fechaInicio)} – {p.fechaFin ? fechaCorta(p.fechaFin) : 'sin fin'}
+            </span>
+          </span>
+        )}
+        accion={(
+          <>
+            <button type="button" className="boton-secundario" title="Descargar reporte en PDF" onClick={descargarPDF}>
+              <Printer aria-hidden="true" /> Reporte PDF
+            </button>
+            {puedeEditar && <BotonesFila onDuplicar={() => setDuplicando(true)} onEditar={() => abrirEdicion(p)} onEliminar={() => setEliminando(true)} />}
+          </>
+        )}
+      >
         <span className="inline-flex items-center gap-2">{p.nombre}<NotaFijadaHeader entidadTipo="PROYECTO" entidadId={p.id} /></span>
       </Titulo>
       {duplicando && <DuplicarProyectoModal proyecto={p} onCerrar={() => setDuplicando(false)} />}
@@ -239,53 +244,45 @@ export default function ProyectoDetalle() {
         error={errorEliminar}
       />
 
-      <div className="text-sm text-neutral-500 -mt-4 mb-6">
-        {p.cliente.nombre} · {p.empresa.nombre} · {p.tipo === 'RECURRENTE' ? `Recurrente ${dinero(p.valorTotal, p.moneda)}/mes` : `Proyecto ${dinero(p.valorTotal, p.moneda)}`} · {fechaCorta(p.fechaInicio)} → {p.fechaFin ? fechaCorta(p.fechaFin) : 'sin fin'} · {p.estado}
-      </div>
-
       {/* Resumen financiero (lógica fiscal GT) */}
       {esRecurrente && (
         <div className="flex justify-end mb-3">
-          <div className="flex gap-1 rounded-xl border border-neutral-200 dark:border-neutral-800 p-1">
-            {[['MENSUAL', 'Mensual'], ['ANUAL', 'Anual']].map(([v, n]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setVistaKPI(v)}
-                style={vistaKPI === v ? { backgroundImage: 'var(--accent-grad)' } : undefined}
-                className={`px-3 py-1 rounded-lg text-sm transition ${vistaKPI === v ? 'text-white' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <Segmentado
+            etiqueta="Período de los indicadores"
+            valor={vistaKPI}
+            onCambiar={setVistaKPI}
+            opciones={[{ valor: 'MENSUAL', etiqueta: 'Mensual' }, { valor: 'ANUAL', etiqueta: 'Anual' }]}
+          />
         </div>
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-6">
-        <KpiCard titulo="Ingresos" valor={dinero(card.ingreso, monedaCard)} sub={subIngresos} />
-        <KpiCard titulo="Costos" valor={`−${dinero(card.costosDir, monedaCard)}`} sub="Costos directos" />
-        <KpiCard titulo="IVA" valor={`−${dinero(card.iva, monedaCard)}`} sub="12% incluido" />
-        <KpiCard titulo="ISR" valor={`−${dinero(card.isr, monedaCard)}`} sub="5% s/ base" />
-        <KpiCard destacado titulo="Ganancia" valor={dinero(card.ganancia, monedaCard)} sub="Utilidad neta" color={card.ganancia >= 0 ? VERDE : ROJO} />
-        <KpiCard titulo="ROI" valor={card.roi === null ? '—' : `${card.roi.toFixed(1)}%`} sub="Retorno sobre la inversión" color={card.roi === null ? undefined : colorROI(card.roi)} />
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-3">
+        <KpiCard titulo="Ingresos" valor={dinero(card.ingreso, monedaCard)} sub={subIngresos} className="tg-entra" style={{ '--i': 0 }} />
+        <KpiCard titulo="Costos" valor={`−${dinero(card.costosDir, monedaCard)}`} sub="Costos directos" className="tg-entra" style={{ '--i': 1 }} />
+        <KpiCard titulo="IVA" valor={`−${dinero(card.iva, monedaCard)}`} sub="12% incluido" className="tg-entra" style={{ '--i': 2 }} />
+        <KpiCard titulo="ISR" valor={`−${dinero(card.isr, monedaCard)}`} sub="5% s/ base" className="tg-entra" style={{ '--i': 3 }} />
+        <KpiCard destacado titulo="Ganancia" valor={dinero(card.ganancia, monedaCard)} sub="Utilidad neta" color={card.ganancia >= 0 ? VERDE : ROJO} className="tg-entra" style={{ '--i': 4 }} />
+        <KpiCard titulo="ROI" valor={card.roi === null ? '—' : `${card.roi.toFixed(1)}%`} sub="Retorno sobre la inversión" color={card.roi === null ? undefined : colorROI(card.roi)} className="tg-entra" style={{ '--i': 5 }} />
       </div>
 
       {/* Plan de pagos */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="!text-xl">Plan de pagos {p.tipo === 'RECURRENTE' && <span className="text-sm text-neutral-500">(mensualidades autogeneradas)</span>}</h2>
-        {puedeEditar && p.tipo === 'PROYECTO' && (
-          <button className="boton-secundario text-sm" onClick={() => setNuevaCuota({ descripcion: '', monto: '', fechaVencimiento: '' })}>+ Cuota</button>
+      <Panel
+        titulo="Plan de pagos"
+        subtitulo={p.tipo === 'RECURRENTE' ? 'Mensualidades autogeneradas' : `${p.cuotas.length} ${p.cuotas.length === 1 ? 'cuota' : 'cuotas'}`}
+        className="mb-3"
+        accion={puedeEditar && p.tipo === 'PROYECTO' && (
+          <button className="boton-secundario" onClick={() => setNuevaCuota({ descripcion: '', monto: '', fechaVencimiento: '' })}><Plus aria-hidden="true" /> Cuota</button>
         )}
-      </div>
-      <div className="mb-6">
+      >
+        {p.cuotas.length === 0 ? <p className="text-sm text-tg-muted">Sin cuotas.</p> : (
         <Tabla
+          plana
           columnas={['#', 'Descripción', 'Monto', 'Vence', 'Estado', 'Pago', '']}
-          pie={p.cuotas.length > 0 && (
+          pie={(
             <tr>
               <td colSpan={2} />
               <td className="px-4 py-2.5">
-                <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">SUMA</span>
-                <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(totalCuotas, 'GTQ')}</span>
+                <span className="block text-xs font-medium text-tg-muted">Suma</span>
+                <span className="block font-bold text-tg-ink whitespace-nowrap">{dinero(totalCuotas, 'GTQ')}</span>
               </td>
               <td colSpan={4} />
             </tr>
@@ -295,10 +292,10 @@ export default function ProyectoDetalle() {
             const est = estadoCuota(c);
             return (
               <Fila key={c.id}>
-                <Celda>{c.numero || '·'}</Celda>
-                <Celda>{c.descripcion || `Cuota ${c.numero}`}</Celda>
-                <Celda className="font-semibold">{dinero(c.monto, c.moneda)}</Celda>
-                <Celda>{fechaDia(c.fechaVencimiento)}</Celda>
+                <Celda className="text-tg-muted">{c.numero || '·'}</Celda>
+                <Celda className="min-w-[160px]">{c.descripcion || `Cuota ${c.numero}`}</Celda>
+                <Celda className="font-semibold whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>
+                <Celda className="whitespace-nowrap">{fechaDia(c.fechaVencimiento)}</Celda>
                 <Celda>
                   <EstadoDropdown
                     estado={est}
@@ -306,25 +303,25 @@ export default function ProyectoDetalle() {
                     onCambiar={(estado) => cambiarEstadoCuota.mutate({ id: c.id, estado })}
                   />
                 </Celda>
-                <Celda>{c.fechaPago ? `${fechaDia(c.fechaPago)}${c.numeroFactura ? ` · ${c.numeroFactura}` : ''}` : '—'}</Celda>
+                <Celda className="whitespace-nowrap">{c.fechaPago ? `${fechaDia(c.fechaPago)}${c.numeroFactura ? ` · ${c.numeroFactura}` : ''}` : '—'}</Celda>
                 <Celda>
                   {puedeEditar && (
-                    <div className="flex items-center gap-2 justify-end">
+                    <div className="flex items-center gap-0.5 justify-end whitespace-nowrap">
                       <button
-                        className="p-1 rounded text-neutral-400 hover:text-toro-naranja dark:hover:text-toro-naranja-claro transition"
+                        className="tg-icono-boton chico"
                         title="Editar cuota" aria-label="Editar cuota"
                         onClick={() => { setError(null); setEditandoCuota({ ...c, estadoDerivado: est, proyecto: { nombre: p.nombre } }); }}
                       >
-                        <Pencil size={14} />
+                        <Pencil />
                       </button>
                       <button
-                        className="text-xs text-[color:var(--accent-from)] hover:underline"
+                        className="tg-boton-texto chico"
                         onClick={() => pagarCuota.mutate({ cuotaId: c.id, deshacer: c.estado === 'PAGADA' })}
                       >
                         {c.estado === 'PAGADA' ? 'Deshacer pago' : 'Marcar pagada'}
                       </button>
                       {p.tipo === 'PROYECTO' && c.estado !== 'PAGADA' && (
-                        <button className="text-xs text-red-500 hover:underline" onClick={() => borrarCuota.mutate(c.id)}>Eliminar</button>
+                        <button className="tg-icono-boton chico hover:!text-tg-danger" title="Eliminar cuota" aria-label="Eliminar cuota" onClick={() => borrarCuota.mutate(c.id)}><Trash2 /></button>
                       )}
                     </div>
                   )}
@@ -333,23 +330,26 @@ export default function ProyectoDetalle() {
             );
           })}
         </Tabla>
-      </div>
+        )}
+      </Panel>
 
       {/* Costos directos */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="!text-xl">Costos directos</h2>
-        {puedeEditar && <button className="boton-secundario !py-1.5 text-sm" onClick={() => { setError(null); setCosto(costoVacio(p.id, p.empresaId, p.moneda, p.tipo)); }}>+ Costo</button>}
-      </div>
-      <div className="mb-6">
-        {p.costos.length === 0 ? <p className="text-neutral-500">Sin costos registrados para este proyecto.</p> : (
+      <Panel
+        titulo="Costos directos"
+        subtitulo={p.costos.length ? `${p.costos.length} ${p.costos.length === 1 ? 'costo' : 'costos'}` : undefined}
+        className="mb-3"
+        accion={puedeEditar && <button className="boton-secundario" onClick={() => { setError(null); setCosto(costoVacio(p.id, p.empresaId, p.moneda, p.tipo)); }}><Plus aria-hidden="true" /> Costo</button>}
+      >
+        {p.costos.length === 0 ? <p className="text-sm text-tg-muted">Sin costos registrados para este proyecto.</p> : (
           <Tabla
+            plana
             columnas={['Descripción', 'Monto', 'Periodicidad', 'Fecha', 'Comprobante', '']}
             pie={(
               <tr>
                 <td />
                 <td className="px-4 py-2.5">
-                  <span className="text-[10px] uppercase tracking-wide text-neutral-500 block">SUMA</span>
-                  <span className="font-bold text-[color:var(--accent-from)] whitespace-nowrap">{dinero(totalCostos, 'GTQ')}</span>
+                  <span className="block text-xs font-medium text-tg-muted">Suma</span>
+                  <span className="block font-bold text-tg-ink whitespace-nowrap">{dinero(totalCostos, 'GTQ')}</span>
                 </td>
                 <td colSpan={4} />
               </tr>
@@ -359,10 +359,10 @@ export default function ProyectoDetalle() {
               const editarCosto = () => { setError(null); setCosto({ ...c, fecha: fechaInput(c.fecha), colaboradorId: c.colaboradorId || '' }); };
               return (
                 <Fila key={c.id} onClick={puedeEditar ? editarCosto : undefined}>
-                  <Celda>{c.descripcion}</Celda>
-                  <Celda>{dinero(c.monto, c.moneda)}</Celda>
+                  <Celda className="min-w-[160px]">{c.descripcion}</Celda>
+                  <Celda className="whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>
                   <Celda>{PERIOD[c.periodicidad] || c.periodicidad}</Celda>
-                  <Celda>{fechaDia(c.fecha)}</Celda>
+                  <Celda className="whitespace-nowrap">{fechaDia(c.fecha)}</Celda>
                   <Celda>
                     <CeldaComprobantes
                       costo={c}
@@ -379,32 +379,44 @@ export default function ProyectoDetalle() {
             })}
           </Tabla>
         )}
-      </div>
+      </Panel>
 
       {/* Unidades de producción */}
       {p.unidades.length > 0 && (
-        <>
-          <h2 className="!text-xl mb-3">Unidades de producción <Link to="/produccion" className="text-sm text-[color:var(--accent-from)] hover:underline font-sans">ver kanban →</Link></h2>
-          <Tabla columnas={['Unidad', 'Etapa', 'Entrega', 'Colaboradores']}>
+        <Panel
+          titulo="Unidades de producción"
+          subtitulo={`${p.unidades.filter((un) => un.completada).length} de ${p.unidades.length} completadas`}
+          className="mb-3"
+          accion={<Link to="/produccion" className="tg-enlace text-sm inline-flex items-center gap-1 min-h-[32px]">Ver tablero <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>}
+        >
+          <Tabla plana columnas={['Unidad', 'Etapa', 'Entrega', 'Colaboradores']}>
             {p.unidades.map((un) => (
               <Fila key={un.id}>
-                <Celda>{un.nombre}</Celda>
-                <Celda>{ETAPAS_PRODUCCION.find((e) => e.id === un.etapa)?.nombre}{un.completada ? ' ✓' : ''}</Celda>
-                <Celda>{un.fechaEntrega ? fechaCorta(un.fechaEntrega) : '—'}</Celda>
+                <Celda className="font-medium">{un.nombre}</Celda>
+                <Celda>
+                  <span className="inline-flex items-center gap-1.5">
+                    {ETAPAS_PRODUCCION.find((e) => e.id === un.etapa)?.nombre}
+                    {un.completada && <CheckCircle2 className="w-4 h-4 text-tg-success" aria-label="Completada" />}
+                  </span>
+                </Celda>
+                <Celda className="whitespace-nowrap">{un.fechaEntrega ? fechaCorta(un.fechaEntrega) : '—'}</Celda>
                 <Celda>{un.asignaciones.map((a) => a.colaborador.nombre).join(', ') || '—'}</Celda>
               </Fila>
             ))}
           </Tabla>
-        </>
+        </Panel>
       )}
 
       {/* Actividad reciente (log del sistema) */}
-      <div className="mt-8" />
       <ActividadReciente entidadTipo="PROYECTO" entidadId={p.id} />
 
       {/* Notas internas */}
-      <h2 className="!text-xl mb-3 mt-8 flex items-center gap-2"><IconoNota className="w-5 h-5 text-[color:var(--accent-from)]" /> Notas</h2>
-      <PanelNotas entidadTipo="PROYECTO" entidadId={p.id} />
+      <section className="mt-6">
+        <header className="tg-panel-cabeza">
+          <h2 className="flex items-center gap-2"><IconoNota className="w-4 h-4 text-tg-accent-text" /> Notas internas</h2>
+        </header>
+        <PanelNotas entidadTipo="PROYECTO" entidadId={p.id} />
+      </section>
 
       {/* Modal editar */}
       <Modal abierto={!!editando} titulo="Editar proyecto" onCerrar={() => setEditando(null)}>
@@ -414,7 +426,7 @@ export default function ProyectoDetalle() {
             <Campo etiqueta="Nombre">
               <input className="campo" value={editando.nombre} onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} required />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Tipo">
                 <select className="campo" value={editando.tipo} onChange={(e) => setEditando({ ...editando, tipo: e.target.value })}>
                   <option value="PROYECTO">Proyecto (con fecha de fin)</option>
@@ -462,7 +474,7 @@ export default function ProyectoDetalle() {
             <Campo etiqueta="Descripción">
               <input className="campo" value={nuevaCuota.descripcion} onChange={(e) => setNuevaCuota({ ...nuevaCuota, descripcion: e.target.value })} />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Monto">
                 <input type="number" step="0.01" className="campo" value={nuevaCuota.monto} onChange={(e) => setNuevaCuota({ ...nuevaCuota, monto: e.target.value })} required />
               </Campo>
@@ -498,7 +510,7 @@ export default function ProyectoDetalle() {
             <Campo etiqueta="Proyecto">
               <input className="campo" value={p.nombre} disabled />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Monto"><input type="number" step="0.01" min="0" className="campo" value={costo.monto} onChange={(e) => setCosto({ ...costo, monto: e.target.value })} required /></Campo>
               <Campo etiqueta="Moneda">
                 <select className="campo" value={costo.moneda} onChange={(e) => setCosto({ ...costo, moneda: e.target.value })}><option value="GTQ">GTQ</option><option value="USD">USD</option></select>
@@ -516,11 +528,11 @@ export default function ProyectoDetalle() {
               </Campo>
               <Campo etiqueta={costo.periodicidad === 'UNICA' ? 'Fecha del gasto' : 'Desde'}>
                 <input type="date" className="campo" value={costo.fecha} onChange={(e) => setCosto({ ...costo, fecha: e.target.value })} required={costo.periodicidad === 'UNICA'} />
-                {costo.periodicidad !== 'UNICA' && <p className="text-xs text-neutral-500 mt-1">Mes a partir del cual se contabiliza el costo</p>}
+                {costo.periodicidad !== 'UNICA' && <p className="text-xs text-tg-muted mt-1">Mes a partir del cual se contabiliza el costo</p>}
               </Campo>
             </div>
             <div className="flex justify-between gap-2 pt-2">
-              {costo.id ? <button type="button" className="text-red-500 text-sm hover:underline" onClick={() => { setEliminandoCosto(costo); setCosto(null); }}>Eliminar</button> : <span />}
+              {costo.id ? <button type="button" className="tg-boton-texto" data-tono="danger" onClick={() => { setEliminandoCosto(costo); setCosto(null); }}><Trash2 className="w-4 h-4" aria-hidden="true" /> Eliminar</button> : <span />}
               <div className="flex gap-2">
                 <button type="button" className="boton-secundario" onClick={() => setCosto(null)}>Cancelar</button>
                 <button className="boton" disabled={guardarCosto.isPending}>Guardar</button>
@@ -553,39 +565,41 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
     if (files.length) onSubir(files);
     e.target.value = ''; // permite volver a elegir el mismo archivo
   };
-  if (!lista.length && !puedeEditar) return <span className="text-neutral-500">—</span>;
+  if (!lista.length && !puedeEditar) return <span className="text-tg-muted">—</span>;
   return (
     <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
       <input ref={inputRef} type="file" multiple accept=".pdf,.png,.jpg,.jpeg" className="hidden" onChange={elegir} />
       {lista.length === 0 ? (
         <button
           type="button"
-          className="p-1 rounded text-neutral-400 hover:text-[color:var(--accent-from)] transition disabled:opacity-50"
+          className="tg-icono-boton chico disabled:opacity-50"
           title="Adjuntar comprobante" aria-label="Adjuntar comprobante"
           disabled={subiendo}
           onClick={() => inputRef.current?.click()}
         >
-          {subiendo ? '…' : '📎'}
+          {subiendo ? <span className="text-xs">…</span> : <Paperclip />}
         </button>
       ) : (
         <>
           <button
             type="button"
-            className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-[color:var(--accent-from)] transition whitespace-nowrap"
+            className="tg-boton-texto chico whitespace-nowrap"
+            aria-haspopup="menu"
+            aria-expanded={abierto}
             onClick={() => setAbierto(!abierto)}
           >
-            📎 {lista.length} {lista.length === 1 ? 'archivo' : 'archivos'}
+            <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {lista.length} {lista.length === 1 ? 'archivo' : 'archivos'}
           </button>
           {abierto && (
-            <div className="absolute right-0 z-20 mt-1 w-64 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-flotante p-2 space-y-1">
+            <div className="tg-menu absolute right-0 z-20 mt-1 w-64 p-1.5" role="menu">
               {lista.map((a, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs">
-                  <button type="button" className="flex-1 text-left truncate hover:text-[color:var(--accent-from)] hover:underline" title={a.nombre} onClick={() => onAbrir(idx)}>
-                    {a.nombre}
+                <div key={idx} className="flex items-center gap-1">
+                  <button type="button" role="menuitem" className="tg-menu-item flex-1 min-w-0" title={a.nombre} onClick={() => onAbrir(idx)}>
+                    <span className="truncate">{a.nombre}</span>
                   </button>
                   {puedeEditar && (
-                    <button type="button" className="text-neutral-400 hover:text-red-500 shrink-0" title="Eliminar comprobante" aria-label="Eliminar comprobante" onClick={() => onEliminar(idx)}>
-                      ✕
+                    <button type="button" className="tg-icono-boton chico hover:!text-tg-danger" title="Eliminar comprobante" aria-label={`Eliminar ${a.nombre}`} onClick={() => onEliminar(idx)}>
+                      <X />
                     </button>
                   )}
                 </div>
@@ -593,11 +607,12 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
               {puedeEditar && (
                 <button
                   type="button"
-                  className="w-full text-left text-xs text-[color:var(--accent-from)] hover:underline pt-1 border-t border-neutral-100 dark:border-neutral-800 disabled:opacity-50"
+                  role="menuitem"
+                  className="tg-menu-item mt-1 border-t border-tg-line rounded-t-none text-tg-accent-text disabled:opacity-50"
                   disabled={subiendo}
                   onClick={() => inputRef.current?.click()}
                 >
-                  {subiendo ? 'Subiendo…' : '+ Agregar más'}
+                  <Plus className="w-4 h-4" aria-hidden="true" /> {subiendo ? 'Subiendo…' : 'Agregar más'}
                 </button>
               )}
             </div>
@@ -608,13 +623,3 @@ function CeldaComprobantes({ costo, puedeEditar, subiendo, onSubir, onAbrir, onE
   );
 }
 
-// Ícono de impresora (line-icon, mismo estilo de iconografía del sistema)
-function IconoImpresora() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9V2h12v7" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <rect x="6" y="14" width="12" height="8" rx="1" />
-    </svg>
-  );
-}

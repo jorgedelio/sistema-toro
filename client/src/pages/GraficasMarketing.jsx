@@ -13,43 +13,29 @@ import { useLogos } from '../hooks/useLogos';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { dinero, dineroCorto, MESES } from '../utils/formato';
 import { MESES_LARGOS } from './Pautas';
-import { Titulo, Cargando } from '../components/ui/Basicos';
+import { Printer } from 'lucide-react';
+import { Titulo, Cargando, Panel, Segmentado } from '../components/ui/Basicos';
 
 const cargarImagen = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-
-// Ícono de impresora (line-icon, mismo estilo que el resto del sistema)
-function IconoImpresora() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9V2h12v7" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <rect x="6" y="14" width="12" height="8" rx="1" />
-    </svg>
-  );
-}
-
-const NARANJA = '#f97316', AZUL = '#3b82f6', VERDE = '#22c55e', ROJO = '#ef4444', MORADO = '#8b5cf6', AMARILLO = '#eab308';
 
 // Convierte un monto a GTQ según su moneda
 const aGTQ = (m, moneda, tc) => (moneda === 'USD' ? Number(m || 0) * tc : Number(m || 0));
 
-// Tarjeta de gráfica: título + descripción + contenido
+// Tarjeta de gráfica: Panel con título, descripción y control opcional
 function Grafica({ titulo, descripcion, extra, children }) {
   return (
-    <div className="tarjeta">
-      <div className="flex items-baseline justify-between gap-3 mb-1">
-        <h2 className="!text-lg">{titulo}</h2>
-        {extra}
-      </div>
-      <p className="text-xs text-neutral-500 mb-3">{descripcion}</p>
+    <Panel titulo={titulo} subtitulo={descripcion} accion={extra}>
       {children}
-    </div>
+    </Panel>
   );
 }
 
 export default function GraficasMarketing() {
   const { filtro } = useEmpresa();
-  const { oscuro, SUP, EJE, GRID } = useChartTheme();
+  const { oscuro, SUP, EJE, GRID, COLORES } = useChartTheme();
+  // Series de marca por tema (hex, no var(): el export usa html2canvas). Los nombres
+  // heredados se conservan para no tocar cada gráfica: el significado manda.
+  const NARANJA = COLORES.naranja, AZUL = COLORES.vino, VERDE = COLORES.exito, ROJO = COLORES.peligro, MORADO = COLORES.vino, AMARILLO = COLORES.ocre;
   const { logoOscuro, logoClaro } = useLogos();
   const [anio, setAnio] = usePersistedState('graficas.anio', String(new Date().getFullYear()));
   const [mesDesde, setMesDesde] = usePersistedState('graficas.mesDesde', '1');
@@ -205,8 +191,8 @@ export default function GraficasMarketing() {
 
   if (cargandoP || cargandoC) return <Cargando />;
 
-  const selectMes = (val, set) => (
-    <select className="campo !w-auto text-sm" value={val} onChange={(e) => set(e.target.value)}>
+  const selectMes = (id, val, set) => (
+    <select id={id} className="campo" value={val} onChange={(e) => set(e.target.value)}>
       {MESES.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
     </select>
   );
@@ -223,52 +209,47 @@ export default function GraficasMarketing() {
 
   return (
     <div>
-      <Titulo>Gráficas</Titulo>
+      <Titulo
+        descripcion={`Ventas, leads, comisión y retorno de las pautas · ${periodo}`}
+        accion={(
+          <button type="button" className="boton-secundario" title="Descargar gráficas en PDF" disabled={generandoPDF} onClick={descargarPDF}>
+            <Printer aria-hidden="true" /> {generandoPDF ? 'Generando…' : 'Descargar PDF'}
+          </button>
+        )}
+      >
+        Gráficas
+      </Titulo>
 
-      {/* Filtros */}
-      <div className="flex flex-wrap items-end gap-3 mb-5">
+      <div className="tg-filtros">
         <div>
-          <label className="etiqueta">Año</label>
-          <select className="campo !w-auto text-sm" value={anio} onChange={(e) => setAnio(e.target.value)}>
+          <label className="etiqueta" htmlFor="graficas-anio">Año</label>
+          <select id="graficas-anio" className="campo" value={anio} onChange={(e) => setAnio(e.target.value)}>
             {anios.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
-        <div><label className="etiqueta">Mes desde</label>{selectMes(mesDesde, setMesDesde)}</div>
-        <div><label className="etiqueta">Mes hasta</label>{selectMes(mesHasta, setMesHasta)}</div>
-        <button
-          type="button"
-          title="Descargar gráficas en PDF"
-          aria-label="Descargar gráficas en PDF"
-          disabled={generandoPDF}
-          onClick={descargarPDF}
-          className="ml-auto px-2 py-1 rounded-lg text-neutral-400 hover:text-[color:var(--accent-from)] hover:bg-neutral-100 dark:hover:bg-neutral-900 transition disabled:opacity-50"
-        >
-          <IconoImpresora />
-        </button>
+        <div><label className="etiqueta" htmlFor="graficas-desde">Mes desde</label>{selectMes('graficas-desde', mesDesde, setMesDesde)}</div>
+        <div><label className="etiqueta" htmlFor="graficas-hasta">Mes hasta</label>{selectMes('graficas-hasta', mesHasta, setMesHasta)}</div>
       </div>
 
-      <div ref={graficasRef} className="grid lg:grid-cols-2 gap-4">
+      <div ref={graficasRef} className="grid lg:grid-cols-2 gap-3">
         {/* G1 — Evolución de Ventas Mensuales */}
         <Grafica
           titulo="Evolución de Ventas Mensuales"
           descripcion="Ventas reales por mes comparadas contra la meta para detectar crecimiento, caídas y oportunidades."
           extra={(
-            <div className="flex gap-1">
-              {[['CON_IVA', 'Ventas con IVA'], ['SIN_IVA', 'Ventas sin IVA']].map(([v, t]) => (
-                <button key={v} onClick={() => setTabVentas(v)}
-                  style={tabVentas === v ? { backgroundImage: 'var(--accent-grad)' } : undefined}
-                  className={`px-2.5 py-1 rounded-lg text-xs border transition ${tabVentas === v ? 'text-white border-transparent' : 'border-neutral-200 dark:border-neutral-700 hover:border-[color:var(--accent-from)]'}`}>
-                  {t}
-                </button>
-              ))}
-            </div>
+            <Segmentado
+              etiqueta="Ventas con o sin IVA"
+              valor={tabVentas}
+              onCambiar={setTabVentas}
+              opciones={[{ valor: 'CON_IVA', etiqueta: 'Con IVA' }, { valor: 'SIN_IVA', etiqueta: 'Sin IVA' }]}
+            />
           )}
         >
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={serie}>
               <defs>
                 <linearGradient id="gradVentas" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fb923c" />
+                  <stop offset="0%" stopColor={NARANJA} stopOpacity={0.8} />
                   <stop offset="100%" stopColor={NARANJA} />
                 </linearGradient>
               </defs>
@@ -292,10 +273,10 @@ export default function GraficasMarketing() {
             <BarChart data={serie}>
               <defs>
                 <linearGradient id="gradLeads" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fb923c" /><stop offset="100%" stopColor={NARANJA} />
+                  <stop offset="0%" stopColor={NARANJA} stopOpacity={0.8} /><stop offset="100%" stopColor={NARANJA} />
                 </linearGradient>
                 <linearGradient id="gradPedidos" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#60a5fa" /><stop offset="100%" stopColor={AZUL} />
+                  <stop offset="0%" stopColor={AZUL} stopOpacity={0.8} /><stop offset="100%" stopColor={AZUL} />
                 </linearGradient>
               </defs>
               <CartesianGrid {...gridH} />
@@ -375,7 +356,7 @@ export default function GraficasMarketing() {
           descripcion="Retorno sobre inversión publicitaria por pauta. Cuántos quetzales se generaron por cada quetzal invertido en pauta."
         >
           {roasData.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-sm text-neutral-500">Sin pautas con campañas asociadas.</div>
+            <div className="h-[280px] flex items-center justify-center text-sm text-tg-muted">Sin pautas con campañas asociadas.</div>
           ) : (
             <ResponsiveContainer width="100%" height={Math.max(280, roasData.length * 38 + 20)}>
               <BarChart data={roasData} layout="vertical" margin={{ left: 8, right: 44, top: 4, bottom: 4 }}>
