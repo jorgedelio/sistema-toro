@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" class="dark">
+<html lang="es" class="dark" style="background:#500711">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,8 +16,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
-      // Aplicar el tema guardado antes de pintar para evitar parpadeo
-      if (localStorage.getItem('tema') === 'claro') document.documentElement.classList.remove('dark');
+      // Aplicar el tema guardado antes de pintar para evitar parpadeo. El fondo
+      // inline es el color base de la pantalla de carga (vino / crema): sin destello
+      // entre el HTML vacío y el primer render. PantallaCarga lo quita al terminar.
+      if (localStorage.getItem('tema') === 'claro') {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.background = '#F2D69D';
+      }
     </script>
   </head>
   <body>

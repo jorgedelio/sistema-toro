@@ -20,7 +20,11 @@ export function TemaProvider({ children }) {
     }
   };
 
-  return <TemaContext.Provider value={{ oscuro, alternar }}>{children}</TemaContext.Provider>;
+  // Fija el tema sin guardarlo en el perfil (p. ej. el que trae el usuario al iniciar
+  // sesión): pasa por el contexto para que logo, sidebar y botón queden en sincronía.
+  const fijar = (valor) => setOscuro(!!valor);
+
+  return <TemaContext.Provider value={{ oscuro, alternar, fijar }}>{children}</TemaContext.Provider>;
 }
 
 export const useTema = () => useContext(TemaContext);

@@ -1,22 +1,22 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTema } from '../../context/TemaContext';
 import { useEmpresa } from '../../context/EmpresaContext';
-import { moduloDePath } from '../../theme/modulos';
 import Notificaciones from './Notificaciones';
 import MenuUsuario from './MenuUsuario';
 import BusquedaGlobal from './BusquedaGlobal';
+import AguaSidebar from './AguaSidebar';
 import { IconoSol, IconoLuna } from '../ui/IconosTema';
-import toroAnimado from '../../assets/toro-animado.svg?raw';
+import logoVino from '../../assets/toro-wordmark-vino.svg';
+import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Building2, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  PanelLeftClose, PanelLeftOpen, UserRound, Menu, X,
+  UserRound, Menu,
 } from 'lucide-react';
 
-// Grupos de navegación (no cambian con el rediseño). El ítem activo lleva la
-// píldora crema con indicador deslizante; el color del módulo solo aparece como
-// un punto junto al ítem activo y en el chip del encabezado de la vista.
+// Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca la
+// gota de agua de AguaSidebar; los íconos son neutros (sin color por módulo).
 const SECCIONES = [
   { titulo: 'General', enlaces: [
     { a: '/', nombre: 'Dashboard', Icono: LayoutDashboard },
@@ -45,22 +45,16 @@ const SECCIONES = [
   ]},
 ];
 
-// Toro de la marca: el mismo SVG de las pantallas de acceso, insertado inline y
-// con sus animaciones apagadas por CSS (.tg-marca-toro). Decorativo: el nombre lo
-// da el texto "Toro CRM" de al lado. Se quita la metadata C2PA, que no aporta.
-const TORO_ESTATICO = toroAnimado
-  .replace(/<metadata>[\s\S]*?<\/metadata>/, '')
-  .replace(' role="img" aria-label="Toro"', ' aria-hidden="true" focusable="false"');
-
+// Logotipo TORO (sin slogan): vino con sombra naranja en claro, crema en oscuro.
+// Es el enlace al Dashboard; el nombre accesible lo da el enlace, la imagen es
+// decorativa (alt vacío). <img> y no SVG inline: el navegador cachea el archivo
+// y el cambio de tema solo intercambia la fuente.
 function Marca() {
+  const { oscuro } = useTema();
   return (
-    <div className="tg-marca">
-      <span className="tg-marca-toro" dangerouslySetInnerHTML={{ __html: TORO_ESTATICO }} />
-      <div className="min-w-0">
-        <strong>Toro CRM</strong>
-        <small>Toro Content Factory</small>
-      </div>
-    </div>
+    <Link to="/" className="tg-marca" aria-label="Toro CRM — ir al inicio">
+      <img src={oscuro ? logoCrema : logoVino} alt="" className="tg-marca-logo" draggable={false} />
+    </Link>
   );
 }
 
@@ -90,105 +84,6 @@ function BotonTema() {
   );
 }
 
-// Sidebar flotante. El indicador (píldora crema) se desliza al ítem activo
-// midiendo su posición; con la sidebar colapsada, los nombres salen como tooltip
-// fijo (position: fixed, porque la lista tiene scroll y recortaría uno absoluto).
-function Sidebar({ colapsada, abierta, onCerrar, onAlternar }) {
-  const { pathname } = useLocation();
-  const lista = useRef(null);
-  const indicador = useRef(null);
-  const [tip, setTip] = useState(null);
-  const mod = moduloDePath(pathname);
-
-  useLayoutEffect(() => {
-    const cont = lista.current;
-    const ind = indicador.current;
-    if (!cont || !ind) return undefined;
-    const ajustar = () => {
-      const activo = cont.querySelector('a[aria-current="page"]');
-      if (!activo) { ind.style.opacity = '0'; return; }
-      ind.style.opacity = '1';
-      ind.style.height = `${activo.offsetHeight}px`;
-      ind.style.transform = `translateY(${activo.offsetTop}px)`;
-      // Se activa la transición después del primer posicionamiento (sin "vuelo" inicial)
-      requestAnimationFrame(() => ind.setAttribute('data-listo', ''));
-    };
-    const obs = new ResizeObserver(ajustar);
-    obs.observe(cont);
-    ajustar();
-    return () => obs.disconnect();
-  }, [pathname, colapsada]);
-
-  const mostrarTip = (e, texto) => {
-    if (!colapsada || !window.matchMedia('(min-width: 1024px)').matches) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    setTip({ texto, top: r.top + r.height / 2, left: r.right + 12 });
-  };
-
-  return (
-    <aside
-      className="tg-sidebar"
-      data-colapsada={colapsada ? '' : undefined}
-      data-abierta={abierta ? '' : undefined}
-      aria-label="Navegación principal"
-    >
-      <div className="tg-solo-movil items-center justify-between px-4 pt-4 pb-1">
-        <span className="text-sm font-semibold">Menú</span>
-        <button type="button" className="tg-icono-boton chico" onClick={onCerrar} aria-label="Cerrar menú"><X /></button>
-      </div>
-      <nav className="tg-nav" onScroll={() => setTip(null)}>
-        <div className="tg-nav-lista" ref={lista}>
-          <span className="tg-nav-indicador" ref={indicador} aria-hidden="true" />
-          {SECCIONES.map((s) => (
-            <div key={s.titulo} className="tg-nav-grupo">
-              <div className="tg-nav-titulo">{s.titulo}</div>
-              {s.enlaces.map((e) => (
-                <NavLink
-                  key={e.a}
-                  to={e.a}
-                  end={e.a === '/'}
-                  onClick={onCerrar}
-                  aria-label={colapsada ? e.nombre : undefined}
-                  onMouseEnter={(ev) => mostrarTip(ev, e.nombre)}
-                  onFocus={(ev) => mostrarTip(ev, e.nombre)}
-                  onMouseLeave={() => setTip(null)}
-                  onBlur={() => setTip(null)}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <e.Icono aria-hidden="true" />
-                      <span className="tg-nav-texto">{e.nombre}</span>
-                      {isActive && <span className="tg-nav-punto" style={{ background: mod.from }} aria-hidden="true" />}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </div>
-      </nav>
-      <div className="tg-sidebar-pie">
-        {/* En móvil, el selector de empresa y el tema viven acá (la barra no tiene espacio) */}
-        <div className="tg-solo-movil items-center gap-2 flex-1 min-w-0">
-          <SelectorEmpresa />
-          <BotonTema />
-        </div>
-        <button
-          type="button"
-          onClick={onAlternar}
-          className="tg-icono-boton chico tg-boton-colapsar"
-          title={colapsada ? 'Expandir menú' : 'Colapsar menú'}
-          aria-label={colapsada ? 'Expandir menú' : 'Colapsar menú'}
-          aria-expanded={!colapsada}
-        >
-          {colapsada ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </button>
-      </div>
-      {tip && <span className="tg-tip" style={{ top: tip.top, left: tip.left }} aria-hidden="true">{tip.texto}</span>}
-    </aside>
-  );
-}
-
 export default function Layout({ children }) {
   const [menuAbierto, setMenuAbierto] = useState(false);
   // Colapsar/expandir la sidebar en escritorio (persistido entre sesiones).
@@ -196,13 +91,9 @@ export default function Layout({ children }) {
   const alternar = () => setColapsada((c) => { localStorage.setItem('sidebarVisible', String(c)); return !c; });
   const escenario = useRef(null);
 
-  // Color del módulo activo (navegación): lo leen el chip del encabezado y el punto
-  // de la sidebar. Al cambiar de vista, el escenario vuelve arriba.
+  // Al cambiar de vista, el escenario vuelve arriba.
   const location = useLocation();
   useEffect(() => {
-    const mod = moduloDePath(location.pathname);
-    document.documentElement.style.setProperty('--accent-from', mod.from);
-    document.documentElement.style.setProperty('--accent-to', mod.to);
     escenario.current?.scrollTo({ top: 0 });
   }, [location.pathname]);
 
@@ -234,7 +125,13 @@ export default function Layout({ children }) {
         </header>
 
         <div className="tg-cuerpo">
-          <Sidebar colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar} />
+          <AguaSidebar secciones={SECCIONES} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
+            {/* En móvil, el selector de empresa y el tema viven acá (la barra no tiene espacio) */}
+            <div className="tg-solo-movil items-center gap-2 flex-1 min-w-0">
+              <SelectorEmpresa />
+              <BotonTema />
+            </div>
+          </AguaSidebar>
           {menuAbierto && <div className="tg-capa lg:hidden !z-40" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
           <main className="tg-escenario" id="contenido">
             <div className="tg-escenario-scroll" ref={escenario}>{children}</div>

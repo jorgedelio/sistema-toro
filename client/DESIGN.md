@@ -1,6 +1,6 @@
 ---
 name: Sistema Toro — Toro Glass
-description: Panel de mando interno de Toro Content Factory — vidrio crema/vino sobre un fondo de manchas de marca, píldoras, vino para la acción y color por módulo solo para orientarse.
+description: Panel de mando interno de Toro Content Factory — vidrio crema/vino sobre un fondo de manchas de marca, píldoras, vino para la acción e íconos de módulo neutros en chips de vidrio.
 colors:
   toro-vino: "#500711"
   toro-crema: "#F2D69D"
@@ -105,7 +105,7 @@ El registro sigue siendo **producto**: dinero, IVA/ISR, fechas y estados de cobr
 `--tg-success / warning / danger / info` (+ `-rgb`): claro #4A5A0E · #7E4E00 · #A0260F · #6B1E2A; oscuro #CDBB5E · #F5BC62 · #FF9277 · #F4B9C1. Derivadas de la paleta (oliva, ocre, naranja-rojo, vino), **no** de los verdes/rojos de Tailwind. Se usan como texto sobre su propio tinte al 13% (`.tg-estado`) o como color de cifras (negativos en `danger`).
 
 ### 2.5 Color por módulo (navegación)
-`theme/modulos.js` sigue declarando un par por ruta y `Layout` lo inyecta en `--accent-from/to`. En Toro Glass ese color **solo tiñe íconos**: el punto del ítem activo del sidebar, el chip de ícono del encabezado de vista y los íconos de resultados de búsqueda. No pinta banners, botones ni fondos. Deuda conocida (sin cambio): los ~80 `text-[color:var(--accent-from)]` heredados en páginas no rediseñadas no pasan AA en todos los módulos.
+**Ya no hay color por módulo.** `theme/modulos.js` solo declara nombre e ícono lucide por ruta (y `MODULO_POR_MODELO` para la papelera); `--accent-from/to` y los pares de color se eliminaron. Los íconos de módulo son monocromáticos (`currentColor` = tinta del tema) dentro de un chip de vidrio neutro (`.tg-chip-icono`, ver §5). Las gráficas no usaban esos colores: sus series salen de `useChartTheme().COLORES`.
 
 ### 2.6 Contraste verificado (peor caso)
 Método: se compone la mancha más desfavorable del fondo → alfa del escenario → alfa de la tarjeta, y se mide texto contra cada capa. Valores mínimos (barra · escenario · tarjeta · elevada):
@@ -124,7 +124,7 @@ Método: se compone la mancha más desfavorable del fondo → alfa del escenario
 Badges sobre su tinte: 4.9–7.6 (claro), 5.4–7.1 (oscuro). Botón primario 13.6 / 12.3; peligro 6.7 / 8.0; foco 5.9 / 7.0. Series de gráficas ≥ 3:1 contra la tarjeta (claro: naranja 3.9, vino 12.8, oliva 4.7, ocre 3.5; oscuro: naranja 5.2, rosa-vino 7.3, oliva 8.3, crema 11.4). Script de referencia: componer igual que arriba antes de aprobar un color nuevo.
 
 ### Named Rules
-**La Regla del Color con Trabajo.** Vino/crema = marca y acción; naranja = acento de datos y piezas grandes; semántica = estado; color de módulo = ícono de orientación. Si un color no hace ninguna de esas cosas, sobra.
+**La Regla del Color con Trabajo.** Vino/crema = marca y acción; naranja = acento de datos y piezas grandes; semántica = estado; los íconos de módulo son neutros (orientan por forma, no por color). Si un color no hace ninguna de esas cosas, sobra.
 
 **La Regla del AA en el peor fondo.** Un color de texto se aprueba midiendo contra la mancha más desfavorable compuesta con las alfas reales, no contra el color "base". Texto naranja pequeño: siempre `--tg-accent-text`.
 
@@ -155,8 +155,19 @@ Los PDF del servidor (pdfkit) siguen en **Inter** embebida.
 Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna página duplica estilos de vidrio.
 
 - **Layout** (`components/layout/Layout.jsx`): `.tg-app > .tg-fondo + .tg-marco > header.tg-top + .tg-cuerpo (aside.tg-sidebar + main.tg-escenario)`.
-  - **Barra superior** `.tg-top`: toro estático + "Toro CRM" (`.tg-marca`; el SVG es `toro-animado.svg` inline con las animaciones apagadas por CSS, el archivo no se toca) · píldora de búsqueda `.tg-ask` (abre el diálogo de búsqueda global; ⌘K / Ctrl K) · empresa, tema, campana, usuario.
-  - **Sidebar** `.tg-sidebar`: grupos General/ERP/Comercial/Marketing/Inteligencia, ítems píldora de 44px, **indicador deslizante** `.tg-nav-indicador` (mide el `aria-current="page"`), colapsable a riel de 72px con tooltips fijos; drawer `< 1024px` (Esc cierra).
+  - **Barra superior** `.tg-top`: logotipo TORO sin slogan (`.tg-marca`, enlace al Dashboard con `aria-label="Toro CRM — ir al inicio"`; `<img>` decorativa de 27px de alto, 22px en móvil): `assets/toro-wordmark-vino.svg` en claro, `assets/toro-wordmark-crema.svg` en oscuro, según `TemaContext` · píldora de búsqueda `.tg-ask` (abre el diálogo de búsqueda global; ⌘K / Ctrl K) · empresa, tema, campana, usuario.
+  - **Sidebar** = `AguaSidebar` (ver abajo): grupos General/ERP/Comercial/Marketing/Inteligencia, ítems de 44px con chip de ícono, colapsable a riel de 72px con tooltips fijos; drawer `< 1024px` (Esc cierra) con el mismo efecto.
+- **AguaSidebar** (`components/layout/AguaSidebar.jsx`, efecto "Waterline" de `.referencias/liquid-glass-navbar.tsx` adaptado a vertical):
+  - Un solo canvas WebGL (`.tg-agua-canvas`) cubre la sidebar. El contenedor es un rectángulo redondeado con radio propio (`uRadio`, leído del `border-radius` del aside), no una píldora.
+  - La gota del ítem activo es una cápsula horizontal del ancho del ítem que **viaja en vertical**: física de resorte con cabeza y cola, un puente líquido que se adelgaza al estirarse; en saltos de más de 130px se parte en gotitas que se vuelven a unir con una onda. Menisco bajo el cursor, onda al hacer clic y agua ambiental suave. Se recorta a la zona con scroll de la lista y la acompaña al hacer scroll; si el ítem activo sale de la vista, desaparece. Colapsada, la gota es un círculo alrededor del ícono.
+  - El ítem activo sale de la ruta (`aria-current` de `NavLink`), nunca de estado propio. Rutas sin ítem (Configuración, Papelera): sin gota.
+  - Colores de marca en el shader: claro = crema / blanco cálido con sombra y borde vino suaves; oscuro = agua vino translúcida con brillos crema. Iridiscencia al 12 %. `uDark` viene de `TemaContext`. El texto del ítem activo sigue en `--tg-ink` (600).
+  - Teclado: ↑/↓ (e Inicio/Fin) mueven el foco entre ítems con vuelta; Enter navega; foco visible estándar. Al hacer clic, el ícono hace un "pop" sutil (`data-pop`). Sin sonido.
+  - Rendimiento: DPR ≤ 2; el loop solo pide cuadros mientras algo se mueve. El agua ambiental se calma sola a los 3,5 s sin interacción y el cursor quieto no pide cuadros: **en reposo dibuja 0 cuadros**. También se pausa con la pestaña oculta o la sidebar fuera de vista (IntersectionObserver: el panel móvil cerrado cuenta como fuera de vista). `prefers-reduced-motion`: la gota salta sin física ni ondas.
+  - Respaldo: sin WebGL, con el contexto perdido o con transparencia reducida / más contraste / colores forzados, gota CSS `.tg-agua-gota` (en los modos sólidos es una píldora opaca `--tg-pick` y el texto pasa a `--tg-pick-ink`).
+  - Vidrio con refracción: `backdrop-filter: url(#tg-agua-refract) blur(10px)` solo en Chromium (`data-refract="on"`); el resto conserva el blur normal.
+- **Chip de ícono** (`.tg-chip-icono`, `chico` = 30px): vidrio neutro con borde de luz arriba y sombra interna abajo; el ícono es `currentColor`. Lo comparten (con su tamaño propio) `.tg-vista-icono`, `.tg-metrica-icono`, la búsqueda ⌘K, la papelera y la sidebar. Activo (`data-vivo`) o hover: chip más luminoso (`--tg-raised`) e ícono a escala 1.06. Nunca color de módulo.
+- **PantallaCarga** (`components/PantallaCarga.jsx`): overlay de pantalla completa solo en la carga inicial o al refrescar (cualquier ruta, login incluido), nunca en navegaciones internas. Es el `GlassIconReveal` de la web de Toro (`~/páginas-web/Toro/components/ui/liquid-glass-logo-reveal.tsx`, tipos quitados, `cn` → `unirClases`, prop `onFin`) con la misma configuración de `components/site/intro.tsx` y el degradado `.intro-gradient` (acá `.tg-carga`). La app monta detrás en paralelo; sale con fundido de 300ms cuando terminó la animación (`loop={false}`) **y** la sesión se resolvió, y se desmonta (libera el WebGL2). Clic o Esc la saltan; tope de 8s. Reducir movimiento: ícono quieto ~500ms y fundido. `role="status"` + `aria-live="polite"` con "Cargando Toro CRM" oculto; `#root` lleva `aria-busy="true"` mientras se ve. `index.html` pinta el `<html>` del color base (vino `#500711` / crema `#F2D69D`) para que no haya destello antes de React; el overlay quita ese fondo al terminar.
 - **Encabezado de vista** (`Titulo` → `.tg-vista-cabeza`): chip de ícono del módulo 44px, h1 grande, `descripcion` opcional, acciones a la derecha (debajo en móvil).
 - **Panel** (`Panel`): `.tarjeta` + `.tg-panel-cabeza` (título, subtítulo, acción).
 - **Botones**: `.boton` (primario), `.boton-secundario` (elevado), `.boton-peligro`; píldoras de 40px. `.tg-icono-boton` 44px (`.chico` 40px) para acciones de ícono, incluidas las de fila (`BotonesFila`: lápiz, papelera, duplicar).
@@ -172,7 +183,7 @@ Todo vive en `toro-glass.css` (clases) y en los componentes compartidos; ninguna
   - `Datos` → `dl.tg-datos`: pares etiqueta/valor en grilla auto-fit (fichas de cliente y persona) en lugar de una tarjeta por dato.
   - `.tg-filtros`: barra de filtros que envuelve (labels con `htmlFor`); dentro, ningún campo excede el ancho. El `Segmentado` admite nodos como etiqueta y `.tg-cuenta` para conteos ("Vencida 6"); sus botones no se encogen y el grupo se desplaza en móvil.
   - `Paginacion` → `.tg-paginacion`: tamaño de página en píldora, Anterior/Siguiente y páginas de 40px con `aria-current="page"`.
-  - `.tg-linea` + `.tg-linea-punto`: línea de tiempo (historial de la ficha de cliente); el punto interior puede llevar el color del módulo (es orientación, no texto).
+  - `.tg-linea` + `.tg-linea-punto`: línea de tiempo (historial de la ficha de cliente); el punto interior es `--tg-muted` (el módulo lo dice el badge).
 - **Piezas comerciales** (Fase 3):
   - `Cajon` → `.tg-capa` + `.tg-cajon` (`role="dialog"`): panel lateral de oportunidad y contacto. En móvil ocupa la pantalla; desde `sm` flota a 10px del borde (`clamp(420px, 40vw, 640px)`). Cabecera con título, subtítulo, `acciones`, `extra` (etapa, valor) y `pestanas` opcionales (`.tg-pestanas`, `role="tablist"`, flechas ←/→, subrayado primario). Esc y clic en la capa cierran.
   - **Capas en la raíz:** `Modal` y `Cajon` se montan con portal en `.tg-app`. Dentro del escenario, su `backdrop-filter` hace de bloque contenedor de los `fixed` y la capa no cubriría barra superior ni sidebar.
@@ -214,7 +225,7 @@ Estructura tipo *CommandView*, solo datos reales: panel "Facturación cobrada" (
 ## 6. Motion
 
 - Curva de la casa `cubic-bezier(0.23, 1, 0.32, 1)`; solo `transform` y `opacity`.
-- **Entrada escalonada** `.tg-entra` (delay `--i × 55ms`), **barras que crecen** `.tg-crece-x` (scaleX), **count-up** `useConteo` (requestAnimationFrame, ease-out cúbico; el número animado es `aria-hidden` y el lector recibe el valor final), **indicador** del sidebar deslizante. Sin GSAP ni dependencias nuevas.
+- **Entrada escalonada** `.tg-entra` (delay `--i × 55ms`), **barras que crecen** `.tg-crece-x` (scaleX), **count-up** `useConteo` (requestAnimationFrame, ease-out cúbico; el número animado es `aria-hidden` y el lector recibe el valor final), **gota de agua** de la sidebar (WebGL, AguaSidebar) y **pantalla de carga** (WebGL2, PantallaCarga). Sin GSAP ni dependencias nuevas.
 - `prefers-reduced-motion`: se apagan entradas, crecimiento, deriva del fondo y count-up (valor final directo); Recharts sin animación.
 - Gráficas de Marketing mantiene la animación apagada (export PDF).
 
@@ -234,8 +245,8 @@ html2canvas 1.4 no dibuja `backdrop-filter` ni entiende `color-mix()`. Reglas:
 
 ## 9. Iconography
 
-- **lucide-react** para todo ícono de UI (stroke 2). 18px sidebar y barra, 16px métricas y menús, 15px acciones de fila, 22px chip de vista.
-- Favicon: toro crema `#F2D69D` sobre vino `#500711`; pestaña "Toro CRM". En la barra superior, el toro de `toro-animado.svg` estático + "Toro CRM"; el logo subido en Configuración ya no aparece en el sidebar pero sigue en los PDF.
+- **lucide-react** para todo ícono de UI (stroke 2), siempre monocromático. 16px en el chip de la sidebar, 18px barra, 16px métricas y menús, 15px acciones de fila, 22px chip de vista.
+- Favicon: toro crema `#F2D69D` sobre vino `#500711`; pestaña "Toro CRM". En la barra superior, el logotipo TORO (vino en claro, crema en oscuro); el logo subido en Configuración no aparece en la interfaz pero sigue en los PDF.
 - Emojis solo en contenido, nunca como íconos funcionales.
 
 ## 10. Do's and Don'ts
@@ -249,7 +260,7 @@ html2canvas 1.4 no dibuja `backdrop-filter` ni entiende `color-mix()`. Reglas:
 
 ### Don't:
 - **Don't** poner `backdrop-filter` en tarjetas, filas o tarjetas de kanban.
-- **Don't** usar naranja (`--tg-accent`) como texto pequeño ni el color de módulo como relleno.
+- **Don't** usar naranja (`--tg-accent`) como texto pequeño ni volver a teñir los íconos de módulo.
 - **Don't** usar `color-mix()` en superficies exportables.
 - **Don't** duplicar estilos de vidrio en una página: van en `toro-glass.css`.
 - **Don't** usar oliva como texto, ni `background-clip: text`, ni gradientes decorativos.

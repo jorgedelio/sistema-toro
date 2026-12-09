@@ -12,12 +12,6 @@
     --toro-crema: #F2D69D;
     --toro-naranja: #C84D19;
     --toro-oliva: #947C22;
-
-    /* Color del módulo activo (lo fija Layout por ruta). Es NAVEGACIÓN y solo se
-       usa como acento chico: chip de ícono del encabezado y punto del ítem activo.
-       Nunca como fondo ni como texto de cuerpo. */
-    --accent-from: #a855f7;
-    --accent-to: #d946ef;
   }
 
   body { @apply font-cuerpo transition-colors; }

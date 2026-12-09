@@ -174,7 +174,7 @@ export default function ClienteFicha() {
               const mod = MODULOS[e.modulo] || MODULOS['/'];
               return (
                 <li key={i} className="flex items-start justify-between gap-3">
-                  <span className="tg-linea-punto" aria-hidden="true"><i style={{ background: mod.from }} /></span>
+                  <span className="tg-linea-punto" aria-hidden="true"><i /></span>
                   <div className="min-w-0">
                     <div className="text-sm">{e.descripcion}</div>
                     <div className="text-xs text-tg-muted mt-0.5">{fechaCorta(e.fecha)}</div>

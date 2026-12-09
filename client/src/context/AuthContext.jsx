@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { limpiarFiltrosPersistidos } from '../hooks/usePersistedState';
+import { useTema } from './TemaContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const { fijar: fijarTema } = useTema();
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -21,10 +23,8 @@ export function AuthProvider({ children }) {
     const res = await api.post('/auth/login', { email, password });
     localStorage.setItem('token', res.data.token);
     setUsuario(res.data.usuario);
-    if (res.data.usuario.temaOscuro !== undefined) {
-      localStorage.setItem('tema', res.data.usuario.temaOscuro ? 'oscuro' : 'claro');
-      document.documentElement.classList.toggle('dark', res.data.usuario.temaOscuro);
-    }
+    // TemaContext aplica la clase y lo guarda en localStorage
+    if (res.data.usuario.temaOscuro !== undefined) fijarTema(res.data.usuario.temaOscuro);
     return res.data.usuario;
   };
 

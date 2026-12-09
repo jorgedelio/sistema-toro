@@ -71,8 +71,7 @@ export function Titulo({ children, accion, icono, descripcion }) {
     <header className="tg-vista-cabeza">
       <div className="flex items-center gap-3.5 min-w-0">
         <span className="tg-vista-icono" aria-hidden="true">
-          {icono ? <span className="text-xl" style={{ color: mod.from }}>{icono}</span>
-            : mod.Icono && <mod.Icono size={22} style={{ color: mod.from }} />}
+          {icono || (mod.Icono && <mod.Icono size={22} />)}
         </span>
         <div className="min-w-0">
           <h1 className="truncate">{children}</h1>

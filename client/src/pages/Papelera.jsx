@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { RotateCcw, Search, Trash2 } from 'lucide-react';
-import { GRAD_POR_MODELO } from '../theme/modulos';
+import { MODULO_POR_MODELO } from '../theme/modulos';
 import { Titulo, Tabla, Fila, Celda, Badge, Cargando, Vacio, Confirmar, Volver, Segmentado } from '../components/ui/Basicos';
 
 const fechaHora = (f) => (f ? new Date(f).toLocaleString('es-GT', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -65,14 +65,14 @@ export default function Papelera() {
       {filtrados.length === 0 ? <Vacio>{items.length ? 'Nada coincide con la búsqueda.' : 'La papelera está vacía.'}</Vacio> : (
         <Tabla columnas={['Elemento', 'Eliminado por', 'Fecha de eliminación', '']}>
           {filtrados.map((it) => {
-            const mod = GRAD_POR_MODELO[it.modelo];
+            const mod = MODULO_POR_MODELO[it.modelo];
             return (
               <Fila key={`${it.modelo}-${it.id}`}>
                 <Celda className="min-w-[220px]">
                   <span className="flex items-center gap-3">
-                    {/* Ícono del módulo = orientación (color de módulo permitido solo en íconos) */}
-                    <span className="grid place-items-center w-9 h-9 rounded-xl border border-tg-rim bg-tg-inner shrink-0" aria-hidden="true">
-                      {mod?.Icono ? <mod.Icono size={17} style={{ color: mod.from }} /> : <Trash2 className="w-4 h-4 text-tg-muted" />}
+                    {/* Ícono del módulo de origen (orientación), monocromático */}
+                    <span className="tg-chip-icono" aria-hidden="true">
+                      {mod?.Icono ? <mod.Icono /> : <Trash2 />}
                     </span>
                     <span className="min-w-0">
                       <span className="font-semibold block">{it.nombre}</span>

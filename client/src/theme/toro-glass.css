@@ -208,17 +208,13 @@
   .tg-top-izq, .tg-top-acciones { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; }
   .tg-top-acciones { justify-content: flex-end; }
   .tg-top > .tg-ask { flex: 0 1 440px; min-width: 200px; }
-  .tg-marca { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 2px; }
-  .tg-marca-toro {
-    display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, #74101F, #500711 70%);
-    box-shadow: inset 0 0 0 1px rgb(242 214 157 / 30%), 0 2px 8px rgb(var(--tg-shadow-rgb) / 22%);
+  /* Logotipo TORO: enlace al inicio con área táctil de 44px; el logo mide 27px de
+     alto (22px en móvil) y queda centrado con el resto de la barra. */
+  .tg-marca {
+    display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 10px 0 8px;
+    border-radius: 999px;
   }
-  .tg-marca-toro svg { width: 30px; height: auto; display: block; overflow: visible; }
-  /* Versión estática del toro animado: se apagan sus animaciones internas (tb-*) */
-  .tg-marca-toro .toro-bull, .tg-marca-toro .toro-bull * { animation: none !important; }
-  .tg-marca strong { display: block; font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
-  .tg-marca small { display: block; font-size: 0.6875rem; color: var(--tg-muted); white-space: nowrap; }
+  .tg-marca-logo { display: block; height: 27px; width: auto; user-select: none; }
 
   .tg-ask {
     display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
@@ -243,33 +239,45 @@
   }
   .tg-nav { flex: 1; overflow-y: auto; padding: 12px 10px; scrollbar-width: none; }
   .tg-nav::-webkit-scrollbar { display: none; }
-  .tg-nav-lista { position: relative; }
   .tg-nav-grupo + .tg-nav-grupo { margin-top: 14px; }
   .tg-nav-titulo {
     padding: 0 14px 6px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em;
     text-transform: uppercase; color: var(--tg-muted); white-space: nowrap;
   }
   .tg-nav a {
-    position: relative; z-index: 1; display: flex; align-items: center; gap: 12px;
-    min-height: 44px; padding: 0 14px; border-radius: 999px;
+    position: relative; z-index: 1; display: flex; align-items: center; gap: 11px;
+    min-height: 44px; padding: 0 8px; border-radius: 999px;
     font-size: 0.875rem; font-weight: 500; color: var(--tg-ink); white-space: nowrap;
-    transition: color 200ms ease, background-color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
   }
   .tg-nav a + a { margin-top: 2px; }
-  .tg-nav a:not([aria-current="page"]):hover { background: var(--tg-inner); }
-  .tg-nav a[aria-current="page"] { color: var(--tg-pick-ink); font-weight: 600; }
-  .tg-nav a svg { width: 18px; height: 18px; flex: none; }
-  /* Punto con el color del módulo: único lugar de la sidebar donde aparece */
-  .tg-nav-punto { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-from); flex: none; }
-  .tg-nav-indicador {
-    position: absolute; left: 0; right: 0; top: 0; z-index: 0; pointer-events: none; visibility: hidden;
-    border-radius: 999px; background: var(--tg-pick);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 2px 8px rgb(var(--tg-shadow-rgb) / 16%);
+  /* El ítem activo lo marca la gota de agua (AguaSidebar); el texto sigue en tinta */
+  .tg-nav a[aria-current="page"] { font-weight: 600; }
+
+  /* AguaSidebar: canvas de agua y gota CSS de respaldo debajo del contenido */
+  .tg-agua { position: relative; isolation: isolate; }
+  .tg-agua > .tg-nav, .tg-agua > .tg-sidebar-pie, .tg-agua > .tg-solo-movil { position: relative; z-index: 1; }
+  .tg-agua-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .tg-agua[data-gl="off"] .tg-agua-canvas { display: none; }
+  .tg-agua-gota {
+    display: none; position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
+    border-radius: 999px; transform-origin: 50% 50%; will-change: transform, height;
+    background: radial-gradient(120% 140% at 30% 0%, rgb(255 255 255 / 75%), transparent 55%), rgb(255 250 241 / 62%);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 95%), inset 0 -2px 6px rgb(200 77 25 / 16%),
+      inset 0 0 0 1px rgb(255 255 255 / 55%), 0 6px 16px -6px rgb(80 7 17 / 38%);
   }
-  .tg-nav-indicador[data-listo] {
-    visibility: visible;
-    transition: transform 360ms cubic-bezier(.24, .89, .26, 1), height 360ms cubic-bezier(.24, .89, .26, 1);
+  .dark .tg-agua-gota {
+    background: radial-gradient(120% 140% at 30% 0%, rgb(242 214 157 / 26%), transparent 55%), rgb(116 18 34 / 62%);
+    box-shadow: inset 0 1px 1px rgb(242 214 157 / 45%), inset 0 0 0 1px rgb(242 214 157 / 20%), 0 6px 16px -6px rgb(0 0 0 / 55%);
   }
+  .tg-agua[data-gl="off"] .tg-agua-gota { display: block; }
+  /* Vidrio con refracción (solo Chromium; en el resto queda el blur normal) */
+  .tg-sidebar.tg-agua[data-refract="on"] {
+    backdrop-filter: url(#tg-agua-refract) blur(10px) saturate(1.35);
+  }
+  /* "Pop" sutil del ícono al elegir un ítem */
+  .tg-chip-icono[data-pop] svg { animation: tg-pop 480ms cubic-bezier(.3, 1.6, .5, 1) both; }
+  @keyframes tg-pop { 0% { transform: scale(.74); } 60% { transform: scale(1.16); } 100% { transform: scale(1.06); } }
   .tg-sidebar-pie { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--tg-line); }
   .tg-tip {
     position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
@@ -290,7 +298,7 @@
   /* Sidebar colapsada (solo escritorio): riel de íconos con tooltips */
   @media (min-width: 1024px) {
     .tg-sidebar[data-colapsada] { width: 72px; }
-    .tg-sidebar[data-colapsada] .tg-nav-texto, .tg-sidebar[data-colapsada] .tg-nav-punto { display: none; }
+    .tg-sidebar[data-colapsada] .tg-nav-texto { display: none; }
     .tg-sidebar[data-colapsada] .tg-nav-titulo { height: 1px; padding: 0; margin: 4px 14px 10px; overflow: hidden; color: transparent; background: var(--tg-line); }
     .tg-sidebar[data-colapsada] .tg-nav a { justify-content: center; padding: 0; }
     .tg-sidebar[data-colapsada] .tg-sidebar-pie { justify-content: center; }
@@ -310,6 +318,8 @@
     .tg-marco { padding: 10px 10px 10px; gap: 10px; }
     .tg-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px; border-radius: 24px; }
     .tg-top-izq, .tg-top-acciones { min-width: 0; }
+    .tg-marca-logo { height: 22px; }
+    .tg-marca { padding: 0 6px; }
     .tg-top > .tg-ask { grid-row: 2; grid-column: 1 / -1; min-width: 0; }
     .tg-solo-escritorio { display: none !important; }
     .tg-solo-movil { display: flex; }
@@ -408,6 +418,30 @@
   /* ---------------------------------------------------------------------------
      Encabezado de vista (.gd-view-head)
      --------------------------------------------------------------------------- */
+  /* Chip de ícono de módulo (vidrio neutro, como .gd-metric-icon sin tinte): el
+     ícono es monocromático (currentColor = tinta del tema); el chip da el volumen
+     con un borde de luz arriba y una sombra interna suave abajo. Lo comparten el
+     encabezado de vista, las métricas, la búsqueda, la papelera y la sidebar. */
+  .tg-chip-icono, .tg-vista-icono, .tg-metrica-icono {
+    display: grid; place-items: center; flex: none; color: var(--tg-ink);
+    border: 1px solid var(--tg-rim);
+    background: linear-gradient(180deg, var(--tg-gloss), transparent 62%), var(--tg-inner);
+    box-shadow: inset 0 1px 0 var(--tg-edge-light), inset 0 -2px 6px rgb(var(--tg-shadow-rgb) / 12%),
+      0 1px 2px rgb(var(--tg-shadow-rgb) / 8%);
+    transition: background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .tg-chip-icono { width: 36px; height: 36px; border-radius: 12px; }
+  .tg-chip-icono svg { width: 17px; height: 17px; transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1); }
+  .tg-chip-icono.chico { width: 30px; height: 30px; border-radius: 10px; }
+  .tg-chip-icono.chico svg { width: 16px; height: 16px; }
+  /* Activo / hover: chip un poco más luminoso y el ícono crece 6 %. Sin color. */
+  .tg-chip-icono[data-vivo], :where(a, button):hover > .tg-chip-icono {
+    background: linear-gradient(180deg, var(--tg-gloss), transparent 62%), var(--tg-raised);
+    box-shadow: inset 0 1px 0 var(--tg-edge-light), inset 0 -2px 6px rgb(var(--tg-shadow-rgb) / 10%),
+      0 2px 8px rgb(var(--tg-shadow-rgb) / 14%);
+  }
+  .tg-chip-icono[data-vivo] svg, :where(a, button):hover > .tg-chip-icono svg { transform: scale(1.06); }
+
   .tg-vista-cabeza {
     display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
     gap: 14px 24px; margin-bottom: 22px;
@@ -417,10 +451,7 @@
     font-weight: 600; line-height: 1.05; letter-spacing: -0.045em;
   }
   .tg-vista-cabeza p { color: var(--tg-muted); font-size: 0.875rem; margin-top: 8px; max-width: 60ch; }
-  .tg-vista-icono {
-    display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 15px;
-    border: 1px solid var(--tg-rim); background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss);
-  }
+  .tg-vista-icono { width: 44px; height: 44px; border-radius: 15px; }
   .tg-vista-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
   /* Móvil: título arriba, acciones debajo alineadas a la izquierda (no "colgadas" a la derecha) */
   @media (max-width: 767px) {
@@ -553,10 +584,7 @@
      --------------------------------------------------------------------------- */
   .tg-metrica { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 116px; padding: 14px 16px; }
   .tg-metrica-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 0.8125rem; font-weight: 500; color: var(--tg-muted); }
-  .tg-metrica-icono {
-    display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 11px;
-    background: var(--tg-inner); box-shadow: inset 0 1px 0 var(--tg-gloss); color: var(--tg-ink);
-  }
+  .tg-metrica-icono { width: 32px; height: 32px; border-radius: 11px; }
   .tg-metrica-icono svg { width: 16px; height: 16px; }
   .tg-metrica-valor { display: block; font-size: clamp(1.125rem, 1.5vw, 1.625rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
   .tg-metrica-pie { font-size: 0.75rem; color: var(--tg-muted); }
@@ -780,7 +808,7 @@
     position: absolute; left: -26px; top: 13px; width: 16px; height: 16px; border-radius: 50%;
     display: grid; place-items: center; background: var(--tg-surface); box-shadow: 0 0 0 1px var(--tg-line);
   }
-  .tg-linea-punto i { width: 8px; height: 8px; border-radius: 50%; }
+  .tg-linea-punto i { width: 8px; height: 8px; border-radius: 50%; background: var(--tg-muted); }
 
   /* ---------------------------------------------------------------------------
      Movimiento: entrada escalonada, barras que crecen. Todo respeta reduced-motion.
@@ -803,11 +831,49 @@
 }
 
 /* ---------------------------------------------------------------------------
+   Pantalla de carga (PantallaCarga.jsx): degradado TORO de la web (.intro-gradient)
+   bajo el toro en vidrio. Claro: crema con resplandores naranja suaves; oscuro:
+   vino con resplandores naranja y oliva. Sale con un fundido de 300 ms.
+   --------------------------------------------------------------------------- */
+.tg-carga {
+  position: fixed; inset: 0; z-index: 100; cursor: pointer;
+  background:
+    radial-gradient(40% 50% at 20% 25%, rgb(200 77 25 / 0.35), transparent 70%),
+    radial-gradient(45% 55% at 85% 30%, rgb(148 124 34 / 0.25), transparent 70%),
+    radial-gradient(50% 60% at 60% 90%, rgb(200 77 25 / 0.3), transparent 70%),
+    radial-gradient(45% 55% at 10% 85%, rgb(148 124 34 / 0.2), transparent 70%),
+    #F2D69D;
+  background-size: 200% 200%;
+  animation: tg-carga-deriva 2s ease-in-out both;
+  transition: opacity 300ms ease-in, visibility 0s linear 300ms;
+}
+.dark .tg-carga {
+  background:
+    radial-gradient(40% 50% at 20% 25%, rgb(200 77 25 / 0.8), transparent 70%),
+    radial-gradient(45% 55% at 85% 30%, rgb(148 124 34 / 0.55), transparent 70%),
+    radial-gradient(50% 60% at 60% 90%, rgb(200 77 25 / 0.65), transparent 70%),
+    radial-gradient(45% 55% at 10% 85%, rgb(148 124 34 / 0.45), transparent 70%),
+    #500711;
+  background-size: 200% 200%;
+}
+.tg-carga[data-sale] { opacity: 0; visibility: hidden; pointer-events: none; }
+.tg-carga-icono {
+  position: absolute; top: 50%; left: 50%; width: 132px; aspect-ratio: 3898 / 2566;
+  transform: translate(-50%, -50%);
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+}
+@keyframes tg-carga-deriva {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 60%; }
+}
+
+/* ---------------------------------------------------------------------------
    Preferencias del sistema: sin movimiento, sin transparencia, más contraste
    --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .tg-fondo::before { animation: none; }
-  .tg-entra, .tg-crece-x, .tg-cajon { animation: none; }
+  .tg-fondo::before, .tg-carga { animation: none; }
+  .tg-entra, .tg-crece-x, .tg-cajon, .tg-chip-icono[data-pop] svg { animation: none; }
   .tg-app *, .tg-app *::before, .tg-app *::after { transition-duration: .01ms !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
@@ -820,6 +886,9 @@
   .tg-capa { background: rgb(var(--tg-shadow-rgb) / 70%) !important; }
   .tg-metrica[data-tono] { color: var(--tg-ink); --tg-muted: var(--tg-ink); }
   .tg-fondo::before, .tg-fondo::after { display: none; }
+  /* Sidebar sólida: sin agua; la gota de respaldo es una píldora opaca */
+  .tg-agua-gota { background: var(--tg-pick) !important; box-shadow: inset 0 0 0 1px var(--tg-line) !important; }
+  .tg-nav a[aria-current="page"] { color: var(--tg-pick-ink); }
 }
 @media (prefers-contrast: more) {
   :root, .dark { --tg-muted: var(--tg-ink); --tg-line: rgb(var(--tg-ink-rgb) / 45%); --tg-rim: rgb(var(--tg-ink-rgb) / 45%); }
@@ -827,4 +896,5 @@
 @media (forced-colors: active) {
   .tg-app :is(.tarjeta, .tg-panel, .tg-top, .tg-sidebar, .tg-escenario, .tg-menu, .tg-dialogo, button) { border: 1px solid CanvasText; }
   .tg-nav a[aria-current="page"] { outline: 2px solid Highlight; }
+  .tg-agua-gota { display: none !important; }
 }

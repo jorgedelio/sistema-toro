@@ -96,9 +96,7 @@ export default function BusquedaGlobal() {
                       <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-tg-muted">{g.tipo}</div>
                       {g.items.map((it) => (
                         <button key={`${it.tipo}-${it.id}`} type="button" onClick={() => ir(it.url)} className="tg-menu-item">
-                          <span className="tg-metrica-icono" aria-hidden="true">
-                            {mod.Icono ? <mod.Icono style={{ color: mod.from }} /> : mod.icono}
-                          </span>
+                          <span className="tg-metrica-icono" aria-hidden="true"><mod.Icono /></span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold truncate">{it.titulo}</span>
                             {it.subtitulo && <span className="block text-xs text-tg-muted truncate">{it.subtitulo}</span>}
