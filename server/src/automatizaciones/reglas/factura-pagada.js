@@ -6,6 +6,9 @@ import { Q, fechaLarga } from '../../services/notificaciones.js';
 
 export default {
   key: 'factura-pagada',
+  nombre: 'Aviso de cuenta pagada',
+  descripcion: 'Avisa al equipo por correo cuando se salda una cuenta por cobrar.',
+  grupo: 'finanzas',
   trigger: TRIGGER.DB_EVENT,
   evento: 'cuota.pagada',
   accion: ACCION.ENVIAR_EMAIL,

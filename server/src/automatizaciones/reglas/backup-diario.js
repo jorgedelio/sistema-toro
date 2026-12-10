@@ -5,6 +5,9 @@ import { TRIGGER, ACCION, claveDiaGT } from '../types.js';
 
 export default {
   key: 'backup-diario',
+  nombre: 'Respaldo diario',
+  descripcion: 'Respalda la base cada madrugada y avisa si el respaldo falla o está viejo.',
+  grupo: 'sistema',
   trigger: TRIGGER.CRON,
   cron: '0 8 * * *', // 08:00 UTC = 02:00 GT (horario previo)
   accion: ACCION.GENERAR_BACKUP,

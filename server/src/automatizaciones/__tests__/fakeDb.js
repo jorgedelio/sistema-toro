@@ -20,6 +20,10 @@ export function fakeDb({ automatizaciones = [], modelos = {} } = {}) {
     },
 
     automatizacionEjecucion: {
+      findMany: async ({ where = {} } = {}) => ejecuciones.filter((e) =>
+        (!where.reglaKey || e.reglaKey === where.reglaKey) &&
+        (!where.status || e.status === where.status) &&
+        (!where.entidadId?.in || where.entidadId.in.includes(e.entidadId))),
       findUnique: async ({ where: { reglaKey_entidadId_periodo: k } }) =>
         ejecuciones.find((e) => e.reglaKey === k.reglaKey && e.entidadId === k.entidadId && e.periodo === k.periodo) || null,
       upsert: async ({ where: { reglaKey_entidadId_periodo: k }, update, create }) => {

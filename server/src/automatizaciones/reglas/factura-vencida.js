@@ -7,6 +7,9 @@ import { Q } from '../../services/notificaciones.js';
 
 export default {
   key: 'factura-vencida',
+  nombre: 'Aviso interno de cuenta vencida',
+  descripcion: 'Avisa al equipo por correo, una vez, cuando una cuenta por cobrar vence sin pago.',
+  grupo: 'finanzas',
   trigger: TRIGGER.CRON,
   cron: '0 14 * * *', // 14:00 UTC = 08:00 GT (horario previo)
   accion: ACCION.ENVIAR_EMAIL,

@@ -89,7 +89,10 @@ export async function ejecutarRegla(regla, ctxBase = {}, inyectados = {}) {
         }
       }
 
-      if (resultado.ok) {
+      if (resultado.ok && resultado.silencioso) {
+        // Efecto sin acción visible (p. ej. una etapa de recordatorio solo
+        // marcada, F4): queda en el ledger, pero no cuenta ni deja rastro.
+      } else if (resultado.ok) {
         resumen.disparadas++;
         // Rastro en LogActividad (usuario "Sistema")
         const entidadIdNum = Number(target.entidadId);

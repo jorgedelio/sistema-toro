@@ -5,6 +5,9 @@ import { TRIGGER, ACCION } from '../types.js';
 
 export default {
   key: 'recurrente-cero',
+  nombre: 'Sin ingreso recurrente',
+  descripcion: 'Avisa en la campana si no hay proyectos recurrentes activos.',
+  grupo: 'finanzas',
   trigger: TRIGGER.MANUAL, // solo campana
   accion: ACCION.REGISTRAR_LOG,
   entidadTipo: 'SISTEMA',

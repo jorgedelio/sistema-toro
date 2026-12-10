@@ -18,3 +18,12 @@
 //   la acción enviar-email, para no gatear los transaccionales por error.
 export const barridoEmailsHabilitados = () =>
   ['1', 'true'].includes(String(process.env.AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED || '').toLowerCase());
+
+// FINANZAS_CICLO_ENABLED (default: false — apagado)
+//   Gatea el ciclo financiero AUTOMÁTICO (06:00 GT): recordatorios de cobro y,
+//   en fases siguientes, fees, gastos fijos, aprobaciones y conciliación.
+//   Apagado mientras el TORO Backoffice siga operando (paralelo, Fase 7): si
+//   ambos corrieran, cada cuenta tendría dos recordatorios. «Ejecutar ciclo
+//   ahora» (manual, capacidad `ciclo`) funciona con el flag apagado.
+export const cicloFinancieroHabilitado = () =>
+  ['1', 'true'].includes(String(process.env.FINANZAS_CICLO_ENABLED || '').toLowerCase());

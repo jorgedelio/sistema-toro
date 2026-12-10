@@ -7,6 +7,9 @@ import { aGTQ } from '../../services/fiscal.js';
 
 export default {
   key: 'resumen-semanal',
+  nombre: 'Resumen semanal de caja',
+  descripcion: 'Envía cada lunes el resumen de caja del equipo.',
+  grupo: 'finanzas',
   trigger: TRIGGER.CRON,
   cron: '0 14 * * 1', // lunes 14:00 UTC = 08:00 GT (horario previo)
   accion: ACCION.ENVIAR_EMAIL,

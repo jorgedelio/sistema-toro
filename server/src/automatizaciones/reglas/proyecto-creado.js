@@ -7,6 +7,9 @@ import { Q, fechaLarga } from '../../services/notificaciones.js';
 
 export default {
   key: 'proyecto-creado',
+  nombre: 'Aviso de proyecto nuevo',
+  descripcion: 'Avisa al equipo por correo cuando se crea un proyecto.',
+  grupo: 'ventas',
   trigger: TRIGGER.DB_EVENT,
   evento: 'proyecto.creado',
   accion: ACCION.ENVIAR_EMAIL,

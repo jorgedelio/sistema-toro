@@ -8,6 +8,9 @@ import { Q, fechaLarga } from '../../services/notificaciones.js';
 
 export default {
   key: 'fin-proyecto',
+  nombre: 'Proyectos por terminar',
+  descripcion: 'Avisa en la campana y por correo cuando un proyecto está por terminar o ya venció.',
+  grupo: 'ventas',
   trigger: TRIGGER.CRON,
   cron: '0 14 * * *', // 14:00 UTC = 08:00 GT (horario previo)
   accion: ACCION.ENVIAR_EMAIL,

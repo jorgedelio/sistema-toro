@@ -9,6 +9,9 @@ import { kpis } from '../../services/reportes.js';
 
 export default {
   key: 'caja-umbral',
+  nombre: 'Caja bajo el mínimo',
+  descripcion: 'Avisa en la campana cuando la caja disponible baja del umbral configurado.',
+  grupo: 'finanzas',
   trigger: TRIGGER.MANUAL, // la campana se sincroniza on-read; no hay efecto one-shot
   accion: ACCION.REGISTRAR_LOG,
   entidadTipo: 'SISTEMA',

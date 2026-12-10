@@ -8,7 +8,8 @@ export const TRIGGER = Object.freeze({ CRON: 'CRON', DB_EVENT: 'DB_EVENT', MANUA
 /**
  * Tipos de acción disponibles en el registry. Una acción = un handler puro.
  * @typedef {'enviar-email'|'sincronizar-bell'|'registrar-log'|'generar-backup'|
- *           'generar-cuotas'|'limpiar-logs'|'programar-recordatorio'|'listar-dormidos'} AccionTipo
+ *           'generar-cuotas'|'limpiar-logs'|'programar-recordatorio'|'listar-dormidos'|
+ *           'preparar-mensaje'|'ejecutar-ciclo'} AccionTipo
  */
 export const ACCION = Object.freeze({
   ENVIAR_EMAIL: 'enviar-email',
@@ -19,6 +20,8 @@ export const ACCION = Object.freeze({
   LIMPIAR_LOGS: 'limpiar-logs',
   PROGRAMAR_RECORDATORIO: 'programar-recordatorio',
   LISTAR_DORMIDOS: 'listar-dormidos',
+  PREPARAR_MENSAJE: 'preparar-mensaje',
+  EJECUTAR_CICLO: 'ejecutar-ciclo',
 });
 
 /**
@@ -58,6 +61,11 @@ export const ACCION = Object.freeze({
  * @property {boolean} [gateBarrido]     true = sus emails van detrás de AUTOMATIZACIONES_BARRIDO_EMAIL_ENABLED
  *   (solo reglas que pueden disparar en masa contra histórico; los transaccionales 1-a-1 NO lo declaran)
  * @property {string} [entidadTipo]      para LogActividad
+ * @property {string} [nombre]           nombre visible en la pantalla Automatizaciones
+ * @property {string} [descripcion]      qué hace, en una o dos frases
+ * @property {'finanzas'|'ventas'|'sistema'} [grupo]
+ * @property {boolean} [orquestador]     corre otras reglas (ciclo-financiero): sin interruptor
+ * @property {(ctx: Object) => Promise<number>} [contar]  contador propio (default: SUCCESS del ledger)
  * @property {(ctx: Object) => Promise<Target[]>} evaluar   condición: qué entidades procesar
  * @property {(ctx: Object) => Promise<Object[]>} [bell]    candidatas de alerta para la campana
  *   (reconciliación on-read: la campana se auto-resuelve y preserva `leida`; NO usa el ledger)

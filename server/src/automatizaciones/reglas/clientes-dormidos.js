@@ -5,6 +5,9 @@ import { TRIGGER, ACCION } from '../types.js';
 
 export default {
   key: 'clientes-dormidos',
+  nombre: 'Clientes dormidos',
+  descripcion: 'Arma la lista de clientes sin proyecto ni oportunidad en 90 días, para reactivarlos.',
+  grupo: 'ventas',
   trigger: TRIGGER.MANUAL,
   accion: ACCION.LISTAR_DORMIDOS,
   idempotente: false, // listado de solo lectura: sin ledger

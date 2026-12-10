@@ -9,6 +9,8 @@ import generarCuotas from './generar-cuotas.js';
 import limpiarLogs from './limpiar-logs.js';
 import programarRecordatorio from './programar-recordatorio.js';
 import listarDormidos from './listar-dormidos.js';
+import prepararMensaje from './preparar-mensaje.js';
+import ejecutarCiclo from './ejecutar-ciclo.js';
 
 registrarAccion(ACCION.ENVIAR_EMAIL, enviarEmail);
 registrarAccion(ACCION.SINCRONIZAR_BELL, sincronizarBellAccion);
@@ -18,5 +20,7 @@ registrarAccion(ACCION.GENERAR_CUOTAS, generarCuotas);
 registrarAccion(ACCION.LIMPIAR_LOGS, limpiarLogs);
 registrarAccion(ACCION.PROGRAMAR_RECORDATORIO, programarRecordatorio);
 registrarAccion(ACCION.LISTAR_DORMIDOS, listarDormidos);
+registrarAccion(ACCION.PREPARAR_MENSAJE, prepararMensaje);
+registrarAccion(ACCION.EJECUTAR_CICLO, ejecutarCiclo);
 
 export { sincronizarBell } from './notificar-bell.js';

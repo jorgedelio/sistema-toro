@@ -5,6 +5,9 @@ import { TRIGGER, ACCION } from '../types.js';
 
 export default {
   key: 'programar-recordatorio-cotizacion',
+  nombre: 'Programar seguimiento de cotización',
+  descripcion: 'Al enviar una cotización, agenda la fecha de su recordatorio.',
+  grupo: 'ventas',
   trigger: TRIGGER.DB_EVENT,
   evento: 'cotizacion.enviada',
   accion: ACCION.PROGRAMAR_RECORDATORIO,

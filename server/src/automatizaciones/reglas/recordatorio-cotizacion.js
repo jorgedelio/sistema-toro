@@ -8,6 +8,9 @@ import { Q } from '../../services/notificaciones.js';
 
 export default {
   key: 'recordatorio-cotizacion',
+  nombre: 'Seguimiento de cotizaciones',
+  descripcion: 'Avisa por correo a los 5 y 10 días de enviar una cotización sin respuesta.',
+  grupo: 'ventas',
   trigger: TRIGGER.CRON,
   cron: '0 15 * * *', // 15:00 UTC = 09:00 GT (horario previo)
   accion: ACCION.ENVIAR_EMAIL,

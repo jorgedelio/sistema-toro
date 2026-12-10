@@ -15,6 +15,8 @@ import resumenSemanal from './resumen-semanal.js';
 import backupDiario from './backup-diario.js';
 import cuotasRecurrentes from './cuotas-recurrentes.js';
 import limpiarLogs from './limpiar-logs.js';
+import recordatorioCobro from './recordatorio-cobro.js';
+import cicloFinanciero from './ciclo-financiero.js';
 
 export const REGLAS = [
   recordatorioCotizacion,
@@ -30,6 +32,9 @@ export const REGLAS = [
   backupDiario,
   cuotasRecurrentes,
   limpiarLogs,
+  // Finanzas (TORO Backoffice): el ciclo corre las demás en el orden F1
+  recordatorioCobro,
+  cicloFinanciero,
 ];
 
 for (const regla of REGLAS) registrarRegla(regla);

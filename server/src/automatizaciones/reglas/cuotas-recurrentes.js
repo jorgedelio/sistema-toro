@@ -8,6 +8,9 @@ import { TRIGGER, ACCION, claveDiaGT } from '../types.js';
 
 export default {
   key: 'cuotas-recurrentes',
+  nombre: 'Cuotas de proyectos recurrentes',
+  descripcion: 'Genera cada mes las cuotas de los proyectos recurrentes.',
+  grupo: 'finanzas',
   trigger: TRIGGER.CRON,
   cron: '30 8 * * *', // 08:30 UTC = 02:30 GT, tras el backup
   accion: ACCION.GENERAR_CUOTAS,

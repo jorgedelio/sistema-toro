@@ -93,6 +93,8 @@ export const FILTRO_EMPRESA_POR_MODELO = {
   // por relación (cadena documentada)
   cuotaPago: (ids) => ({ proyecto: { empresaId: { in: ids } } }),
   cobroCuota: (ids) => ({ cuota: { proyecto: { empresaId: { in: ids } } } }),
+  // mensajes sin cliente (los de proveedor, F3) quedan ocultos para restringidos — fail-closed
+  mensajePreparado: (ids) => ({ cliente: { empresaId: { in: ids } } }),
   unidadProduccion: (ids) => ({ proyecto: { empresaId: { in: ids } } }),
   asignacionColaborador: (ids) => ({ unidad: { proyecto: { empresaId: { in: ids } } } }),
   lineaCotizacion: (ids) => ({ cotizacion: { empresaId: { in: ids } } }),

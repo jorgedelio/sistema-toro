@@ -203,6 +203,7 @@ model Cliente {
   oportunidades Oportunidad[]
   cotizaciones  Cotizacion[]
   contactos     ContactoCliente[]
+  mensajes      MensajePreparado[]
 }
 
 // Miembros del equipo de un cliente (listado de contactos)
@@ -439,6 +440,33 @@ model CobroCuota {
   eliminadoPor     String?
 
   @@index([cuotaId])
+}
+
+// Mensaje preparado para copiar y enviar a mano (TORO Backoffice, Fase 2B):
+// recordatorios de la secuencia de cobranza, recordatorios manuales y estados
+// de cuenta. Nada se envía solo: «Ya lo envié» marca enviadoEn.
+model MensajePreparado {
+  id               Int       @id @default(autoincrement())
+  tipo             String    // RECORDATORIO | MANUAL | ESTADO_CUENTA | PEDIR_FACTURA (F3)
+  entidadTipo      String    // FACTURA (CuotaPago) | CLIENTE | COSTO
+  entidadId        Int
+  // Cliente destinatario (para WhatsApp/correo y la Bandeja); null en los de proveedor
+  clienteId        Int?
+  cliente          Cliente?  @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  para             String
+  canal            String    // CORREO | WHATSAPP | WHATSAPP_CORREO | PROVEEDOR
+  etapa            String?   // -3 0 7 15 30 | manual | estado
+  texto            String
+  creadoEn         DateTime  @default(now())
+  creadoPor        String    // «Sistema» si lo preparó el ciclo
+  enviadoEn        DateTime?
+  enviadoPor       String?
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@index([entidadTipo, entidadId])
+  @@index([clienteId])
 }
 
 model Costo {
