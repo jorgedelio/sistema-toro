@@ -38,6 +38,7 @@ export const OBJETO_POR_RUTA = {
   config: 'config', usuarios: 'usuario', sistema: 'sistema',
   automatizaciones: 'automatizacion',
   cobranza: 'cuotaPago', // vistas de cobro sobre las cuentas por cobrar
+  'gastos-fijos': 'costo', // los fijos generan cuentas por pagar (Costo)
   mensajes: 'cuotaPago', // mensajes preparados de la cobranza
   pendientes: 'bandeja',
   fees: 'proyecto', // fees recurrentes = proyectos RECURRENTE

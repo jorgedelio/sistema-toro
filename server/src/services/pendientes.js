@@ -51,7 +51,7 @@ const pausadosDe = (cuentas, ahora) => new Set(cuentas.filter((c) => enPausa(c, 
  * El orden dentro de cada prioridad es el del Backoffice.
  */
 export function armarPendientes({
-  cuentas = [], porEmitir = [], gastosPorAprobar = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
+  cuentas = [], porEmitir = [], gastosPorAprobar = [], fijosSinMonto = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
   depositoCompleto = true, tipoCambioConfigurado = true, ahora,
 }) {
   const hoy = diaDeHoy(ahora);
@@ -127,6 +127,15 @@ export function armarPendientes({
       accion: { tipo: 'ir', etiqueta: 'Ver clientes', capacidad: 'config', a: '/clientes' },
     });
   }
+  // Gastos fijos sin monto (Fase 3B): no generan su cuenta del mes hasta tenerlo
+  if (fijosSinMonto.length) {
+    items.push({
+      id: 'fijosSinMonto', prioridad: 'baja', tipo: 'Gasto',
+      titulo: `Faltan montos de gastos fijos: ${lista(fijosSinMonto.map((f) => f.nombre))}`,
+      detalle: 'Sin monto no se genera su cuenta por pagar del mes',
+      accion: { tipo: 'ir', etiqueta: 'Completar', capacidad: 'config', a: '/gastos-fijos' },
+    });
+  }
   if (!depositoCompleto) {
     items.push({
       id: 'deposito', prioridad: 'baja', tipo: 'Configuración',
@@ -187,7 +196,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   const enOcho = new Date((hoy + 8) * DIA_MS);
   const vivas = { eliminado: false, proyecto: { eliminado: false, cliente: { eliminado: false } } };
 
-  const [cuentas, porEmitir, emisiones, gastosPorAprobar, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
+  const [cuentas, porEmitir, emisiones, gastosPorAprobar, fijosSinMonto, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
     cuentasAbiertas(db),
     db.cuotaPago.findMany({
       where: { ...vivas, sinFactura: false, facturaEmitida: false, fechaEmision: { gte: inicioMes, lt: manana } },
@@ -200,6 +209,9 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
     db.costo.findMany({
       where: { eliminado: false, estadoPago: 'POR_APROBAR' }, orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
       select: { id: true, descripcion: true, monto: true, moneda: true, numeroFactura: true, colaborador: { select: { nombre: true } } },
+    }),
+    db.gastoFijo.findMany({
+      where: { eliminado: false, activo: true, monto: { lte: 0 } }, select: { id: true, nombre: true }, orderBy: { nombre: 'asc' },
     }),
     db.mensajePreparado.findMany({
       where: { eliminado: false, enviadoEn: null }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
@@ -221,6 +233,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
     cuentas,
     porEmitir: porEmitir.map(conCliente),
     gastosPorAprobar,
+    fijosSinMonto,
     mensajes,
     clientesConNota: clientesConNota.filter((c) => c.notaPendiente.trim()),
     clientesPorConfirmar,

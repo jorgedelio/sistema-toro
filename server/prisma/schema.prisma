@@ -246,6 +246,7 @@ model Colaborador {
   eliminadoPor     String?
   asignaciones AsignacionColaborador[]
   costos       Costo[]
+  gastosFijos  GastoFijo[]
 }
 
 model Oportunidad {
@@ -509,12 +510,44 @@ model Costo {
   fechaPago        DateTime?
   facturaPedida    Boolean    @default(false) // a9: mensaje al proveedor ya preparado
   aprobadoPor      String?    // quién aprobó (o «Automático (bajo umbral)»)
+  // Cuenta generada por un gasto fijo (a10, Fase 3B): una por fijo y mes.
+  // Los fijos en USD se convierten al generar y guardan el original.
+  gastoFijoId        Int?
+  gastoFijo          GastoFijo? @relation(fields: [gastoFijoId], references: [id], onDelete: SetNull)
+  mes                String?    // AAAA-MM
+  montoOriginal      Decimal?   @db.Decimal(14, 2)
+  monedaOriginal     Moneda?
+  tipoCambioAplicado Decimal?   @db.Decimal(10, 4)
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?
   asignaciones  AsignacionColaborador[]
 
   @@index([estadoPago])
+  @@unique([gastoFijoId, mes])
+}
+
+// Gasto fijo presupuestado (TORO Backoffice, Fase 3B): renta, suscripciones,
+// servicios. Cada mes genera su cuenta por pagar aprobada (regla gastos-fijos).
+// En los reportes ES el costo fijo mensual desde `desde` (D11): sus cuentas
+// generadas no se suman aparte mientras esté activo.
+model GastoFijo {
+  id          Int          @id @default(autoincrement())
+  nombre      String
+  proveedorId Int?
+  proveedor   Colaborador? @relation(fields: [proveedorId], references: [id], onDelete: SetNull)
+  monto       Decimal      @default(0) @db.Decimal(14, 2) // 0 = «falta monto»: no genera cuenta
+  moneda      Moneda       @default(GTQ)
+  diaPago     Int?         // 1–31, vence ese día (máx. 28); null = sin fecha → día 1 (F12: un solo día)
+  conFactura  Boolean      @default(true) // crédito fiscal (Calendario, Fase 5)
+  nota        String?
+  activo      Boolean      @default(true)
+  desde       DateTime     @default(now()) // vigente desde (reportes)
+  creadoEn    DateTime     @default(now())
+  cuentas     Costo[]
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
 }
 
 model UnidadProduccion {

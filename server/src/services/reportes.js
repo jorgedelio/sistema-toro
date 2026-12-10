@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { aGTQ, calcularImpuestos, redondear } from './fiscal.js';
+import { costosConFijos } from './gastosFijos.js';
 import { obtenerConfig } from './config.js';
 
 // Todos los montos de reportes se expresan en GTQ (consolidación con tipo de cambio configurado).
@@ -44,6 +45,14 @@ function filtroProyecto(clienteId) {
 }
 // Un gasto rechazado (Fase 3A) nunca ocurrió: no cuenta como costo en ningún reporte
 const SIN_RECHAZADOS = { estadoPago: { not: 'RECHAZADA' } };
+// Gastos fijos (Fase 3B, D11): cada fijo activo cuenta como costo FIJO
+// MENSUAL y sus cuentas generadas no se suman aparte. No son de ningún
+// cliente: con filtro por cliente no aplican.
+async function conFijos(costos, clienteId) {
+  if (clienteId) return costos;
+  return costosConFijos(costos, await prisma.gastoFijo.findMany({ where: { eliminado: false } }));
+}
+
 function filtroCosto(clienteId) {
   return clienteId ? { ...SIN_RECHAZADOS, proyecto: { clienteId } } : { ...SIN_RECHAZADOS };
 }
@@ -95,7 +104,7 @@ export async function trayectoriaMensual({ anio, clienteId }) {
       },
     }),
     prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', esReembolso: false, ...fProy } }),
-    prisma.costo.findMany({ where: filtroCosto(clienteId) }),
+    prisma.costo.findMany({ where: filtroCosto(clienteId) }).then((c) => conFijos(c, clienteId)),
   ]);
 
   const meses = Array.from({ length: 12 }, (_, i) => ({
@@ -175,7 +184,7 @@ export async function utilidadDeProyecto(proyecto) {
   // Overhead: costos fijos del año prorrateados según el peso del ingreso del proyecto
   const [todasCuotas, costosFijos] = await Promise.all([
     prisma.cuotaPago.findMany({ where: { fechaVencimiento: { gte: inicioAnio(anio), lt: finAnio(anio) } } }),
-    prisma.costo.findMany({ where: { tipo: 'FIJO', ...SIN_RECHAZADOS } }),
+    prisma.costo.findMany({ where: { tipo: 'FIJO', ...SIN_RECHAZADOS } }).then((c) => conFijos(c)),
   ]);
   const ingresoTotalAnio = todasCuotas.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);
   const fijosAnio = fijosMensualesGTQ(costosFijos, tipoCambio) * 12 +
@@ -272,7 +281,7 @@ export async function utilidadProyectosPeriodo({ clienteId, desde, hasta } = {})
       where: fProy,
       include: { cliente: true, cuotas: true, costos: { where: SIN_RECHAZADOS } },
     }),
-    prisma.costo.findMany({ where: { tipo: 'FIJO', ...filtroCosto(clienteId) } }),
+    prisma.costo.findMany({ where: { tipo: 'FIJO', ...filtroCosto(clienteId) } }).then((c) => conFijos(c, clienteId)),
   ]);
 
   const datos = proyectos.map((p) => {
@@ -357,7 +366,7 @@ export async function kpis({ clienteId, desde, hasta } = {}) {
     prisma.cliente.count({ where: { activo: true, ...(clienteId ? { id: clienteId } : {}) } }),
     prisma.cotizacion.count({ where: { estado: { not: 'BORRADOR' }, fecha: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),
     prisma.oportunidad.findMany({ where: { fechaCreacion: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),
-    prisma.costo.findMany({ where: filtroCosto(clienteId) }),
+    prisma.costo.findMany({ where: filtroCosto(clienteId) }).then((c) => conFijos(c, clienteId)),
     trayectoriaMensual({ anio: anioRef, clienteId }),
   ]);
 

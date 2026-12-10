@@ -22,8 +22,8 @@ export const CAMPOS_FINANCIEROS = new Set([
   'utilidadBruta', 'utilidadNeta', 'overhead', 'margen', 'roi', 'cobrado', 'saldo',
   'cajaAcumulada', 'facturacionTotal', 'facturasPorCobrar', 'ingresoAcumulado',
   'ingresosRecurrentes', 'cajaDisponible', 'fijosMensuales', 'mesesColchon',
-  // cuentas por pagar (Fase 3A)
-  'retencionIsr',
+  // cuentas por pagar (Fase 3A) y gastos fijos (3B)
+  'retencionIsr', 'montoOriginal', 'montoGTQ', 'totalMensual',
 ]);
 
 /** Elimina en profundidad los campos financieros de un payload de salida. */
