@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck,
+  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +38,7 @@ const SECCIONES = [
   ]},
   { titulo: 'Egresos', enlaces: [
     { a: '/costos', nombre: 'Cuentas por pagar', Icono: Receipt },
+    { a: '/gastos-fijos', nombre: 'Gastos fijos', Icono: CalendarClock },
     // Aprobaciones: solo Gerencia (`aprobar`), con los gastos por aprobar como contador
     { a: '/aprobaciones', nombre: 'Aprobaciones', Icono: BadgeCheck, capacidad: 'aprobar' },
     { a: '/proveedores', nombre: 'Proveedores', Icono: Truck },
@@ -91,7 +92,7 @@ export default function Layout({ children }) {
   // (las mutaciones invalidan ['pendientes']).
   const { data: pendientes } = useQuery({ ...consultaPendientes, refetchInterval: 5 * 60 * 1000 });
   const total = pendientes?.total || 0;
-  const porAprobar = (pendientes?.items || []).filter((i) => i.tipo === 'Gasto').length;
+  const porAprobar = (pendientes?.items || []).filter((i) => i.id.startsWith('gasto:')).length;
   const conContador = (e) => {
     if (e.a === '/bandeja' && total) return { ...e, contador: total, insignia: `${total} ${total === 1 ? 'pendiente' : 'pendientes'}` };
     if (e.a === '/aprobaciones' && porAprobar) return { ...e, contador: porAprobar, insignia: `${porAprobar} por aprobar` };

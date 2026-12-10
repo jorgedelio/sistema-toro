@@ -18,6 +18,7 @@ npx vitest run src/tests/fiscal.test.js   # UN archivo (correr desde server/)
 npm run build               # prisma generate + build del frontend
 SEED_ADMIN_PASSWORD=… npm run db:seed     # empresa Toro + config + admin hola@torocontentfactory.com
 npm run cuotas:normalizar   # (server/) realinea vencimientos a medianoche GT (mantenimiento)
+npm run fijos:convertir     # (server/) D11: plan para pasar Costo FIJO MENSUAL a GastoFijo; escribe solo con -- --aplicar
 ```
 
 El seed es idempotente (upsert sin update: no duplica ni pisa ediciones) y **falla si no existe `SEED_ADMIN_PASSWORD`**. No hay contraseñas en el código.
@@ -85,7 +86,7 @@ client/src/
 - Rutas REST: `/api/<recurso-plural>` (`/api/cuotas`); un archivo por recurso en `routes/`.
 - Archivos de reglas/acciones/tools en kebab-case (`recordatorio-cotizacion.js`); componentes React en PascalCase (`KpiCard.jsx`); páginas = nombre del módulo.
 - "Cuentas por cobrar" (antes "Facturas"; ruta `/facturas`) en la UI = modelo `CuotaPago` (las cuotas del plan de pagos SON las cuentas; no existe un modelo Factura). Cobros totales o parciales = `CobroCuota` (anular = soft delete); la lógica vive en `services/cuentasCobrar.js`.
-- "Cuentas por pagar" en la UI (ruta `/costos`) = modelo `Costo` con `estadoPago` (POR_APROBAR → APROBADA | RECHAZADA; APROBADA con factura → PAGADA; lógica en `services/cuentasPagar.js`). Solo «Registrar gasto» crea POR_APROBAR; lo demás (costos directos, asignaciones de producción) nace PAGADA. Un gasto RECHAZADA no cuenta como costo en reportes. Aprobar = capacidad `aprobar`; anotar factura y pagar = `pagar`.
+- "Cuentas por pagar" en la UI (ruta `/costos`) = modelo `Costo` con `estadoPago` (POR_APROBAR → APROBADA | RECHAZADA; APROBADA con factura → PAGADA; lógica en `services/cuentasPagar.js`). Solo «Registrar gasto» crea POR_APROBAR; lo demás (costos directos, asignaciones de producción) nace PAGADA. Un gasto RECHAZADA no cuenta como costo en reportes. Los `GastoFijo` (`/gastos-fijos`, `services/gastosFijos.js`) generan cada mes su cuenta APROBADA (regla `gastos-fijos`, única por `[gastoFijoId, mes]`); en reportes un fijo activo cuenta como costo FIJO MENSUAL desde `desde` y sus cuentas generadas no se suman aparte (`costosConFijos`). Aprobar = capacidad `aprobar`; anotar factura y pagar = `pagar`.
 - Estados derivados no se almacenan: `VENCIDA` = `PENDIENTE` con vencimiento pasado (se deriva al leer, en server y client por igual).
 - `cobrado` y `saldo` de una cuenta tampoco se almacenan: salen de sus `CobroCuota` activos. Al saldarse se sigue escribiendo `estado = PAGADA` + `fechaPago` (reportes, reglas y MCP leen eso); «marcar pagada» = cobrar el saldo, «deshacer pago» = anular los cobros.
 
