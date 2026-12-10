@@ -7,6 +7,7 @@ import { fechaCorta, fechaInput, ETAPAS_PRODUCCION } from '../utils/formato';
 import Tablero from '../components/kanban/Tablero';
 import { CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, Segmentado, Panel } from '../components/ui/Basicos';
+import { useClientesEnPausa, BadgePausa } from '../components/cobro/PagosClientes';
 
 // Tono del punto de cada carril: avanza de neutro a publicado (éxito)
 const TONOS = {
@@ -23,6 +24,7 @@ const tonoCarga = (n) => (n > 4 ? 'danger' : n > 0 ? 'warning' : 'success');
 export default function Produccion() {
   const qc = useQueryClient();
   const { puedeEditar } = useAuth();
+  const pausados = useClientesEnPausa();
   const [vista, setVista] = useState('kanban');
   const [editando, setEditando] = useState(null);
   const [error, setError] = useState(null);
@@ -143,6 +145,8 @@ export default function Produccion() {
                     )}
                   </div>
                   <div className="text-xs text-tg-muted mt-0.5">{u.proyecto.nombre} · {u.proyecto.cliente.nombre}</div>
+                  {/* «Pausar» solo acá: Tablero.jsx lo comparten Ventas y Contactos, que no cambian */}
+                  {pausados.has(u.proyecto.clienteId) && <div className="mt-1"><BadgePausa info={pausados.get(u.proyecto.clienteId)} /></div>}
                   {u.fechaEntrega && (
                     <div className={`text-[11px] mt-1 ${atrasada ? 'text-tg-danger font-semibold' : 'text-tg-muted'}`}>
                       Entrega: {fechaCorta(u.fechaEntrega)}{atrasada ? ' · atrasada' : ''}

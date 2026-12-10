@@ -83,6 +83,8 @@ export default function Facturas() {
   const recargar = () => {
     qc.invalidateQueries({ queryKey: ['cuotas'] });
     qc.invalidateQueries({ queryKey: ['pendientes'] });
+    qc.invalidateQueries({ queryKey: ['clientes-pagos'] });
+    qc.invalidateQueries({ queryKey: ['clientes-en-pausa'] });
   };
 
   const crear = useMutation({

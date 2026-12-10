@@ -8,6 +8,7 @@ import { dinero } from '../utils/formato';
 import { Titulo, Badge, Cargando, Aviso } from '../components/ui/Basicos';
 import ModalCobro from '../components/cobro/ModalCobro';
 import { ModalMensaje } from '../components/cobro/Mensajes';
+import { BadgePausa } from '../components/cobro/PagosClientes';
 
 // Bandeja de pendientes (TORO Backoffice, Fase 2C): lo que el sistema no puede
 // decidir solo, por prioridad (alta / media / baja), y la agenda de 7 días.
@@ -45,6 +46,7 @@ function Item({ item, onAccion, ocupado }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium" title={item.titulo.length > 170 ? item.titulo : undefined}>{recorte(item.titulo)}</p>
         <p className="text-xs text-tg-muted">{item.detalle}</p>
+        {item.pausa && <div className="mt-1"><BadgePausa info={{ diasMaximo: 'más de 30' }} /></div>}
       </div>
       <div className="shrink-0">{boton}</div>
     </li>

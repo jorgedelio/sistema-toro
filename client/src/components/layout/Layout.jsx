@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins, Workflow, Inbox,
+  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -31,6 +31,7 @@ const SECCIONES = [
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
     { a: '/proyectos', nombre: 'Proyectos', Icono: FolderKanban },
     { a: '/facturas', nombre: 'Cuentas por cobrar', Icono: FileText },
+    { a: '/fees', nombre: 'Fees recurrentes', Icono: Repeat },
     // Cobranza: secuencia, mensajes e imágenes (datos de depósito) → solo con `cobrar`.
     { a: '/cobranza', nombre: 'Cobranza', Icono: HandCoins, capacidad: 'cobrar' },
     { a: '/costos', nombre: 'Costos', Icono: Receipt },

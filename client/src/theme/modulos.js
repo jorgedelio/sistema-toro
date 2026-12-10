@@ -4,12 +4,13 @@
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Boxes, Megaphone, BarChart2, LineChart, PieChart,
-  Sparkles, Settings, Trash2, Truck, HandCoins, Workflow, Inbox,
+  Sparkles, Settings, Trash2, Truck, HandCoins, Workflow, Inbox, Repeat,
 } from 'lucide-react';
 
 export const MODULOS = {
   '/':              { nombre: 'Dashboard',     Icono: LayoutDashboard },
   '/bandeja':       { nombre: 'Bandeja',       Icono: Inbox },
+  '/fees':          { nombre: 'Fees recurrentes', Icono: Repeat },
   '/clientes':      { nombre: 'Clientes',      Icono: Users },
   '/proyectos':     { nombre: 'Proyectos',     Icono: FolderKanban },
   '/facturas':      { nombre: 'Cuentas por cobrar', Icono: FileText },

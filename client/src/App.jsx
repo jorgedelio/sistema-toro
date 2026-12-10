@@ -17,6 +17,7 @@ import Facturas from './pages/Facturas';
 import Cobranza from './pages/Cobranza';
 import Automatizaciones from './pages/Automatizaciones';
 import Bandeja from './pages/Bandeja';
+import Fees from './pages/Fees';
 import Costos from './pages/Costos';
 import Contactos from './pages/Contactos';
 import Pipeline from './pages/Pipeline';
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/cobranza" element={<Cobranza />} />
         <Route path="/automatizaciones" element={<Automatizaciones />} />
         <Route path="/bandeja" element={<Bandeja />} />
+        <Route path="/fees" element={<Fees />} />
         <Route path="/costos" element={<Costos />} />
         <Route path="/contactos" element={<Contactos />} />
         <Route path="/pipeline" element={<Pipeline />} />

@@ -32,6 +32,8 @@ export default function ModalCobro({ cuenta, onCerrar, onCobrado }) {
       qc.invalidateQueries({ queryKey: ['cuota', cuenta.id] });
       qc.invalidateQueries({ queryKey: ['cobranza'] });
       qc.invalidateQueries({ queryKey: ['pendientes'] });
+      qc.invalidateQueries({ queryKey: ['clientes-pagos'] });
+      qc.invalidateQueries({ queryKey: ['clientes-en-pausa'] });
       onCobrado?.(data);
       onCerrar();
     },

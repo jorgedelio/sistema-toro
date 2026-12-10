@@ -24,6 +24,8 @@ export default function PanelCobros({ cuenta, onCambio }) {
     qc.invalidateQueries({ queryKey: ['cuotas'] });
     qc.invalidateQueries({ queryKey: ['cobranza'] });
     qc.invalidateQueries({ queryKey: ['pendientes'] });
+    qc.invalidateQueries({ queryKey: ['clientes-pagos'] });
+    qc.invalidateQueries({ queryKey: ['clientes-en-pausa'] });
     onCambio?.(data);
   };
   const accion = useMutation({

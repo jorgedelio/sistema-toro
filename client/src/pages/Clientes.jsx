@@ -5,7 +5,8 @@ import { Upload, Download, Plus, Search } from 'lucide-react';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePersistedState } from '../hooks/usePersistedState';
-import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor, Aviso, Paginacion } from '../components/ui/Basicos';
+import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor, Aviso, Paginacion, Segmentado } from '../components/ui/Basicos';
+import PagosClientes, { useClientesEnPausa, BadgePausa } from '../components/cobro/PagosClientes';
 import { PREFERENCIA_FACTURA } from '../utils/finanzas';
 
 // Parser de una línea CSV que respeta comillas dobles (HubSpot las usa).
@@ -37,6 +38,10 @@ export default function Clientes() {
   const [error, setError] = useState(null);
   const [errorEliminar, setErrorEliminar] = useState(null);
   const [params, setParams] = useSearchParams();
+  // «Pagos» (cifras del mes por cliente) solo para quien cobra
+  const [vista, setVista] = usePersistedState('clientes.vista', 'directorio');
+  const enPagos = vista === 'pagos' && puede('cobrar');
+  const pausados = useClientesEnPausa();
 
   // Filtros (búsqueda / estado) persistidos en localStorage.
   const filtrosIni = (() => { try { return { search: '', estado: '', ...(JSON.parse(localStorage.getItem('clientes-filtros') || 'null') || {}) }; } catch { return { search: '', estado: '' }; } })();
@@ -163,6 +168,14 @@ export default function Clientes() {
         )}
       >Clientes</Titulo>
 
+      {puede('cobrar') && (
+        <div className="mb-5">
+          <Segmentado etiqueta="Vista de clientes" valor={enPagos ? 'pagos' : 'directorio'} onCambiar={setVista}
+            opciones={[{ valor: 'directorio', etiqueta: 'Directorio' }, { valor: 'pagos', etiqueta: 'Pagos' }]} />
+        </div>
+      )}
+      {enPagos ? <PagosClientes /> : (<>
+
       {importResultado && (
         <Aviso tono="success" className="mb-4">
           {importResultado.importados} clientes importados, {importResultado.omitidos} omitidos (nombre vacío o duplicado).
@@ -194,7 +207,9 @@ export default function Clientes() {
         <Tabla columnas={['Nombre', 'Contacto', 'Proyectos', 'Oportunidades', 'Estado', '']}>
           {clientesPagina.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/clientes/${c.id}`)}>
-              <Celda className="font-semibold">{c.nombre}</Celda>
+              <Celda className="font-semibold">
+                <span className="inline-flex items-center gap-2">{c.nombre}<BadgePausa info={pausados.get(c.id)} /></span>
+              </Celda>
               <Celda>{c.contacto || c.email || '—'}</Celda>
               <Celda>{c._count.proyectos}</Celda>
               <Celda>{c._count.oportunidades}</Celda>
@@ -228,6 +243,7 @@ export default function Clientes() {
         />
         </>
       )}
+      </>)}
 
       <Modal abierto={!!editando} titulo={editando?.id ? 'Editar cliente' : 'Nuevo cliente'} onCerrar={() => setEditando(null)}>
         {editando && (
