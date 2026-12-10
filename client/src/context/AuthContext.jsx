@@ -38,9 +38,12 @@ export function AuthProvider({ children }) {
 
   const puedeEditar = usuario && usuario.rol !== 'LECTOR';
   const esAdmin = usuario?.rol === 'ADMIN';
+  // Capacidades de acción (crear, clientes, cobrar, pagar, ciclo, aprobar,
+  // config). La UI solo oculta; el server rechaza igual.
+  const puede = (capacidad) => !!usuario && (esAdmin || (usuario.capacidades || []).includes(capacidad));
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, logout, puedeEditar, esAdmin }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, logout, puedeEditar, esAdmin, puede }}>
       {children}
     </AuthContext.Provider>
   );

@@ -11,6 +11,8 @@ import { MODULOS } from '../theme/modulos';
 import PanelNotas, { IconoNota } from '../components/PanelNotas';
 import ActividadReciente from '../components/ActividadReciente';
 import NotaFijadaHeader from '../components/NotaFijadaHeader';
+import MarcaCliente from '../components/clientes/MarcaCliente';
+import { PREFERENCIA_FACTURA, textoCredito } from '../utils/finanzas';
 
 // Estado del proyecto → tono del badge (TERMINADO queda neutro)
 const TONO_PROYECTO = { ACTIVO: 'success', PAUSADO: 'warning' };
@@ -31,6 +33,10 @@ export default function ClienteFicha() {
   const { data: cliente, isLoading } = useQuery({
     queryKey: ['cliente', id],
     queryFn: () => api.get(`/clientes/${id}`).then((r) => r.data),
+  });
+  const { data: finanzas } = useQuery({
+    queryKey: ['config-finanzas'],
+    queryFn: () => api.get('/config/finanzas').then((r) => r.data),
   });
   const { data: resumen } = useQuery({
     queryKey: ['cliente-resumen', id],
@@ -83,6 +89,14 @@ export default function ClienteFicha() {
           <Datos items={[
             { etiqueta: 'Contacto', valor: cliente.contacto || null, sub: contacto || undefined },
             { etiqueta: 'NIT', valor: cliente.nit || null },
+            { etiqueta: 'Factura', valor: PREFERENCIA_FACTURA[cliente.preferenciaFactura] || null, sub: cliente.preferenciaFactura === 'NO' ? 'Sus cuentas se emiten sin factura' : undefined },
+            { etiqueta: 'Crédito', valor: textoCredito(cliente.diasCredito, finanzas?.diasCreditoDefault ?? 5) },
+            ...(cliente.paquete ? [{ etiqueta: 'Paquete', valor: <span className="font-normal text-sm">{cliente.paquete}</span> }] : []),
+            ...(cliente.notaPendiente ? [{ etiqueta: 'Dato por aclarar', valor: (
+              <span className="font-normal text-sm">
+                {cliente.notaResuelta ? <Badge tono="success">Resuelto</Badge> : <Badge tono="warning">Pendiente</Badge>} {cliente.notaPendiente}
+              </span>
+            ) }] : []),
             ...(cliente.notas ? [{ etiqueta: 'Notas', valor: <span className="font-normal text-sm">{cliente.notas}</span> }] : []),
           ]} />
         </Panel>
@@ -104,6 +118,8 @@ export default function ClienteFicha() {
           )}
         </div>
       </div>
+
+      <MarcaCliente cliente={cliente} />
 
       <Panel titulo="Proyectos" subtitulo={cliente.proyectos.length ? `${cliente.proyectos.length} en total` : undefined} className="mb-3">
         {cliente.proyectos.length === 0 ? <p className="text-sm text-tg-muted">Sin proyectos.</p> : (

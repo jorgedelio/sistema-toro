@@ -4,7 +4,7 @@
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Boxes, Megaphone, BarChart2, LineChart, PieChart,
-  Sparkles, Settings, Trash2,
+  Sparkles, Settings, Trash2, Truck,
 } from 'lucide-react';
 
 export const MODULOS = {
@@ -14,6 +14,7 @@ export const MODULOS = {
   '/facturas':      { nombre: 'Facturas',      Icono: FileText },
   '/costos':        { nombre: 'Costos',        Icono: Receipt },
   '/colaboradores': { nombre: 'Equipo',        Icono: UserCheck },
+  '/proveedores':   { nombre: 'Proveedores',   Icono: Truck },
   '/contactos':     { nombre: 'Contactos',     Icono: Users },
   '/pipeline':      { nombre: 'Ventas',        Icono: TrendingUp },
   '/cotizaciones':  { nombre: 'Cotizaciones',  Icono: FileSignature },

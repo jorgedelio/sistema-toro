@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu,
+  UserRound, Menu, Truck,
 } from 'lucide-react';
 
 // Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca el
@@ -28,6 +28,8 @@ const SECCIONES = [
     { a: '/facturas', nombre: 'Facturas', Icono: FileText },
     { a: '/costos', nombre: 'Costos', Icono: Receipt },
     { a: '/colaboradores', nombre: 'Equipo', Icono: UserCheck },
+    // TODO(backoffice F3): pasa al grupo Egresos con Cuentas por pagar y Aprobaciones
+    { a: '/proveedores', nombre: 'Proveedores', Icono: Truck },
   ]},
   { titulo: 'Comercial', enlaces: [
     { a: '/contactos', nombre: 'Contactos', Icono: UserRound },

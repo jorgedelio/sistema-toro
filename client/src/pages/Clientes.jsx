@@ -6,6 +6,7 @@ import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor, Aviso, Paginacion } from '../components/ui/Basicos';
+import { PREFERENCIA_FACTURA } from '../utils/finanzas';
 
 // Parser de una línea CSV que respeta comillas dobles (HubSpot las usa).
 function parseCSVLine(linea) {
@@ -26,7 +27,7 @@ function parseCSVLine(linea) {
 export default function Clientes() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { puedeEditar } = useAuth();
+  const { puedeEditar, puede } = useAuth();
   const [editando, setEditando] = useState(null);
   const [eliminando, setEliminando] = useState(null);
   const [importar, setImportar] = useState(null); // { texto } cuando el modal está abierto
@@ -49,6 +50,11 @@ export default function Clientes() {
   const paramsClientes = {};
   if (search) paramsClientes.search = search;
   if (estadoF) paramsClientes.activo = estadoF;
+
+  const { data: finanzas } = useQuery({
+    queryKey: ['config-finanzas'],
+    queryFn: () => api.get('/config/finanzas').then((r) => r.data),
+  });
 
   const { data: clientes, isLoading } = useQuery({
     queryKey: ['clientes', paramsClientes],
@@ -133,7 +139,14 @@ export default function Clientes() {
     importarMut.mutate(lista);
   };
 
-  const nuevo = () => setEditando({ nombre: '', contacto: '', email: '', telefono: '', nit: '', notas: '' });
+  const nuevo = () => setEditando({
+    nombre: '', contacto: '', email: '', telefono: '', nit: '', notas: '',
+    preferenciaFactura: 'POR_CONFIRMAR', diasCredito: '', paquete: '', notaPendiente: '', notaResuelta: false,
+  });
+  // Facturación, crédito, paquete y nota: en un cliente existente solo los
+  // cambia quien tiene `config` (Gerencia); al crearlo, quien crea clientes.
+  const bloqueaFacturacion = !!editando?.id && !puede('config');
+  const diasDefault = finanzas?.diasCreditoDefault ?? 5;
 
   if (isLoading) return <Cargando />;
 
@@ -143,9 +156,9 @@ export default function Clientes() {
         descripcion="Cartera de clientes, con sus proyectos y oportunidades."
         accion={puedeEditar && (
           <>
-            <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>
+            {puede('clientes') && <button className="boton-secundario" onClick={() => { setImportResultado(null); setError(null); setImportar({ texto: '' }); }}><Upload aria-hidden="true" /> Importar</button>}
             <button className="boton-secundario" onClick={exportarCSV} disabled={!total}><Download aria-hidden="true" /> Exportar</button>
-            <button className="boton" onClick={nuevo}><Plus aria-hidden="true" /> Nuevo cliente</button>
+            {puede('clientes') && <button className="boton" onClick={nuevo}><Plus aria-hidden="true" /> Nuevo cliente</button>}
           </>
         )}
       >Clientes</Titulo>
@@ -240,6 +253,39 @@ export default function Clientes() {
             <Campo etiqueta="Notas">
               <textarea className="campo" rows={2} value={editando.notas || ''} onChange={(e) => setEditando({ ...editando, notas: e.target.value })} />
             </Campo>
+            <fieldset className="tg-hundida p-3 space-y-3" disabled={bloqueaFacturacion}>
+              <legend className="sr-only">Facturación y crédito</legend>
+              <div className="text-sm font-semibold" aria-hidden="true">Facturación y crédito</div>
+              {bloqueaFacturacion && <p className="text-xs text-tg-muted">Solo Administración puede cambiar estos datos.</p>}
+              <div className="grid grid-cols-2 gap-3">
+                <Campo etiqueta="¿Lleva factura?">
+                  <select className="campo" value={editando.preferenciaFactura || 'POR_CONFIRMAR'} onChange={(e) => setEditando({ ...editando, preferenciaFactura: e.target.value })}>
+                    {Object.entries(PREFERENCIA_FACTURA).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                  </select>
+                </Campo>
+                <Campo etiqueta="Días de crédito">
+                  <input type="number" min="0" max="120" step="1" inputMode="numeric" className="campo"
+                    placeholder={`${diasDefault} (por defecto)`}
+                    value={editando.diasCredito ?? ''} onChange={(e) => setEditando({ ...editando, diasCredito: e.target.value })} />
+                </Campo>
+                <div className="col-span-2">
+                  <Campo etiqueta="Paquete contratado">
+                    <input className="campo" maxLength={300} value={editando.paquete || ''} onChange={(e) => setEditando({ ...editando, paquete: e.target.value })} />
+                  </Campo>
+                </div>
+              </div>
+              <p className="text-xs text-tg-muted">«No» hace que sus cuentas se emitan sin factura (sin IVA). 0 días de crédito = contado.</p>
+              <Campo etiqueta="Dato por aclarar">
+                <textarea className="campo" rows={2} maxLength={1000} placeholder="Algo pendiente de confirmar con el cliente (aparece en la Bandeja)"
+                  value={editando.notaPendiente || ''} onChange={(e) => setEditando({ ...editando, notaPendiente: e.target.value })} />
+              </Campo>
+              {editando.notaPendiente && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={!!editando.notaResuelta} onChange={(e) => setEditando({ ...editando, notaResuelta: e.target.checked })} />
+                  Resuelto
+                </label>
+              )}
+            </fieldset>
             {editando.id && (
               <Interruptor
                 activo={editando.activo}

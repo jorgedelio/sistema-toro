@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Clientes from './pages/Clientes';
 import ClienteFicha from './pages/ClienteFicha';
 import Colaboradores from './pages/Colaboradores';
+import Proveedores from './pages/Proveedores';
 import ColaboradorDetalle from './pages/ColaboradorDetalle';
 import Proyectos from './pages/Proyectos';
 import ProyectoDetalle from './pages/ProyectoDetalle';
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/clientes/:id" element={<ClienteFicha />} />
         <Route path="/colaboradores" element={<Colaboradores />} />
+        <Route path="/proveedores" element={<Proveedores />} />
         <Route path="/colaboradores/:id" element={<ColaboradorDetalle />} />
         <Route path="/proyectos" element={<Proyectos />} />
         <Route path="/proyectos/:id" element={<ProyectoDetalle />} />

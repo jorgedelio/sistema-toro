@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Plus } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, Interruptor } from '../components/ui/Basicos';
 
-const TIPO_PERSONA = { COLABORADOR: 'Colaborador', PROVEEDOR: 'Proveedor' };
 const NUEVA = { nombre: '', tipo: 'COLABORADOR', rol: '', email: '', telefono: '' };
 
 export default function Colaboradores() {
@@ -19,8 +18,8 @@ export default function Colaboradores() {
   const [errorEliminar, setErrorEliminar] = useState(null);
 
   const { data: personas, isLoading } = useQuery({
-    queryKey: ['colaboradores'],
-    queryFn: () => api.get('/colaboradores').then((r) => r.data),
+    queryKey: ['colaboradores', 'COLABORADOR'],
+    queryFn: () => api.get('/colaboradores', { params: { tipo: 'COLABORADOR' } }).then((r) => r.data),
   });
 
   const guardar = useMutation({
@@ -40,20 +39,20 @@ export default function Colaboradores() {
   return (
     <div>
       <Titulo
-        descripcion="Colaboradores y proveedores a los que se asignan costos directos."
+        descripcion={<>Colaboradores a los que se asignan costos directos. Los proveedores están en <Link className="tg-enlace" to="/proveedores">Proveedores</Link>.</>}
         accion={puedeEditar && (
-          <button className="boton" onClick={() => { setError(null); setEditando({ ...NUEVA }); }}><Plus aria-hidden="true" /> Nueva persona</button>
+          <button className="boton" onClick={() => { setError(null); setEditando({ ...NUEVA }); }}><Plus aria-hidden="true" /> Nuevo colaborador</button>
         )}
       >
         Equipo
       </Titulo>
 
       {personas.length === 0 ? <Vacio>Sin personas registradas.</Vacio> : (
-        <Tabla columnas={['Nombre', 'Tipo', 'Correo', 'Teléfono', 'Costos', 'Estado', '']}>
+        <Tabla columnas={['Nombre', 'Rol', 'Correo', 'Teléfono', 'Costos', 'Estado', '']}>
           {personas.map((c) => (
             <Fila key={c.id} onClick={() => navigate(`/colaboradores/${c.id}`)}>
               <Celda className="font-semibold">{c.nombre}</Celda>
-              <Celda><Badge tono={c.tipo === 'PROVEEDOR' ? 'accent' : 'info'}>{TIPO_PERSONA[c.tipo] || 'Colaborador'}</Badge></Celda>
+              <Celda>{c.rol || '—'}</Celda>
               <Celda>{c.email || '—'}</Celda>
               <Celda>{c.telefono || '—'}</Celda>
               <Celda>{c._count.costos}</Celda>
@@ -68,19 +67,13 @@ export default function Colaboradores() {
         </Tabla>
       )}
 
-      <Modal abierto={!!editando} titulo={editando?.id ? 'Editar persona' : 'Nueva persona'} onCerrar={() => setEditando(null)}>
+      <Modal abierto={!!editando} titulo={editando?.id ? 'Editar colaborador' : 'Nuevo colaborador'} onCerrar={() => setEditando(null)}>
         {editando && (
           <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(editando); }} className="space-y-3">
             <ErrorAviso error={error} />
             <div className="grid grid-cols-2 gap-3">
               <Campo etiqueta="Nombre">
                 <input className="campo" value={editando.nombre} onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} required />
-              </Campo>
-              <Campo etiqueta="Tipo">
-                <select className="campo" value={editando.tipo || 'COLABORADOR'} onChange={(e) => setEditando({ ...editando, tipo: e.target.value })}>
-                  <option value="COLABORADOR">Colaborador</option>
-                  <option value="PROVEEDOR">Proveedor</option>
-                </select>
               </Campo>
               <Campo etiqueta="Rol / especialidad">
                 <input className="campo" value={editando.rol || ''} onChange={(e) => setEditando({ ...editando, rol: e.target.value })} placeholder="Editor de audio" />

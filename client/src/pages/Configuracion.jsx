@@ -9,6 +9,7 @@ import { Avatar } from '../components/layout/MenuUsuario';
 import { useFotoPerfil } from '../hooks/useFotoPerfil';
 import EditorFoto from '../components/ui/EditorFoto';
 import LogActividad from '../components/LogActividad';
+import { ROLES, nombreRol, TONO_ROL } from '../utils/finanzas';
 
 const MAX_FOTO = 5 * 1024 * 1024;
 const TIPOS_FOTO = ['image/png', 'image/jpeg'];
@@ -132,6 +133,98 @@ function SeccionDatosToro() {
         </div>
         <div className="sm:col-span-2 flex items-center gap-3">
           <button className="boton" disabled={guardar.isPending || !form}>Guardar datos</button>
+          {guardado && <Guardado />}
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+// Finanzas (TORO Backoffice): parámetros de aprobación, caja y crédito, y los
+// datos que lleva la imagen de cobro. El número de cuenta solo lo devuelve el
+// server a quien puede cobrar o configurar.
+function SeccionFinanzas() {
+  const qc = useQueryClient();
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState(null);
+  const [guardado, setGuardado] = useState(false);
+  const { data: fin } = useQuery({
+    queryKey: ['config-finanzas'],
+    queryFn: () => api.get('/config/finanzas').then((r) => r.data),
+  });
+  const guardar = useMutation({
+    mutationFn: (d) => api.put('/config/finanzas', d).then((r) => r.data),
+    onSuccess: (d) => {
+      qc.setQueryData(['config-finanzas'], d);
+      qc.invalidateQueries({ queryKey: ['config'] });
+      setForm(null); setError(null);
+      setGuardado(true); setTimeout(() => setGuardado(false), 2500);
+    },
+    onError: (err) => setError(mensajeError(err)),
+  });
+  if (!fin) return null;
+  const f = form || { ...fin, deposito: fin.deposito || { banco: '', tipoCuenta: '', numeroCuenta: '', aNombreDe: '' } };
+  const set = (k) => (e) => setForm({ ...f, [k]: e.target.value });
+  const setDep = (k) => (e) => setForm({ ...f, deposito: { ...f.deposito, [k]: e.target.value } });
+
+  return (
+    <Panel titulo="Finanzas" subtitulo="Aprobación de gastos, caja mínima, crédito por defecto y datos de la imagen de cobro." className="mb-3">
+      <ErrorAviso error={error} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          guardar.mutate({
+            umbralAprobacion: f.umbralAprobacion, minimoCaja: f.minimoCaja, diasCreditoDefault: f.diasCreditoDefault,
+            cobroWhatsapp: f.cobroWhatsapp, mensajeEquipo: f.mensajeEquipo, deposito: f.deposito,
+          });
+        }}
+        className="space-y-4"
+      >
+        <div className="grid sm:grid-cols-3 gap-4">
+          <Campo etiqueta="Aprobación automática hasta (GTQ)">
+            <input type="number" min="0" step="0.01" className="campo" value={f.umbralAprobacion} onChange={set('umbralAprobacion')} required />
+          </Campo>
+          <Campo etiqueta="Mínimo de caja (GTQ)">
+            <input type="number" min="0" step="100" className="campo" value={f.minimoCaja} onChange={set('minimoCaja')} required />
+          </Campo>
+          <Campo etiqueta="Días de crédito por defecto">
+            <input type="number" min="0" max="120" step="1" className="campo" value={f.diasCreditoDefault} onChange={set('diasCreditoDefault')} required />
+          </Campo>
+        </div>
+        <p className="text-xs text-tg-muted">
+          Un gasto con factura hasta ese monto se aprueba solo. Bajo el mínimo de caja se envía una alerta. El crédito por defecto aplica a clientes sin días propios.
+        </p>
+
+        <fieldset className="tg-hundida p-3 space-y-3">
+          <legend className="sr-only">Imagen de cobro</legend>
+          <div className="text-sm font-semibold" aria-hidden="true">Imagen de cobro</div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Campo etiqueta="Banco">
+              <input className="campo" maxLength={80} value={f.deposito.banco} onChange={setDep('banco')} />
+            </Campo>
+            <Campo etiqueta="Tipo de cuenta">
+              <input className="campo" maxLength={40} placeholder="Monetaria" value={f.deposito.tipoCuenta} onChange={setDep('tipoCuenta')} />
+            </Campo>
+            <Campo etiqueta="Número de cuenta">
+              <input className="campo" maxLength={40} autoComplete="off" value={f.deposito.numeroCuenta} onChange={setDep('numeroCuenta')} />
+            </Campo>
+            <Campo etiqueta="A nombre de">
+              <input className="campo" maxLength={120} value={f.deposito.aNombreDe} onChange={setDep('aNombreDe')} />
+            </Campo>
+            <Campo etiqueta="WhatsApp para enviar la boleta">
+              <input className="campo" maxLength={30} inputMode="tel" value={f.cobroWhatsapp} onChange={set('cobroWhatsapp')} />
+            </Campo>
+          </div>
+          <Campo etiqueta="Mensaje del equipo">
+            <textarea className="campo" rows={3} maxLength={500} placeholder={fin.mensajeEquipoDefault} value={f.mensajeEquipo} onChange={set('mensajeEquipo')} />
+          </Campo>
+          {!fin.depositoCompleto && (
+            <Aviso tono="warning">Faltan datos de depósito: la imagen de cobro los mostrará como «(completar)».</Aviso>
+          )}
+        </fieldset>
+
+        <div className="flex items-center gap-3">
+          <button className="boton" disabled={guardar.isPending || !form}>Guardar finanzas</button>
           {guardado && <Guardado />}
         </div>
       </form>
@@ -466,7 +559,7 @@ export default function Configuracion() {
         // Feedback claro: qué acceso le quedó al colaborador
         const acceso = resumen.rol === 'ADMIN'
           ? 'Administrador · acceso total'
-          : `${resumen.rol === 'EDITOR' ? 'Editor' : 'Lector'} · ${resumen.restriccionFinanciera ? 'sin visibilidad financiera' : 'con datos financieros'}`;
+          : `${nombreRol(resumen.rol)} · ${resumen.restriccionFinanciera ? 'sin visibilidad financiera' : 'con datos financieros'}`;
         setMsgUsuarios({ ok: true, t: `${u.nombre}: ${acceso}` });
       }
       setEditandoUsuario(null); setError(null);
@@ -487,7 +580,7 @@ export default function Configuracion() {
   if (isLoading || !config) return <Cargando />;
   // Editor y Lector ven solo Mi perfil, Papelera y Log de actividad; el resto es solo de Admin.
 
-  const v = valores || { tipoCambio: config.tipoCambio, umbralCaja: config.umbralCaja };
+  const v = valores || { tipoCambio: config.tipoCambio };
 
   return (
     <>
@@ -507,16 +600,15 @@ export default function Configuracion() {
             <input type="number" step="0.01" min="0" className="campo" value={v.tipoCambio}
               onChange={(e) => setValores({ ...v, tipoCambio: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Umbral de caja objetivo (GTQ), dispara alerta">
-            <input type="number" step="100" min="0" className="campo" value={v.umbralCaja}
-              onChange={(e) => setValores({ ...v, umbralCaja: e.target.value })} />
-          </Campo>
+          <p className="text-xs text-tg-muted sm:pb-3">El mínimo de caja que dispara la alerta está en Finanzas.</p>
           <div className="sm:col-span-2 flex items-center gap-3">
             <button className="boton" disabled={guardarConfig.isPending}>Guardar parámetros</button>
             {guardado && <Guardado />}
           </div>
         </form>
       </Panel>
+
+      <SeccionFinanzas />
 
       <SeccionDatosToro />
 
@@ -541,7 +633,7 @@ export default function Configuracion() {
       {esAdmin && (<>
       <Panel
         titulo="Usuarios y permisos"
-        subtitulo="Administrador: todo. Editor: opera el sistema sin tocar usuarios ni configuración. Lector: solo consulta."
+        subtitulo="Administrador: todo. Contabilidad: cobra y paga, no aprueba. Ejecutivo de cuentas: clientes, cuentas y gastos, sin dinero. Editor: opera y cobra. Lector: solo consulta."
         className="mb-3"
         accion={<button className="boton" onClick={() => setEditandoUsuario({ nombre: '', email: '', rol: 'EDITOR', restriccionFinanciera: false })}><Plus aria-hidden="true" /> Nuevo usuario</button>}
       >
@@ -554,9 +646,7 @@ export default function Configuracion() {
               <div className="text-xs text-tg-muted mt-0.5 break-all">{u.email}</div>
             </Celda>
             <Celda>
-              <Badge tono={u.rol === 'ADMIN' ? 'accent' : u.rol === 'EDITOR' ? 'info' : undefined}>
-                {u.rol === 'ADMIN' ? 'Administrador' : u.rol === 'EDITOR' ? 'Editor' : 'Lector'}
-              </Badge>
+              <Badge tono={TONO_ROL[u.rol]}>{nombreRol(u.rol)}</Badge>
             </Celda>
             <Celda>
               <Badge tono={u.estado === 'pendiente' ? 'warning' : 'success'}>
@@ -611,12 +701,11 @@ export default function Configuracion() {
               </Campo>
               <Campo etiqueta="Rol">
                 <select className="campo" value={u.rol} onChange={(e) => setEditandoUsuario({ ...u, rol: e.target.value })}>
-                  <option value="ADMIN">Administrador</option>
-                  <option value="EDITOR">Editor</option>
-                  <option value="LECTOR">Lector</option>
+                  {Object.entries(ROLES).map(([v, r]) => <option key={v} value={v}>{r.nombre}</option>)}
                 </select>
               </Campo>
             </div>
+            <p className="text-xs text-tg-muted">{ROLES[u.rol]?.descripcion}</p>
             {promocionAAdmin && (
               <Aviso tono="warning">Administrador tiene acceso total al sistema: datos financieros, configuración y usuarios.</Aviso>
             )}
