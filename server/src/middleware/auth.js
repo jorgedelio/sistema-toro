@@ -9,6 +9,14 @@ export function firmarToken(usuario) {
   );
 }
 
+// El server NO usa el nombre del token (requiereAuth relee al usuario de la base en
+// cada request); se reemite al cambiar el nombre para que el token no quede viejo.
+// Conserva el vencimiento original: cambiar el nombre no alarga la sesión.
+export function refirmarToken(token, cambios) {
+  const { iat, exp, ...resto } = jwt.verify(token, process.env.JWT_SECRET);
+  return jwt.sign({ ...resto, ...cambios, exp }, process.env.JWT_SECRET);
+}
+
 export async function requiereAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

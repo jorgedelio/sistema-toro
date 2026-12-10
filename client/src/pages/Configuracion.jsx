@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Check, ChevronRight, ExternalLink, ImageUp, KeyRound, Plus, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronRight, ExternalLink, ImageUp, KeyRound, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, ErrorAviso, Aviso, Panel, Interruptor } from '../components/ui/Basicos';
 import { Avatar } from '../components/layout/MenuUsuario';
 import { useFotoPerfil } from '../hooks/useFotoPerfil';
@@ -19,7 +19,84 @@ const Guardado = () => (
   <span className="inline-flex items-center gap-1 text-sm text-tg-success" role="status"><Check className="w-4 h-4" aria-hidden="true" /> Guardado</span>
 );
 
-// Mi perfil: foto de perfil con recorte cuadrado (sube a R2) y opción de quitarla
+// Mismo criterio que el server (services/usuarios.js, que es quien manda):
+// recortar, obligatorio, 2–80 caracteres.
+const NOMBRE_MIN = 2;
+const NOMBRE_MAX = 80;
+const limpiarNombre = (v) => v.trim().replace(/\s+/g, ' ');
+function errorNombre(v) {
+  const n = limpiarNombre(v);
+  if (!n) return 'El nombre es obligatorio';
+  if (n.length < NOMBRE_MIN) return `El nombre debe tener al menos ${NOMBRE_MIN} caracteres`;
+  if (n.length > NOMBRE_MAX) return `El nombre no puede pasar de ${NOMBRE_MAX} caracteres`;
+  return null;
+}
+
+// Nombre propio editable en línea: lápiz → campo con Guardar/Cancelar.
+// Enter guarda (submit) y Escape cancela; el foco vuelve al lápiz.
+function NombreEditable() {
+  const qc = useQueryClient();
+  const { usuario, cambiarNombre } = useAuth();
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState('');
+  const [error, setError] = useState(null);
+  const [guardado, setGuardado] = useState(false);
+  const lapiz = useRef(null);
+  const volverAlLapiz = () => requestAnimationFrame(() => lapiz.current?.focus());
+
+  const guardar = useMutation({
+    mutationFn: (nombre) => cambiarNombre(nombre),
+    onSuccess: () => {
+      // El nombre aparece en listas, asignaciones y comentarios: se refresca todo
+      qc.invalidateQueries();
+      setEditando(false); setGuardado(true); volverAlLapiz();
+    },
+    onError: (err) => setError(mensajeError(err)),
+  });
+
+  const abrir = () => { setValor(usuario.nombre); setError(null); setGuardado(false); setEditando(true); };
+  const cancelar = () => { setEditando(false); setError(null); volverAlLapiz(); };
+  const enviar = (e) => {
+    e.preventDefault();
+    const err = errorNombre(valor);
+    if (err) return setError(err);
+    if (limpiarNombre(valor) === usuario.nombre) return cancelar();
+    guardar.mutate(limpiarNombre(valor));
+  };
+
+  if (!editando) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+        <span className="font-semibold break-words min-w-0">{usuario.nombre}</span>
+        <button ref={lapiz} type="button" className="tg-icono-boton chico" onClick={abrir} title="Editar mi nombre" aria-label="Editar mi nombre">
+          <Pencil aria-hidden="true" />
+        </button>
+        {guardado && <Guardado />}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={enviar} className="flex flex-wrap items-center gap-2 mb-2" noValidate>
+      <label htmlFor="mi-nombre" className="sr-only">Mi nombre</label>
+      <input
+        id="mi-nombre"
+        className="campo flex-1 min-w-[180px]"
+        value={valor}
+        onChange={(e) => { setValor(e.target.value); setError(null); }}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelar(); } }}
+        autoFocus
+        autoComplete="name"
+        aria-invalid={!!error}
+        aria-describedby={error ? 'mi-nombre-error' : undefined}
+      />
+      <button type="submit" className="boton" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar'}</button>
+      <button type="button" className="boton-secundario" onClick={cancelar} disabled={guardar.isPending}>Cancelar</button>
+      {error && <p id="mi-nombre-error" role="alert" className="w-full text-sm text-tg-danger">{error}</p>}
+    </form>
+  );
+}
+
+// Mi perfil: nombre editable y foto de perfil con recorte cuadrado (sube a R2)
 function SeccionPerfil() {
   const qc = useQueryClient();
   const { usuario } = useAuth();
@@ -60,7 +137,7 @@ function SeccionPerfil() {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar nombre={usuario.nombre} foto={foto} size="w-20 h-20 text-2xl" />
         <div className="flex-1 min-w-[200px]">
-          <div className="font-semibold">{usuario.nombre}</div>
+          <NombreEditable />
           <div className="text-sm text-tg-muted mb-3 break-all">{usuario.email}</div>
           <div className="flex flex-wrap gap-2">
             <label className="boton-secundario cursor-pointer focus-within:ring-2 focus-within:ring-tg-primary">
@@ -506,7 +583,7 @@ function SeccionBackups() {
 
 export default function Configuracion() {
   const qc = useQueryClient();
-  const { esAdmin, usuario: usuarioActual } = useAuth();
+  const { esAdmin, usuario: usuarioActual, cambiarNombre } = useAuth();
   const [valores, setValores] = useState(null);
   const [editandoUsuario, setEditandoUsuario] = useState(null);
   const [eliminandoUsuario, setEliminandoUsuario] = useState(null);
@@ -545,6 +622,10 @@ export default function Configuracion() {
     // (restricción financiera). Nuevo: un solo POST con todo.
     mutationFn: async (u) => {
       if (!u.id) return (await api.post('/config/usuarios', u)).data;
+      // Su propio nombre, por /auth/nombre: actualiza la sesión y el token al instante
+      if (u.id === usuarioActual.id && limpiarNombre(u.nombre || '') !== usuarioActual.nombre) {
+        await cambiarNombre(u.nombre);
+      }
       await api.put(`/config/usuarios/${u.id}`, u);
       const { data: resumen } = await api.put(`/config/usuarios/${u.id}/permisos`, {
         restriccionFinanciera: u.restriccionFinanciera,
@@ -552,7 +633,9 @@ export default function Configuracion() {
       return resumen;
     },
     onSuccess: (resumen, u) => {
-      qc.invalidateQueries({ queryKey: ['usuarios'] });
+      // Un nombre editado aparece en listas, asignaciones y comentarios: refrescar todo
+      if (u.id) qc.invalidateQueries();
+      else qc.invalidateQueries({ queryKey: ['usuarios'] });
       if (!u.id) {
         setMsgUsuarios({ ok: true, t: `Invitación enviada a ${u.email}.` });
       } else {
@@ -694,7 +777,7 @@ export default function Configuracion() {
             <ErrorAviso error={error} />
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <Campo etiqueta="Nombre">
-                <input className="campo" value={u.nombre} onChange={(e) => setEditandoUsuario({ ...u, nombre: e.target.value })} required />
+                <input className="campo" value={u.nombre} onChange={(e) => setEditandoUsuario({ ...u, nombre: e.target.value })} required minLength={NOMBRE_MIN} maxLength={NOMBRE_MAX} />
               </Campo>
               <Campo etiqueta="Correo">
                 <input type="email" className="campo" value={u.email} onChange={(e) => setEditandoUsuario({ ...u, email: e.target.value })} required />

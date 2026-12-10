@@ -12,6 +12,7 @@ import { obtenerPrefs, guardarPrefs, enviarCorreoPrueba } from '../services/noti
 import { logDesdeReq } from '../services/log.js';
 import { granularesActivos } from '../permisos/flags.js';
 import { empresaUnica, invalidarEmpresaUnica } from '../services/empresa.js';
+import { validarNombre, cambiarNombre } from '../services/usuarios.js';
 
 const r = Router();
 
@@ -154,9 +155,10 @@ r.get('/usuarios', requiereAdmin, ah(async (req, res) => {
 // Queda asociado a la empresa única automáticamente (empresaIds del body se ignora):
 // con eso la capa de permisos por empresa es inerte para él (ve todo según su rol).
 r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
-  const { nombre, email, rol, restriccionFinanciera } = req.body;
+  const { email, rol, restriccionFinanciera } = req.body;
   const correo = (email || '').toLowerCase().trim();
-  if (!nombre || !correo) return res.status(400).json({ error: 'Nombre y correo son obligatorios' });
+  if (!correo) return res.status(400).json({ error: 'El correo es obligatorio' });
+  const nombre = validarNombre(req.body.nombre);
   if (!ROLES.includes(rol)) return res.status(400).json({ error: `Rol inválido: ${rol}` });
 
   const esAdminNuevo = rol === 'ADMIN';
@@ -187,6 +189,9 @@ r.put('/usuarios/:id', requiereAdmin, ah(async (req, res) => {
   const id = Number(req.params.id);
   const { nombre, email, rol, activo } = req.body;
   if (rol !== undefined && !ROLES.includes(rol)) return res.status(400).json({ error: `Rol inválido: ${rol}` });
+  // El nombre se valida antes de escribir nada y se cambia por el servicio común
+  // (misma regla que el propio usuario, con log y copias del nombre en notas).
+  if (nombre !== undefined) validarNombre(nombre);
 
   // Anti-lockout (enforcement en backend, no solo UI): el último ADMIN activo
   // no puede perder el rol ni ser desactivado — el sistema quedaría sin admin.
@@ -207,18 +212,18 @@ r.put('/usuarios/:id', requiereAdmin, ah(async (req, res) => {
     }
   }
 
-  const usuario = await prisma.usuario.update({
+  await prisma.usuario.update({
     where: { id },
     data: {
-      nombre,
       email: email ? email.toLowerCase().trim() : undefined,
       rol,
       activo,
       // Normalización: al volverse ADMIN, la restricción financiera se apaga
       ...(rol === 'ADMIN' ? { restriccionFinanciera: false } : {}),
     },
-    select: SELECT_USUARIO,
   });
+  if (nombre !== undefined) await cambiarNombre({ actor: req.usuario, usuarioId: id, nombre, req });
+  const usuario = await prisma.usuario.findUnique({ where: { id }, select: SELECT_USUARIO });
   // Un Admin que pasa a Editor/Lector deja de tener el bypass: sin asignación a
   // la empresa única no vería datos (p. ej. el admin del seed en una base nueva).
   if (usuario.rol !== 'ADMIN') await asegurarAsignacion(id);

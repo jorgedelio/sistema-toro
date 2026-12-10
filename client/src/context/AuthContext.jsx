@@ -36,6 +36,15 @@ export function AuthProvider({ children }) {
     setUsuario(null);
   };
 
+  // Cambia el propio nombre: el server valida, reemite el token con el nombre
+  // nuevo (mismo vencimiento) y la sesión se actualiza sin volver a entrar.
+  const cambiarNombre = async (nombre) => {
+    const { data } = await api.put('/auth/nombre', { nombre });
+    if (data.token) localStorage.setItem('token', data.token);
+    setUsuario((u) => (u ? { ...u, nombre: data.nombre } : u));
+    return data.nombre;
+  };
+
   const puedeEditar = usuario && usuario.rol !== 'LECTOR';
   const esAdmin = usuario?.rol === 'ADMIN';
   // Capacidades de acción (crear, clientes, cobrar, pagar, ciclo, aprobar,
@@ -43,7 +52,7 @@ export function AuthProvider({ children }) {
   const puede = (capacidad) => !!usuario && (esAdmin || (usuario.capacidades || []).includes(capacidad));
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, logout, puedeEditar, esAdmin, puede }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, logout, cambiarNombre, puedeEditar, esAdmin, puede }}>
       {children}
     </AuthContext.Provider>
   );

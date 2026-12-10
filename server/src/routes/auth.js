@@ -2,12 +2,13 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
-import { firmarToken, requiereAuth } from '../middleware/auth.js';
+import { firmarToken, refirmarToken, requiereAuth } from '../middleware/auth.js';
 import { ah } from '../middleware/errores.js';
 import { registrarAccion } from '../services/log.js';
 import { sendEmailAdmin } from '../services/email.js';
 import { buildEmailTemplate } from '../services/emailTemplate.js';
 import { capacidadesDe } from '../permisos/capacidades.js';
+import { cambiarNombre } from '../services/usuarios.js';
 
 const r = Router();
 
@@ -112,6 +113,14 @@ r.get('/yo', requiereAuth, (req, res) => {
   const { id, nombre, email, rol, temaOscuro, fotoPerfil } = req.usuario;
   res.json({ id, nombre, email, rol, capacidades: capacidadesDe(rol), temaOscuro, tieneFoto: !!fotoPerfil });
 });
+
+// Cambiar el propio nombre. Vive en /auth (fuera de requiereEscritura) para que
+// también un Lector pueda; solo toca el nombre del usuario autenticado.
+r.put('/nombre', requiereAuth, ah(async (req, res) => {
+  const { nombre } = await cambiarNombre({ actor: req.usuario, usuarioId: req.usuario.id, nombre: req.body?.nombre, req });
+  const token = refirmarToken(req.headers.authorization.slice(7), { nombre });
+  res.json({ nombre, token });
+}));
 
 // Persistir preferencia de tema del usuario
 r.put('/tema', requiereAuth, ah(async (req, res) => {
