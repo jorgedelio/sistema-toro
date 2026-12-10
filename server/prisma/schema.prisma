@@ -404,11 +404,41 @@ model CuotaPago {
   // Archivos guardados como data URL base64 (PDF de la factura y comprobante de pago)
   archivoFactura     String?
   archivoComprobante String?
+  // ── Cuenta por cobrar (TORO Backoffice) ──
+  // cobrado y saldo NO se guardan: se derivan de los CobroCuota activos.
+  fechaEmision        DateTime? // base del vencimiento; null ⇒ fechaEnvio ?? fechaVencimiento
+  masIva              Boolean   @default(false) // «+ IVA 12 %»: monto = base × 1.12
+  base                Decimal?  @db.Decimal(14, 2)
+  sinFactura          Boolean   @default(false) // cliente «No»: sin FEL, sin IVA
+  facturaEmitida      Boolean   @default(false) // FEL emitida (numeroFactura guarda serie/número)
+  fechaFacturaEmitida DateTime?
+  origen              String?   // FEE_RECURRENTE | MANUAL | PROYECTO_TERMINADO | PLAN_PAGOS | IMPORTACION
+  reembolso           Boolean   @default(false) // reembolso de pauta: se cobra, no es ingreso
+  cobros              CobroCuota[]
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?
 
   @@unique([proyectoId, periodo])
+}
+
+// Cobro (total o parcial) de una cuenta por cobrar. Anular = soft delete.
+model CobroCuota {
+  id               Int       @id @default(autoincrement())
+  cuotaId          Int
+  cuota            CuotaPago @relation(fields: [cuotaId], references: [id], onDelete: Cascade)
+  monto            Decimal   @db.Decimal(14, 2) // en la moneda de la cuota; 0.01 ≤ monto ≤ saldo
+  fecha            DateTime
+  forma            String    // Transferencia | Cheque | Depósito | Efectivo | No registrada (histórico)
+  referencia       String?
+  movimientoId     Int?      // conciliación bancaria (Fase 4)
+  registradoPor    String
+  creadoEn         DateTime  @default(now())
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@index([cuotaId])
 }
 
 model Costo {

@@ -24,6 +24,7 @@ function* mesesEntre(inicio, fin) {
 export async function generarCuotasRecurrentes() {
   const recurrentes = await prisma.proyecto.findMany({
     where: { tipo: 'RECURRENTE', estado: 'ACTIVO' },
+    include: { cliente: { select: { preferenciaFactura: true } } },
   });
   const horizonte = new Date(new Date().getFullYear(), 11, 31); // 31 dic del año actual
 
@@ -51,6 +52,10 @@ export async function generarCuotasRecurrentes() {
           moneda: p.moneda,
           fechaVencimiento: vencimiento,
           fechaEnvio,
+          fechaEmision: fechaEnvio,
+          origen: 'FEE_RECURRENTE',
+          // Cliente «No» ⇒ la cuenta nace sin factura (Backoffice).
+          sinFactura: p.cliente?.preferenciaFactura === 'NO',
           periodo,
         },
       });

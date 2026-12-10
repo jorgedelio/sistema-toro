@@ -35,6 +35,7 @@ export const OBJETO_POR_RUTA = {
   notas: 'nota', logs: 'log', buscar: 'buscar', ia: 'ia', papelera: 'papelera',
   config: 'config', usuarios: 'usuario', sistema: 'sistema',
   automatizaciones: 'automatizacion',
+  cobranza: 'cuotaPago', // vistas de cobro sobre las cuentas por cobrar
 };
 
 /**

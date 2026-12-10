@@ -38,6 +38,7 @@ export function verificarEmpresaSolicitada(req) {
  */
 export const PADRE_POR_MODELO = {
   cuotaPago: { modelo: 'proyecto', fk: 'proyectoId', relacion: 'proyecto' },
+  cobroCuota: { modelo: 'cuotaPago', fk: 'cuotaId', relacion: 'cuota' },
   unidadProduccion: { modelo: 'proyecto', fk: 'proyectoId', relacion: 'proyecto' },
   asignacionColaborador: { modelo: 'unidadProduccion', fk: 'unidadId', relacion: 'unidad' },
   lineaCotizacion: { modelo: 'cotizacion', fk: 'cotizacionId', relacion: 'cotizacion' },
@@ -91,6 +92,7 @@ export const FILTRO_EMPRESA_POR_MODELO = {
   alerta: (ids) => ({ empresaId: { in: ids } }),
   // por relación (cadena documentada)
   cuotaPago: (ids) => ({ proyecto: { empresaId: { in: ids } } }),
+  cobroCuota: (ids) => ({ cuota: { proyecto: { empresaId: { in: ids } } } }),
   unidadProduccion: (ids) => ({ proyecto: { empresaId: { in: ids } } }),
   asignacionColaborador: (ids) => ({ unidad: { proyecto: { empresaId: { in: ids } } } }),
   lineaCotizacion: (ids) => ({ cotizacion: { empresaId: { in: ids } } }),

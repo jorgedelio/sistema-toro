@@ -19,7 +19,7 @@ export const CAMPOS_FINANCIEROS = new Set([
   'ventas', 'comision', 'meta',
   // payloads calculados (utilidad de proyecto, kpis, reportes)
   'utilidad', 'ingreso', 'ingresos', 'iva', 'isr', 'base', 'costosDirectos',
-  'utilidadBruta', 'utilidadNeta', 'overhead', 'margen', 'roi', 'cobrado',
+  'utilidadBruta', 'utilidadNeta', 'overhead', 'margen', 'roi', 'cobrado', 'saldo',
   'cajaAcumulada', 'facturacionTotal', 'facturasPorCobrar', 'ingresoAcumulado',
   'ingresosRecurrentes', 'cajaDisponible', 'fijosMensuales', 'mesesColchon',
 ]);
