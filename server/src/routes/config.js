@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { requiereAdmin } from '../middleware/auth.js';
-import { obtenerConfig, configPublica, obtenerFinanzas, MENSAJE_EQUIPO_DEFAULT } from '../services/config.js';
+import { obtenerConfig, configPublica, obtenerFinanzas, cuentaPrincipal, MENSAJE_EQUIPO_DEFAULT } from '../services/config.js';
 import { tieneCapacidad, requiereCapacidad } from '../permisos/capacidades.js';
 import { smtpConfigurado, sendEmailAdmin } from '../services/email.js';
 import { buildEmailTemplate } from '../services/emailTemplate.js';
@@ -105,16 +105,31 @@ r.put('/finanzas', requiereCapacidad('config'), ah(async (req, res) => {
     cobroBanco: b.deposito.banco, cobroTipoCuenta: b.deposito.tipoCuenta,
     cobroNumeroCuenta: b.deposito.numeroCuenta, cobroANombreDe: b.deposito.aNombreDe,
   } : {}) };
+  const deposito = {};
   for (const [clave, valor] of Object.entries(texto)) {
     if (valor === undefined) continue;
     const t = String(valor ?? '').trim();
     if (t.length > LIMITES_TEXTO[clave]) {
       return res.status(400).json({ error: `Texto demasiado largo (${clave}: máximo ${LIMITES_TEXTO[clave]} caracteres)` });
     }
-    escribir[clave] = t;
+    if (clave.startsWith('cobro') && clave !== 'cobroWhatsapp') deposito[clave] = t;
+    else escribir[clave] = t;
   }
   for (const [clave, valor] of Object.entries(escribir)) {
     await prisma.configuracion.upsert({ where: { clave }, update: { valor }, create: { clave, valor } });
+  }
+  // Fase 4: los datos de depósito son los de la cuenta bancaria principal
+  if (Object.keys(deposito).length) {
+    const datos = {
+      ...(deposito.cobroBanco !== undefined && { banco: deposito.cobroBanco }),
+      ...(deposito.cobroTipoCuenta !== undefined && { tipo: deposito.cobroTipoCuenta || 'Monetaria' }),
+      ...(deposito.cobroNumeroCuenta !== undefined && { numero: deposito.cobroNumeroCuenta || null }),
+      ...(deposito.cobroANombreDe !== undefined && { aNombreDe: deposito.cobroANombreDe || null }),
+    };
+    const principal = await cuentaPrincipal();
+    if (principal) await prisma.cuentaBancaria.update({ where: { id: principal.id }, data: datos });
+    else if (datos.banco) await prisma.cuentaBancaria.create({ data: { nombre: datos.banco, banco: datos.banco, ...datos, principal: true } });
+    Object.assign(escribir, deposito);
   }
   // El número de cuenta no se escribe en la bitácora: solo que cambió.
   const registro = { ...escribir };

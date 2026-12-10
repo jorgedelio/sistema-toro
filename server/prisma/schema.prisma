@@ -430,6 +430,7 @@ model CuotaPago {
   origen              String?   // FEE_RECURRENTE | MANUAL | PROYECTO_TERMINADO | PLAN_PAGOS | IMPORTACION
   reembolso           Boolean   @default(false) // reembolso de pauta: se cobra, no es ingreso
   cobros              CobroCuota[]
+  movimientos         MovimientoBancario[]
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?
@@ -514,6 +515,7 @@ model Costo {
   // Los fijos en USD se convierten al generar y guardan el original.
   gastoFijoId        Int?
   gastoFijo          GastoFijo? @relation(fields: [gastoFijoId], references: [id], onDelete: SetNull)
+  movimientos        MovimientoBancario[]
   mes                String?    // AAAA-MM
   montoOriginal      Decimal?   @db.Decimal(14, 2)
   monedaOriginal     Moneda?
@@ -545,6 +547,72 @@ model GastoFijo {
   desde       DateTime     @default(now()) // vigente desde (reportes)
   creadoEn    DateTime     @default(now())
   cuentas     Costo[]
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+}
+
+// ── Tesorería (TORO Backoffice, Fase 4) ──
+enum EstadoMovimiento {
+  NUEVO
+  SUGERIDO
+  CONCILIADO
+  ALERTA
+  SIN_COINCIDENCIA
+}
+
+model CuentaBancaria {
+  id          Int       @id @default(autoincrement())
+  nombre      String
+  banco       String
+  tipo        String    @default("Monetaria") // Monetaria / Ahorro
+  numero      String?   // SENSIBLE: solo con capacidad cobrar o config; nunca al MCP
+  aNombreDe   String?
+  moneda      Moneda    @default(GTQ)
+  saldo       Decimal   @default(0) @db.Decimal(14, 2)
+  saldoFecha  DateTime? // null = saldo nunca capturado (no se proyecta flujo)
+  principal   Boolean   @default(false) // la de la imagen de cobro
+  creadoEn    DateTime  @default(now())
+  movimientos MovimientoBancario[]
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+}
+
+model MovimientoBancario {
+  id            Int              @id @default(autoincrement())
+  cuentaId      Int
+  cuenta        CuentaBancaria   @relation(fields: [cuentaId], references: [id])
+  fecha         DateTime
+  descripcion   String
+  monto         Decimal          @db.Decimal(14, 2) // + entra, − sale (≠ 0)
+  estado        EstadoMovimiento @default(NUEVO)
+  cuotaId       Int?
+  cuota         CuotaPago?       @relation(fields: [cuotaId], references: [id], onDelete: SetNull)
+  costoId       Int?
+  costo         Costo?           @relation(fields: [costoId], references: [id], onDelete: SetNull)
+  clasificacion String?
+  registradoPor String
+  creadoEn      DateTime         @default(now())
+  eliminado        Boolean   @default(false)
+  fechaEliminacion DateTime?
+  eliminadoPor     String?
+
+  @@index([estado])
+  @@index([cuentaId, fecha])
+}
+
+model EstadoCuentaTarjeta {
+  id        Int      @id @default(autoincrement())
+  mes       String   // AAAA-MM
+  nombre    String
+  clave     String   // R2
+  tipo      String   // pdf csv xlsx xls png jpg
+  tamano    Int
+  nota      String?
+  revisado  Boolean  @default(false)
+  subidoPor String
+  creadoEn  DateTime @default(now())
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?
@@ -677,6 +745,16 @@ model Alerta {
   leida         Boolean  @default(false)
   fechaCreacion DateTime @default(now())
   actualizada   DateTime @updatedAt
+  // Tesorería (Fase 4): las alertas persistentes (pago sin aprobación, flujo
+  // bajo el mínimo…) no las borra la sincronización de la campana: se quedan
+  // hasta que alguien las resuelve.
+  persistente   Boolean  @default(false)
+  resuelta      Boolean  @default(false)
+  resueltaPor   String?
+  resueltaEn    DateTime?
+  movimientoId  Int?
+
+  @@index([persistente, resuelta])
 }
 
 // Contactos (CRM): personas que pueden asociarse a oportunidades (Ventas).

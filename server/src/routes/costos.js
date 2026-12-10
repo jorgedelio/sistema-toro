@@ -11,6 +11,7 @@ import { requiereCapacidad } from '../permisos/capacidades.js';
 import { ahoraGT } from '../automatizaciones/types.js';
 import { ejecutarRegla } from '../automatizaciones/motor.js';
 import autoAprobarRegla from '../automatizaciones/reglas/auto-aprobar.js';
+import { pagarSiYaSalio } from '../services/tesoreria.js';
 import {
   validarGasto, registrarGasto, buscarGasto, aprobar, rechazar, pagar, anotarFactura,
   reaprobarSiCambia, conDerivados, APROBADOR_AUTOMATICO,
@@ -124,6 +125,12 @@ r.post('/:id/factura', requiereCapacidad('pagar'), ah(async (req, res) => {
   logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'COSTO', entidadId: costo.id, entidadNombre: nombreGasto(costo), valorDespues: { numeroFactura: costo.numeroFactura } });
   costo = await autoAprobar(costo.id);
   const solo = costo.estadoPago === 'APROBADA' && costo.aprobadoPor === APROBADOR_AUTOMATICO;
+  // D6c (Fase 4): si ya salió del banco sin factura, con ella queda pagado
+  const pagado = await pagarSiYaSalio(prisma, costo.id, { usuario: nombreUsuario(req), ahora: ahoraGT() });
+  if (pagado) {
+    logDesdeReq(req, { accion: 'PAGAR_GASTO', entidadTipo: 'COSTO', entidadId: costo.id, entidadNombre: nombreGasto(costo), valorDespues: { conciliado: true } });
+    return res.json({ costo: pagado, mensaje: 'Factura registrada: el gasto ya había salido del banco y quedó pagado' });
+  }
   res.json({ costo, mensaje: solo ? 'Factura registrada y gasto aprobado automáticamente' : 'Factura registrada' });
 }));
 

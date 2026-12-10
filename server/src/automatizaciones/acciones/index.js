@@ -16,6 +16,8 @@ import crearCuenta from './crear-cuenta.js';
 import aprobarGasto from './aprobar-gasto.js';
 import pedirFactura from './pedir-factura.js';
 import generarFijo from './generar-fijo.js';
+import conciliarMovimiento from './conciliar-movimiento.js';
+import crearAlerta from './crear-alerta.js';
 
 registrarAccion(ACCION.ENVIAR_EMAIL, enviarEmail);
 registrarAccion(ACCION.SINCRONIZAR_BELL, sincronizarBellAccion);
@@ -32,5 +34,7 @@ registrarAccion(ACCION.CREAR_CUENTA, crearCuenta);
 registrarAccion(ACCION.APROBAR_GASTO, aprobarGasto);
 registrarAccion(ACCION.PEDIR_FACTURA, pedirFactura);
 registrarAccion(ACCION.GENERAR_FIJO, generarFijo);
+registrarAccion(ACCION.CONCILIAR_MOVIMIENTO, conciliarMovimiento);
+registrarAccion(ACCION.CREAR_ALERTA, crearAlerta);
 
 export { sincronizarBell } from './notificar-bell.js';

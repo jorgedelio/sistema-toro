@@ -6,7 +6,7 @@ import {
 
 // Modelos con soft delete: las lecturas excluyen los eliminados por defecto.
 export const MODELOS_SOFT_DELETE = [
-  'empresa', 'cliente', 'colaborador', 'oportunidad', 'cotizacion', 'proyecto', 'cuotaPago', 'cobroCuota', 'mensajePreparado', 'costo', 'gastoFijo',
+  'empresa', 'cliente', 'colaborador', 'oportunidad', 'cotizacion', 'proyecto', 'cuotaPago', 'cobroCuota', 'mensajePreparado', 'costo', 'gastoFijo', 'cuentaBancaria', 'movimientoBancario', 'estadoCuentaTarjeta',
   'pauta', 'campania', 'nota', 'actividadOportunidad', 'usuario', 'contacto',
   // automatizacion sí; automatizacionEjecucion NO (ledger inmutable append-only:
   // un soft delete ahí rompería la idempotencia y el @@unique de forma irrecuperable)

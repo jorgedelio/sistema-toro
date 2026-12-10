@@ -31,8 +31,9 @@ export default async function sincronizarBellAccion({ db, ahora, deps }) {
     });
   }
 
-  // Borra las alertas cuya condición ya no se cumple (p. ej. el proyecto terminó a tiempo)
-  await db.alerta.deleteMany({ where: { clave: { notIn: claves.length ? claves : ['__ninguna__'] } } });
+  // Borra las alertas cuya condición ya no se cumple (p. ej. el proyecto terminó a tiempo).
+  // Las persistentes (tesorería, Fase 4) no son de la campana: se quedan hasta resolverse.
+  await db.alerta.deleteMany({ where: { persistente: false, clave: { notIn: claves.length ? claves : ['__ninguna__'] } } });
   return { ok: true };
 }
 

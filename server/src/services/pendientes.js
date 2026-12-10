@@ -14,6 +14,13 @@ import { DIA_MS } from '../automatizaciones/types.js';
 import { enPausa } from './pagos.js';
 import { cargarFees, cobrosProximosDeFee } from './fees.js';
 import { cicloFinancieroHabilitado } from '../automatizaciones/flags.js';
+import { ALERTAS } from './tesoreria.js';
+
+const DETALLE_ALERTA = {
+  pago_sin_aprobacion: 'Resolverla aprueba el gasto, lo paga y concilia el movimiento',
+  pago_sin_factura: 'Registra la factura del gasto en Cuentas por pagar para darlo por pagado',
+  flujo_bajo_minimo: 'Proyección de 8 semanas en Bancos',
+};
 
 export const PRIORIDADES = ['alta', 'media', 'baja'];
 
@@ -52,6 +59,7 @@ const pausadosDe = (cuentas, ahora) => new Set(cuentas.filter((c) => enPausa(c, 
  */
 export function armarPendientes({
   cuentas = [], porEmitir = [], gastosPorAprobar = [], fijosSinMonto = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
+  alertas = [], movimientos = [],
   depositoCompleto = true, tipoCambioConfigurado = true, ahora,
 }) {
   const hoy = diaDeHoy(ahora);
@@ -77,6 +85,27 @@ export function armarPendientes({
       titulo: `${c.cliente.nombre} paga ${formatoMonto(c.saldo, c.moneda)} ${cuando(dias(c))}`,
       detalle: `Cuenta N.º ${c.id} · ${c.concepto}`,
       accion: cobrar, cuenta: resumenCuenta(c), pausa: pausados.has(c.cliente.id),
+    });
+  }
+  // Alta: alertas de tesorería abiertas (Fase 4), de la más antigua a la más reciente
+  for (const a of alertas) {
+    items.push({
+      id: `alerta:${a.id}`, prioridad: 'alta', tipo: 'Banco',
+      titulo: a.mensaje, detalle: DETALLE_ALERTA[a.tipo] || 'Alerta de tesorería',
+      accion: { tipo: 'ir', etiqueta: 'Resolver', capacidad: ALERTAS[a.tipo] || 'config', a: '/bancos' },
+    });
+  }
+  // Media: movimientos del banco que la conciliación no pudo cerrar sola
+  for (const m of movimientos) {
+    const ingreso = Number(m.monto) > 0;
+    const monto = formatoMonto(Math.abs(Number(m.monto)), m.cuenta?.moneda);
+    items.push({
+      id: `movimiento:${m.id}`, prioridad: 'media', tipo: 'Banco',
+      titulo: m.estado === 'SUGERIDO'
+        ? `Confirma con qué cuenta concilia el ingreso de ${monto}`
+        : `Clasifica ${ingreso ? 'el ingreso' : 'la salida'} de ${monto} del banco`,
+      detalle: `Movimiento N.º ${m.id} · ${m.descripcion}`,
+      accion: { tipo: 'ir', etiqueta: m.estado === 'SUGERIDO' ? 'Confirmar' : 'Clasificar', capacidad: ingreso ? 'cobrar' : 'pagar', a: '/bancos' },
     });
   }
   // Media: facturas por emitir del mes (con factura, sin emitir, emitida ≤ hoy)
@@ -196,7 +225,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   const enOcho = new Date((hoy + 8) * DIA_MS);
   const vivas = { eliminado: false, proyecto: { eliminado: false, cliente: { eliminado: false } } };
 
-  const [cuentas, porEmitir, emisiones, gastosPorAprobar, fijosSinMonto, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
+  const [cuentas, porEmitir, emisiones, gastosPorAprobar, fijosSinMonto, mensajes, clientesConNota, clientesPorConfirmar, fees, alertas, movimientos] = await Promise.all([
     cuentasAbiertas(db),
     db.cuotaPago.findMany({
       where: { ...vivas, sinFactura: false, facturaEmitida: false, fechaEmision: { gte: inicioMes, lt: manana } },
@@ -227,6 +256,11 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
     }),
     // Con el ciclo apagado los fees salen de las cuotas pregeneradas (ya están en emisiones)
     cicloFinancieroHabilitado() ? cargarFees(db, { soloActivos: true }) : [],
+    db.alerta.findMany({ where: { persistente: true, resuelta: false }, orderBy: [{ fechaCreacion: 'asc' }, { id: 'asc' }] }),
+    db.movimientoBancario.findMany({
+      where: { eliminado: false, estado: { in: ['SUGERIDO', 'SIN_COINCIDENCIA'] } },
+      include: { cuenta: { select: { moneda: true } } }, orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
+    }),
   ]);
   const d = finanzas?.deposito || {};
   const datos = {
@@ -234,6 +268,8 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
     porEmitir: porEmitir.map(conCliente),
     gastosPorAprobar,
     fijosSinMonto,
+    alertas,
+    movimientos,
     mensajes,
     clientesConNota: clientesConNota.filter((c) => c.notaPendiente.trim()),
     clientesPorConfirmar,

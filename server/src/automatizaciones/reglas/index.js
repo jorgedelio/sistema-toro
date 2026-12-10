@@ -23,6 +23,8 @@ import clienteMoroso from './cliente-moroso.js';
 import autoAprobar from './auto-aprobar.js';
 import pedirFactura from './pedir-factura.js';
 import gastosFijos from './gastos-fijos.js';
+import conciliacionBancaria from './conciliacion-bancaria.js';
+import flujoCaja from './flujo-caja-8-semanas.js';
 
 export const REGLAS = [
   recordatorioCotizacion,
@@ -46,6 +48,8 @@ export const REGLAS = [
   autoAprobar,
   pedirFactura,
   gastosFijos,
+  conciliacionBancaria,
+  flujoCaja,
   cicloFinanciero,
 ];
 

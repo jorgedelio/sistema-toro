@@ -19,7 +19,7 @@ export const CAMPOS_FINANCIEROS = new Set([
   'ventas', 'comision', 'meta',
   // payloads calculados (utilidad de proyecto, kpis, reportes)
   'utilidad', 'ingreso', 'ingresos', 'iva', 'isr', 'base', 'costosDirectos',
-  'utilidadBruta', 'utilidadNeta', 'overhead', 'margen', 'roi', 'cobrado', 'saldo',
+  'utilidadBruta', 'utilidadNeta', 'overhead', 'margen', 'roi', 'cobrado', 'saldo', 'entradas', 'salidas',
   'cajaAcumulada', 'facturacionTotal', 'facturasPorCobrar', 'ingresoAcumulado',
   'ingresosRecurrentes', 'cajaDisponible', 'fijosMensuales', 'mesesColchon',
   // cuentas por pagar (Fase 3A) y gastos fijos (3B)

@@ -15,6 +15,8 @@ const REGISTRO = {
   cuota:       { prisma: 'cuotaPago',   tipo: 'Factura',     log: 'FACTURA',      nombre: (x) => x.descripcion || `Cuota ${x.numero}` },
   costo:       { prisma: 'costo',       tipo: 'Costo',       log: 'COSTO',        nombre: (x) => x.descripcion },
   gastoFijo:   { prisma: 'gastoFijo',   tipo: 'Gasto fijo',  log: 'GASTO_FIJO',   nombre: (x) => x.nombre },
+  cuentaBancaria: { prisma: 'cuentaBancaria', tipo: 'Cuenta bancaria', log: 'BANCO', nombre: (x) => x.nombre },
+  estadoCuentaTarjeta: { prisma: 'estadoCuentaTarjeta', tipo: 'Estado de cuenta (tarjeta)', log: 'TARJETA', nombre: (x) => `Tarjeta ${x.mes}: ${x.nombre}` },
   pauta:       { prisma: 'pauta',       tipo: 'Pauta',       log: 'PAUTA',        nombre: (x) => x.nombre },
   campania:    { prisma: 'campania',    tipo: 'Campaña',     log: 'CAMPAÑA',      nombre: (x) => x.nombre },
 };

@@ -6,6 +6,7 @@
 import { TRIGGER, ACCION } from '../types.js';
 import { obtenerConfig } from '../../services/config.js';
 import { kpis } from '../../services/reportes.js';
+import { saldoBancos } from '../../services/tesoreria.js';
 
 export default {
   key: 'caja-umbral',
@@ -25,15 +26,22 @@ export default {
     return []; // sin efectos one-shot: la condición vive en bell()
   },
 
-  async bell({ config, deps }) {
-    const indicadores = await (deps?.kpis || kpis)({});
+  async bell({ db, config, deps }) {
     const umbral = Number(config.umbralCaja) || 0;
-    if (umbral > 0 && indicadores.cajaAcumulada < umbral) {
+    if (!(umbral > 0)) return [];
+    // D9 (Fase 4): con saldo bancario capturado, la caja es la de los bancos;
+    // sin él, la acumulada de reportes como antes.
+    const bancos = deps?.bancos || (db?.cuentaBancaria ? await db.cuentaBancaria.findMany({ where: { eliminado: false } }) : []);
+    const enBancos = bancos.length
+      ? saldoBancos(bancos, Number(config.tipoCambio) || (await obtenerConfig()).tipoCambio)
+      : { conSaldo: false };
+    const caja = enBancos.conSaldo ? enBancos.banco : (await (deps?.kpis || kpis)({})).cajaAcumulada;
+    if (caja < umbral) {
       return [{
         clave: 'caja_baja',
         tipo: 'caja_baja',
         nivel: 'critica',
-        mensaje: `La caja disponible (Q${indicadores.cajaAcumulada.toLocaleString()}) está bajo el umbral objetivo (Q${umbral.toLocaleString()})`,
+        mensaje: `${enBancos.conSaldo ? 'El saldo en bancos' : 'La caja disponible'} (Q${caja.toLocaleString()}) está bajo el umbral objetivo (Q${umbral.toLocaleString()})`,
       }];
     }
     return [];
