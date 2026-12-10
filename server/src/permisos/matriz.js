@@ -44,6 +44,11 @@ export const OBJETO_POR_RUTA = {
   mensajes: 'cuotaPago', // mensajes preparados de la cobranza
   pendientes: 'bandeja',
   fees: 'proyecto', // fees recurrentes = proyectos RECURRENTE
+  inicio: 'bandeja', // Inicio: cada quien ve lo suyo; los montos, solo quien cobra
+  tablero: 'reporte', // el Dashboard pasa a Tablero (D12) con los indicadores del Backoffice
+  presupuesto: 'reporte',
+  'calendario-fiscal': 'reporte',
+  ingresos: 'reporte', // ingresos por cliente
 };
 
 /**

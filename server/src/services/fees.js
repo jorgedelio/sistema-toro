@@ -18,7 +18,7 @@
 // «hoy» es el día GT. Ver CLAUDE.md, principio 3.
 
 import { DIA_MS } from '../automatizaciones/types.js';
-import { sumarMeses, fechaVencimiento } from './fiscal.js';
+import { sumarMeses, fechaVencimiento, aGTQ, r2 } from './fiscal.js';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const ORIGEN_FEE = 'FEE_RECURRENTE';
@@ -101,6 +101,23 @@ export function cobrosProximosDeFee(fee, { ahora, periodosVivos, dias = 7 }) {
 }
 
 // ── Lecturas ──
+
+/**
+ * Ingreso mensual (MRR) del Backoffice: fees activos sin reembolsos; los de
+ * inicio futuro van aparte como «por arrancar». En GTQ.
+ */
+export function ingresoMensual(fees, { ahora, tipoCambio }) {
+  const hoy = diaDe(ahora);
+  let mensual = 0;
+  let porArrancar = 0;
+  for (const f of fees) {
+    if (f.estado !== 'ACTIVO' || f.esReembolso) continue;
+    const monto = aGTQ(Number(f.valorTotal), f.moneda, tipoCambio);
+    if (diaDe(f.fechaInicio) > hoy) porArrancar += monto;
+    else mensual += monto;
+  }
+  return { mensual: r2(mensual), porArrancar: r2(porArrancar) };
+}
 
 export const INCLUDE_FEE = { cliente: { select: { id: true, nombre: true, diasCredito: true, preferenciaFactura: true } } };
 

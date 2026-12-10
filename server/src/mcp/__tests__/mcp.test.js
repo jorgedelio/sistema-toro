@@ -113,6 +113,6 @@ describe('solo lectura estructural (dbLectura)', () => {
     for (const op of ['.create(', '.update(', '.delete(', '.upsert(', 'executeRaw', 'queryRaw']) {
       expect(fuentes).not.toContain(op);
     }
-    expect(listarTools()).toHaveLength(10);
+    expect(listarTools()).toHaveLength(14);
   });
 });

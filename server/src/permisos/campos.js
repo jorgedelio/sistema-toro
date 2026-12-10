@@ -24,6 +24,10 @@ export const CAMPOS_FINANCIEROS = new Set([
   'ingresosRecurrentes', 'cajaDisponible', 'fijosMensuales', 'mesesColchon',
   // cuentas por pagar (Fase 3A) y gastos fijos (3B)
   'retencionIsr', 'montoOriginal', 'montoGTQ', 'totalMensual',
+  // Inicio, Tablero, Presupuesto, Calendario fiscal e Ingresos por cliente (Fase 5)
+  'frase', 'porCobrar', 'vencido', 'cobradoMes', 'ingresoMensual', 'ingresoPorArrancar', 'saldoBancos',
+  'porPagar', 'feesNetos', 'unicasNetas', 'fijosMes', 'totalFijosMes', 'resultado', 'debito', 'credito',
+  'montoEstimado', 'mensualHoy', 'mensualPorArrancar', 'mensualPausado', 'reembolsoPauta', 'cuotasUnicas', 'peso',
 ]);
 
 /** Elimina en profundidad los campos financieros de un payload de salida. */

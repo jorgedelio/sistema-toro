@@ -7,11 +7,11 @@ import { ah } from '../middleware/errores.js';
 import { requiereCapacidad } from '../permisos/capacidades.js';
 import { idEmpresaUnica } from '../services/empresa.js';
 import { obtenerConfig } from '../services/config.js';
-import { aGTQ, redondear } from '../services/fiscal.js';
+import { redondear } from '../services/fiscal.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
 import { ahoraGT, DIA_MS } from '../automatizaciones/types.js';
 import { cicloFinancieroHabilitado } from '../automatizaciones/flags.js';
-import { cargarFees, proximoCobroDe, proximoAlReactivar, soloDia, INCLUDE_FEE } from '../services/fees.js';
+import { cargarFees, proximoCobroDe, proximoAlReactivar, soloDia, ingresoMensual, INCLUDE_FEE } from '../services/fees.js';
 
 const r = Router();
 const dia = (f) => Math.floor(new Date(f).getTime() / DIA_MS);
@@ -45,13 +45,11 @@ r.get('/', ah(async (req, res) => {
       porArrancar: dia(f.fechaInicio) > hoy,
     };
   });
-  // MRR del Backoffice: activos, sin reembolsos; «por arrancar» = inicio futuro
-  const mensual = (l) => redondear(l.reduce((s, f) => s + aGTQ(f.valorTotal, f.moneda, config.tipoCambio), 0));
-  const cuentan = lista.filter((f) => f.estado === 'ACTIVO' && !f.esReembolso);
+  const { mensual, porArrancar } = ingresoMensual(fees, { ahora, tipoCambio: config.tipoCambio });
   res.json({
     cicloAutomatico: cicloFinancieroHabilitado(),
-    mrr: mensual(cuentan.filter((f) => !f.porArrancar)),
-    mrrPorArrancar: mensual(cuentan.filter((f) => f.porArrancar)),
+    mrr: mensual,
+    mrrPorArrancar: porArrancar,
     fees: lista,
   });
 }));
