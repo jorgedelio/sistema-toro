@@ -19,7 +19,7 @@ const GRUPOS = [
   ['media', 'Prioridad media', 'warning'],
   ['baja', 'Lo demás', 'info'],
 ];
-const TONO_TIPO = { Cobro: 'danger', Factura: 'accent', Mensaje: 'accent', Proveedor: 'accent', Dato: 'warning', Configuración: 'warning' };
+const TONO_TIPO = { Cobro: 'danger', Gasto: 'warning', Factura: 'accent', Mensaje: 'accent', Proveedor: 'accent', Dato: 'warning', Configuración: 'warning' };
 const recorte = (t, n = 170) => (t.length > n ? `${t.slice(0, n)}…` : t);
 
 /** Consulta compartida con el contador del menú (misma clave). */

@@ -18,6 +18,7 @@ import Cobranza from './pages/Cobranza';
 import Automatizaciones from './pages/Automatizaciones';
 import Bandeja from './pages/Bandeja';
 import Fees from './pages/Fees';
+import Aprobaciones from './pages/Aprobaciones';
 import Costos from './pages/Costos';
 import Contactos from './pages/Contactos';
 import Pipeline from './pages/Pipeline';
@@ -70,6 +71,7 @@ export default function App() {
         <Route path="/bandeja" element={<Bandeja />} />
         <Route path="/fees" element={<Fees />} />
         <Route path="/costos" element={<Costos />} />
+        <Route path="/aprobaciones" element={<Aprobaciones />} />
         <Route path="/contactos" element={<Contactos />} />
         <Route path="/pipeline" element={<Pipeline />} />
         <Route path="/cotizaciones" element={<Cotizaciones />} />

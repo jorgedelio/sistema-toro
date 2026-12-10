@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePersistedState } from '../hooks/usePersistedState';
-import { dinero, fechaCorta, fechaInput } from '../utils/formato';
+import { dinero, fechaDia, fechaInput } from '../utils/formato';
 import { Plus, Trash2 } from 'lucide-react';
 import { Titulo, Modal, Campo, Tabla, Fila, Celda, Badge, Cargando, Vacio, ErrorAviso, BotonesFila, Confirmar, CalcDropdown, CALCULOS, Segmentado } from '../components/ui/Basicos';
+import { EstadoGasto, FacturaGasto, AccionesGasto, ModalFactura, ModalRegistrarGasto, useAccionesGasto } from '../components/egresos/Gastos';
 
 // Convierte un monto a GTQ para poder sumar/comparar costos en distintas monedas
 const aGTQ = (monto, moneda, tipoCambio) => (moneda === 'USD' ? Number(monto || 0) * tipoCambio : Number(monto || 0));
@@ -16,7 +17,11 @@ const modoCosto = (c) => (c.tipo === 'FIJO' ? 'FIJO' : c.pautaId ? 'PAUTA' : 'PR
 
 export default function Costos() {
   const qc = useQueryClient();
-  const { puedeEditar } = useAuth();
+  const { puedeEditar, puede } = useAuth();
+  const acciones = useAccionesGasto();
+  const [registrando, setRegistrando] = useState(false);
+  const [facturando, setFacturando] = useState(null);
+  const [estadoFiltro, setEstadoFiltro] = usePersistedState('costos.estado', '');
   const [vista, setVista] = usePersistedState('costos.vista', 'TODOS');
   const [proyectoFiltro, setProyectoFiltro] = usePersistedState('costos.proyecto', '');
   const [periodicidadFiltro, setPeriodicidadFiltro] = usePersistedState('costos.periodicidad', '');
@@ -74,7 +79,8 @@ export default function Costos() {
   const filtrados = costos.filter((c) =>
     (vista === 'TODOS' || c.tipo === vista) &&
     (!proyectoFiltro || c.proyectoId === Number(proyectoFiltro)) &&
-    (!periodicidadFiltro || c.periodicidad === periodicidadFiltro));
+    (!periodicidadFiltro || c.periodicidad === periodicidadFiltro) &&
+    (!estadoFiltro || c.estadoPago === estadoFiltro));
 
   // Resumen sobre los montos visibles (convertidos a GTQ)
   const montosGTQ = filtrados.map((c) => aGTQ(c.monto, c.moneda, tipoCambio));
@@ -83,15 +89,20 @@ export default function Costos() {
   return (
     <div>
       <Titulo
-        descripcion="Costos directos de proyectos y pautas, y costos fijos generales de la operación."
-        accion={puedeEditar && (
-        <button className="boton" onClick={() => setEditando({
+        descripcion="Gastos por aprobar y pagar, costos directos de proyectos y pautas, y costos fijos de la operación. Sin factura no se paga."
+        accion={(puedeEditar || puede('crear')) && (
+        <div className="flex gap-2">
+        {puedeEditar && (
+        <button className="boton-secundario" onClick={() => setEditando({
           proyectoId: '', pautaId: '', modo: 'PROYECTO', colaboradorId: '', descripcion: '',
           monto: '', moneda: 'GTQ', tipo: 'DIRECTO', periodicidad: 'UNICA', fecha: new Date().toISOString().slice(0, 10),
-        })}><Plus aria-hidden="true" /> Nuevo costo</button>
+        })}><Plus aria-hidden="true" /> Costo directo</button>
+        )}
+        {puede('crear') && <button className="boton" onClick={() => setRegistrando(true)}><Plus aria-hidden="true" /> Registrar gasto</button>}
+        </div>
         )}
       >
-        Costos
+        Cuentas por pagar
       </Titulo>
 
       <div className="tg-filtros !items-center">
@@ -101,7 +112,14 @@ export default function Costos() {
           onCambiar={setVista}
           opciones={[{ valor: 'TODOS', etiqueta: 'Todos' }, { valor: 'DIRECTO', etiqueta: 'Directos (por proyecto)' }, { valor: 'FIJO', etiqueta: 'Fijos generales' }]}
         />
-        <select className="tg-pildora-select sm:ml-auto" aria-label="Periodicidad" value={periodicidadFiltro} onChange={(e) => setPeriodicidadFiltro(e.target.value)}>
+        <select className="tg-pildora-select sm:ml-auto" aria-label="Estado de pago" value={estadoFiltro} onChange={(e) => setEstadoFiltro(e.target.value)}>
+          <option value="">Todos los estados</option>
+          <option value="POR_APROBAR">Por aprobar</option>
+          <option value="APROBADA">Aprobados</option>
+          <option value="PAGADA">Pagados</option>
+          <option value="RECHAZADA">Rechazados</option>
+        </select>
+        <select className="tg-pildora-select" aria-label="Periodicidad" value={periodicidadFiltro} onChange={(e) => setPeriodicidadFiltro(e.target.value)}>
           <option value="">Todas las periodicidades</option>
           <option value="MENSUAL">Mensual</option>
           <option value="ANUAL">Anual</option>
@@ -115,36 +133,51 @@ export default function Costos() {
 
       {filtrados.length === 0 ? <Vacio>No hay costos en esta vista.</Vacio> : (
         <Tabla
-          columnas={['Descripción', 'Tipo', 'Proyecto', 'Monto', 'Periodicidad', 'Fecha', '']}
+          columnas={['Concepto', 'Proyecto', 'Monto', 'Factura', 'Vence', 'Estado', '']}
           pie={(
             <tr>
-              <td colSpan={3} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap">
+              <td colSpan={2} className="px-4 py-2.5 text-right text-tg-muted whitespace-nowrap">
                 {filtrados.length} {filtrados.length === 1 ? 'costo' : 'costos'}
               </td>
               <td className="px-4 py-2.5">
                 <CalcDropdown calculo={calculo} setCalculo={setCalculo} valor={dinero(valorResumen, 'GTQ')} />
               </td>
-              <td colSpan={3} />
+              <td colSpan={4} />
             </tr>
           )}
         >
           {filtrados.map((c) => (
             <Fila key={c.id} onClick={puedeEditar ? () => setEditando({ ...c, proyectoId: c.proyectoId || '', pautaId: c.pautaId || '', modo: modoCosto(c), colaboradorId: c.colaboradorId || '', fecha: fechaInput(c.fecha) }) : undefined}>
-              <Celda className="font-semibold min-w-[180px]">{c.descripcion}</Celda>
-              <Celda>
-                <Badge tono={c.tipo === 'DIRECTO' ? 'info' : 'accent'}>{c.tipo === 'DIRECTO' ? 'Directo' : 'Fijo'}</Badge>
+              <Celda className="min-w-[180px]">
+                <span className="font-semibold">{c.descripcion}</span>
+                <span className="block text-xs text-tg-muted">{c.colaborador?.nombre ? `${c.colaborador.nombre} · ` : ''}{fechaDia(c.fecha)}</span>
               </Celda>
-              <Celda>{c.proyecto?.nombre || c.pauta?.nombre || '—'}</Celda>
-              <Celda className="font-semibold whitespace-nowrap">{dinero(c.monto, c.moneda)}</Celda>
-              <Celda>{c.periodicidad === 'UNICA' ? 'Única' : c.periodicidad === 'MENSUAL' ? 'Mensual' : 'Anual'}</Celda>
-              <Celda className="whitespace-nowrap">{fechaCorta(c.fecha)}</Celda>
               <Celda>
+                {c.proyecto?.nombre || c.pauta?.nombre || <span className="text-tg-muted">Gasto general</span>}
+                <span className="block text-xs text-tg-muted mt-0.5 whitespace-nowrap">
+                  {c.tipo === 'DIRECTO' ? 'Directo' : 'Fijo'} · {c.periodicidad === 'UNICA' ? 'Única' : c.periodicidad === 'MENSUAL' ? 'Mensual' : 'Anual'}
+                </span>
+              </Celda>
+              <Celda className="whitespace-nowrap tabular-nums">
+                <span className="font-semibold">{dinero(c.monto, c.moneda)}</span>
+                {c.retencionIsr > 0 && <span className="block text-xs text-tg-muted" title="Retención ISR estimada (5 % de la base sin IVA). Informativa: se paga el total.">Ret. ISR {dinero(c.retencionIsr, c.moneda)}</span>}
+              </Celda>
+              <Celda className="whitespace-nowrap"><FacturaGasto gasto={c} /></Celda>
+              <Celda className="whitespace-nowrap">
+                {c.fechaVencimiento ? fechaDia(c.fechaVencimiento) : '—'}
+                {c.vencido && <span className="block"><Badge tono="danger">Vencido</Badge></span>}
+              </Celda>
+              <Celda><EstadoGasto gasto={c} /></Celda>
+              <Celda>
+                <div className="flex items-center justify-end gap-1.5">
+                <AccionesGasto gasto={c} acciones={acciones} onFactura={setFacturando} />
                 {puedeEditar && (
                   <BotonesFila
                     onEditar={() => setEditando({ ...c, proyectoId: c.proyectoId || '', pautaId: c.pautaId || '', modo: modoCosto(c), colaboradorId: c.colaboradorId || '', fecha: fechaInput(c.fecha) })}
                     onEliminar={() => setEliminando(c)}
                   />
                 )}
+                </div>
               </Celda>
             </Fila>
           ))}
@@ -225,6 +258,9 @@ export default function Costos() {
           </form>
         )}
       </Modal>
+
+      {registrando && <ModalRegistrarGasto onCerrar={() => setRegistrando(false)} refrescar={acciones.refrescar} />}
+      {facturando && <ModalFactura gasto={facturando} onCerrar={() => setFacturando(null)} refrescar={acciones.refrescar} />}
 
       <Confirmar
         abierto={!!eliminando}

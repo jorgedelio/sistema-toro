@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat,
+  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -34,9 +34,12 @@ const SECCIONES = [
     { a: '/fees', nombre: 'Fees recurrentes', Icono: Repeat },
     // Cobranza: secuencia, mensajes e imágenes (datos de depósito) → solo con `cobrar`.
     { a: '/cobranza', nombre: 'Cobranza', Icono: HandCoins, capacidad: 'cobrar' },
-    { a: '/costos', nombre: 'Costos', Icono: Receipt },
     { a: '/colaboradores', nombre: 'Equipo', Icono: UserCheck },
-    // TODO(backoffice F3): pasa al grupo Egresos con Cuentas por pagar y Aprobaciones
+  ]},
+  { titulo: 'Egresos', enlaces: [
+    { a: '/costos', nombre: 'Cuentas por pagar', Icono: Receipt },
+    // Aprobaciones: solo Gerencia (`aprobar`), con los gastos por aprobar como contador
+    { a: '/aprobaciones', nombre: 'Aprobaciones', Icono: BadgeCheck, capacidad: 'aprobar' },
     { a: '/proveedores', nombre: 'Proveedores', Icono: Truck },
   ]},
   { titulo: 'Comercial', enlaces: [
@@ -88,9 +91,12 @@ export default function Layout({ children }) {
   // (las mutaciones invalidan ['pendientes']).
   const { data: pendientes } = useQuery({ ...consultaPendientes, refetchInterval: 5 * 60 * 1000 });
   const total = pendientes?.total || 0;
-  const conContador = (e) => (e.a === '/bandeja' && total
-    ? { ...e, contador: total, insignia: `${total} ${total === 1 ? 'pendiente' : 'pendientes'}` }
-    : e);
+  const porAprobar = (pendientes?.items || []).filter((i) => i.tipo === 'Gasto').length;
+  const conContador = (e) => {
+    if (e.a === '/bandeja' && total) return { ...e, contador: total, insignia: `${total} ${total === 1 ? 'pendiente' : 'pendientes'}` };
+    if (e.a === '/aprobaciones' && porAprobar) return { ...e, contador: porAprobar, insignia: `${porAprobar} por aprobar` };
+    return e;
+  };
   const secciones = SECCIONES.map((sec) => ({
     ...sec, enlaces: sec.enlaces.filter((e) => !e.capacidad || puede(e.capacidad)).map(conContador),
   }));
