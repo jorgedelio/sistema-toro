@@ -9,6 +9,8 @@ import { logDesdeReq, diffCampos } from '../services/log.js';
 import multer from 'multer';
 import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
 import { requiereCapacidad, exigirCapacidad } from '../permisos/capacidades.js';
+import { cargarPagos, clientesEnPausa } from '../services/pagos.js';
+import { ahoraGT } from '../automatizaciones/types.js';
 import {
   datosBackoffice, camposQueCambian, nombreDuplicado, tipoImagenPorFirma, CAMPOS_CONFIG, CAMPOS_MARCA,
 } from '../services/clientes.js';
@@ -58,6 +60,18 @@ r.get('/', ah(async (req, res) => {
 
 // Exportar CSV. Debe ir antes de GET /:id.
 const csvEscape = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// Clientes y pagos (TORO Backoffice, Fase 2D): cifras del mes por cliente.
+r.get('/pagos', requiereCapacidad('cobrar'), ah(async (req, res) => {
+  const { tipoCambio } = await obtenerConfig();
+  res.json(await cargarPagos(prisma, { ahora: ahoraGT(), tipoCambio }));
+}));
+
+// Clientes en «Pausar» (cuenta vencida hace más de 30 días). Solo id, nombre y
+// días: sin montos, para que Producción sepa a quién no seguir entregando.
+r.get('/en-pausa', ah(async (req, res) => {
+  res.json([...(await clientesEnPausa(prisma, { ahora: ahoraGT() })).values()]);
+}));
+
 r.get('/exportar', ah(async (req, res) => {
   const clientes = await prisma.cliente.findMany({
     orderBy: { nombre: 'asc' },

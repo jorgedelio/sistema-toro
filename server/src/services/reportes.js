@@ -92,7 +92,7 @@ export async function trayectoriaMensual({ anio, clienteId }) {
         proyecto: { tipo: 'PROYECTO', ...fProy },
       },
     }),
-    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', ...fProy } }),
+    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', esReembolso: false, ...fProy } }),
     prisma.costo.findMany({ where: filtroCosto(clienteId) }),
   ]);
 
@@ -230,7 +230,7 @@ export async function composicionIngreso({ clienteId, desde, hasta } = {}) {
   const fProy = filtroProyecto(clienteId);
 
   const [proyectos, cuotas] = await Promise.all([
-    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', ...fProy } }),
+    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', esReembolso: false, ...fProy } }),
     prisma.cuotaPago.findMany({
       where: { fechaVencimiento: { gte: dDesde, lte: dHasta }, proyecto: { tipo: 'PROYECTO', ...fProy } },
     }),
@@ -350,7 +350,7 @@ export async function kpis({ clienteId, desde, hasta } = {}) {
     // Por cobrar: cuotas no pagadas (PENDIENTE, ENVIADA, VENCIDA) por vencimiento en el período
     prisma.cuotaPago.findMany({ where: { estado: { not: 'PAGADA' }, eliminado: false, fechaVencimiento: { gte: dDesde, lte: dHasta }, ...fRelProy } }),
     prisma.cuotaPago.findMany({ where: { estado: 'PAGADA', ...fRelProy } }),
-    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', estado: 'ACTIVO', ...fProy } }),
+    prisma.proyecto.findMany({ where: { tipo: 'RECURRENTE', estado: 'ACTIVO', esReembolso: false, ...fProy } }),
     prisma.cliente.count({ where: { activo: true, ...(clienteId ? { id: clienteId } : {}) } }),
     prisma.cotizacion.count({ where: { estado: { not: 'BORRADOR' }, fecha: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),
     prisma.oportunidad.findMany({ where: { fechaCreacion: { gte: dDesde, lte: dHasta }, ...fCotizOpp } }),

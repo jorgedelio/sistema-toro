@@ -22,6 +22,8 @@ export const ACCION = Object.freeze({
   LISTAR_DORMIDOS: 'listar-dormidos',
   PREPARAR_MENSAJE: 'preparar-mensaje',
   EJECUTAR_CICLO: 'ejecutar-ciclo',
+  GENERAR_FEE: 'generar-fee',
+  CREAR_CUENTA: 'crear-cuenta',
 });
 
 /**

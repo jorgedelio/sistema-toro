@@ -379,6 +379,12 @@ model Proyecto {
   numEpisodios  Int?
   estado        EstadoProyecto    @default(ACTIVO)
   notas         String?
+  // Fees del TORO Backoffice (Fase 2D): próximo cobro del fee (el siguiente se
+  // ancla al día de fechaInicio, F3) y fee de reembolso de pauta (no es ingreso).
+  proximoCobro  DateTime?
+  esReembolso   Boolean           @default(false)
+  clickupId     String?
+  horas         Decimal?          @db.Decimal(8, 2)
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?

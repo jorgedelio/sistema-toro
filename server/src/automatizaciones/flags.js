@@ -25,5 +25,9 @@ export const barridoEmailsHabilitados = () =>
 //   Apagado mientras el TORO Backoffice siga operando (paralelo, Fase 7): si
 //   ambos corrieran, cada cuenta tendría dos recordatorios. «Ejecutar ciclo
 //   ahora» (manual, capacidad `ciclo`) funciona con el flag apagado.
+//   Excepción (Fase 2D, D1): las reglas que CREAN cuentas —fee-recurrente y
+//   proyecto-terminado-cxc— solo actúan con el flag, también a mano: apagado,
+//   los recurrentes siguen con las cuotas pregeneradas del año
+//   (services/recurrentes.js) y generar ambos duplicaría el mes.
 export const cicloFinancieroHabilitado = () =>
   ['1', 'true'].includes(String(process.env.FINANZAS_CICLO_ENABLED || '').toLowerCase());

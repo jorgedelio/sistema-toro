@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { ultimoDiaMesGT } from '../automatizaciones/types.js';
+import { cicloFinancieroHabilitado } from '../automatizaciones/flags.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -21,7 +22,11 @@ function* mesesEntre(inicio, fin) {
 // por el valor del proyecto, desde su fechaInicio hasta el 31 de diciembre del año
 // en curso (o hasta fechaFin si cae antes). La unicidad por (proyectoId, periodo)
 // evita duplicados. Ej.: proyecto que inicia en jun 2026 sin fin → 7 cuotas (jun–dic).
+//
+// D1 (Fase 2D): con FINANZAS_CICLO_ENABLED encendido no hace nada: los fees
+// los genera mes a mes la regla fee-recurrente (services/fees.js).
 export async function generarCuotasRecurrentes() {
+  if (cicloFinancieroHabilitado()) return;
   const recurrentes = await prisma.proyecto.findMany({
     where: { tipo: 'RECURRENTE', estado: 'ACTIVO' },
     include: { cliente: { select: { preferenciaFactura: true } } },

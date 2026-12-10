@@ -17,6 +17,9 @@ import cuotasRecurrentes from './cuotas-recurrentes.js';
 import limpiarLogs from './limpiar-logs.js';
 import recordatorioCobro from './recordatorio-cobro.js';
 import cicloFinanciero from './ciclo-financiero.js';
+import feeRecurrente from './fee-recurrente.js';
+import proyectoTerminadoCxc from './proyecto-terminado-cxc.js';
+import clienteMoroso from './cliente-moroso.js';
 
 export const REGLAS = [
   recordatorioCotizacion,
@@ -33,7 +36,10 @@ export const REGLAS = [
   cuotasRecurrentes,
   limpiarLogs,
   // Finanzas (TORO Backoffice): el ciclo corre las demás en el orden F1
+  feeRecurrente,
+  proyectoTerminadoCxc,
   recordatorioCobro,
+  clienteMoroso,
   cicloFinanciero,
 ];
 

@@ -11,6 +11,9 @@
 import { cuentasAbiertas, conceptoCuenta } from './mensajes.js';
 import { formatoMonto } from './cuentasCobrar.js';
 import { DIA_MS } from '../automatizaciones/types.js';
+import { enPausa } from './pagos.js';
+import { cargarFees, cobrosProximosDeFee } from './fees.js';
+import { cicloFinancieroHabilitado } from '../automatizaciones/flags.js';
 
 export const PRIORIDADES = ['alta', 'media', 'baja'];
 
@@ -39,6 +42,8 @@ const resumenCuenta = (c) => ({
   id: c.id, concepto: c.concepto, saldo: c.saldo, moneda: c.moneda, fechaVencimiento: c.fechaVencimiento,
   cliente: { id: c.cliente.id, nombre: c.cliente.nombre },
 });
+// «Pausar» (Fase 2D): el cliente tiene alguna cuenta vencida hace > 30 días
+const pausadosDe = (cuentas, ahora) => new Set(cuentas.filter((c) => enPausa(c, ahora)).map((c) => c.cliente.id));
 
 /**
  * Lista priorizada. Cada ítem: { id, prioridad, tipo, titulo, detalle,
@@ -51,6 +56,7 @@ export function armarPendientes({
 }) {
   const hoy = diaDeHoy(ahora);
   const items = [];
+  const pausados = pausadosDe(cuentas, ahora);
   const cobrar = { tipo: 'cobro', etiqueta: 'Registrar cobro', capacidad: 'cobrar' };
   const dias = (c) => diaDe(c.fechaVencimiento) - hoy; // days(f.vence)
   const porVencimiento = (a, b) => diaDe(a.fechaVencimiento) - diaDe(b.fechaVencimiento);
@@ -61,7 +67,7 @@ export function armarPendientes({
       id: `vencida:${c.id}`, prioridad: 'alta', tipo: 'Cobro',
       titulo: `Cobrar ${formatoMonto(c.saldo, c.moneda)} a ${c.cliente.nombre}`,
       detalle: `Cuenta N.º ${c.id} · venció ${cuando(dias(c))} · ${c.concepto}`,
-      accion: cobrar, cuenta: resumenCuenta(c),
+      accion: cobrar, cuenta: resumenCuenta(c), pausa: pausados.has(c.cliente.id),
     });
   }
   // Vencen hoy o en ≤ 3 días: alta hasta mañana, media después
@@ -70,7 +76,7 @@ export function armarPendientes({
       id: `porVencer:${c.id}`, prioridad: dias(c) <= 1 ? 'alta' : 'media', tipo: 'Cobro',
       titulo: `${c.cliente.nombre} paga ${formatoMonto(c.saldo, c.moneda)} ${cuando(dias(c))}`,
       detalle: `Cuenta N.º ${c.id} · ${c.concepto}`,
-      accion: cobrar, cuenta: resumenCuenta(c),
+      accion: cobrar, cuenta: resumenCuenta(c), pausa: pausados.has(c.cliente.id),
     });
   }
   // Media: facturas por emitir del mes (con factura, sin emitir, emitida ≤ hoy)
@@ -131,10 +137,10 @@ export function armarPendientes({
 }
 
 /**
- * Agenda de 7 días (F17): vencimientos con saldo y emisiones futuras.
- * TODO(backoffice F2D): sumar los fees que se generan (recurrentes activos).
+ * Agenda de 7 días (F17): vencimientos con saldo, emisiones futuras y fees que
+ * se generan (`fees` = [{ fee, fecha }] ya calculados por services/fees.js).
  */
-export function armarAgenda({ cuentas = [], emisiones = [], ahora, dias = 7 }) {
+export function armarAgenda({ cuentas = [], emisiones = [], fees = [], ahora, dias = 7 }) {
   const hoy = diaDeHoy(ahora);
   const agenda = [];
   for (const c of cuentas) {
@@ -146,6 +152,13 @@ export function armarAgenda({ cuentas = [], emisiones = [], ahora, dias = 7 }) {
     const n = diaDe(c.fechaEmision) - hoy;
     if (n <= 0 || n > dias) continue;
     agenda.push({ id: `emision:${c.id}`, fecha: c.fechaEmision, titulo: c.cliente.nombre, detalle: c.concepto, monto: Number(c.monto), moneda: c.moneda, cuentaId: c.id });
+  }
+  for (const { fee, fecha } of fees) {
+    agenda.push({
+      id: `fee:${fee.id}:${new Date(fecha).toISOString().slice(0, 10)}`, fecha,
+      titulo: `Se genera el fee de ${fee.cliente.nombre}`, detalle: fee.nombre,
+      monto: Number(fee.valorTotal), moneda: fee.moneda, clienteId: fee.cliente.id,
+    });
   }
   return agenda.sort((a, b) => diaDe(a.fecha) - diaDe(b.fecha));
 }
@@ -164,7 +177,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   const enOcho = new Date((hoy + 8) * DIA_MS);
   const vivas = { eliminado: false, proyecto: { eliminado: false, cliente: { eliminado: false } } };
 
-  const [cuentas, porEmitir, emisiones, mensajes, clientesConNota, clientesPorConfirmar] = await Promise.all([
+  const [cuentas, porEmitir, emisiones, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
     cuentasAbiertas(db),
     db.cuotaPago.findMany({
       where: { ...vivas, sinFactura: false, facturaEmitida: false, fechaEmision: { gte: inicioMes, lt: manana } },
@@ -186,6 +199,8 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
       where: { eliminado: false, activo: true, preferenciaFactura: 'POR_CONFIRMAR' },
       select: { id: true, nombre: true }, orderBy: { nombre: 'asc' },
     }),
+    // Con el ciclo apagado los fees salen de las cuotas pregeneradas (ya están en emisiones)
+    cicloFinancieroHabilitado() ? cargarFees(db, { soloActivos: true }) : [],
   ]);
   const d = finanzas?.deposito || {};
   const datos = {
@@ -200,6 +215,9 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   };
   return {
     items: armarPendientes(datos),
-    agenda: armarAgenda({ cuentas, emisiones: emisiones.map(conCliente), ahora }),
+    agenda: armarAgenda({
+      cuentas, emisiones: emisiones.map(conCliente), ahora,
+      fees: fees.flatMap((fee) => cobrosProximosDeFee(fee, { ahora, periodosVivos: fee.periodosVivos }).map((fecha) => ({ fee, fecha }))),
+    }),
   };
 }

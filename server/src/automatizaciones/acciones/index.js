@@ -11,6 +11,8 @@ import programarRecordatorio from './programar-recordatorio.js';
 import listarDormidos from './listar-dormidos.js';
 import prepararMensaje from './preparar-mensaje.js';
 import ejecutarCiclo from './ejecutar-ciclo.js';
+import generarFee from './generar-fee.js';
+import crearCuenta from './crear-cuenta.js';
 
 registrarAccion(ACCION.ENVIAR_EMAIL, enviarEmail);
 registrarAccion(ACCION.SINCRONIZAR_BELL, sincronizarBellAccion);
@@ -22,5 +24,7 @@ registrarAccion(ACCION.PROGRAMAR_RECORDATORIO, programarRecordatorio);
 registrarAccion(ACCION.LISTAR_DORMIDOS, listarDormidos);
 registrarAccion(ACCION.PREPARAR_MENSAJE, prepararMensaje);
 registrarAccion(ACCION.EJECUTAR_CICLO, ejecutarCiclo);
+registrarAccion(ACCION.GENERAR_FEE, generarFee);
+registrarAccion(ACCION.CREAR_CUENTA, crearCuenta);
 
 export { sincronizarBell } from './notificar-bell.js';

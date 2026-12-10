@@ -10,6 +10,8 @@ import { obtenerConfig } from '../services/config.js';
 import { r2Disponible, descargarArchivo } from '../services/storage.js';
 import { emitirEvento } from '../automatizaciones/index.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
+import { proximoAlReactivar } from '../services/fees.js';
+import { ahoraGT } from '../automatizaciones/types.js';
 
 const r = Router();
 
@@ -204,6 +206,18 @@ r.put('/:id', ah(async (req, res) => {
       },
     });
     cuotasEliminadas = r.count;
+  }
+  // Proyecto entregado (TORO Backoffice a1): la regla proyecto-terminado-cxc
+  // crea la cuenta por el saldo que aún no tenga cuenta.
+  if (antes?.estado !== 'TERMINADO' && proyecto.estado === 'TERMINADO' && proyecto.tipo === 'PROYECTO') {
+    emitirEvento('proyecto.terminado', { proyectoId: proyecto.id });
+  }
+  // Fee reactivado (PAUSADO → ACTIVO): no cobrar de golpe los meses en pausa
+  if (antes?.estado === 'PAUSADO' && proyecto.estado === 'ACTIVO' && proyecto.tipo === 'RECURRENTE' && proyecto.proximoCobro) {
+    const proximoCobro = proximoAlReactivar(proyecto, { ahora: ahoraGT() });
+    if (proximoCobro.getTime() !== new Date(proyecto.proximoCobro).getTime()) {
+      await prisma.proyecto.update({ where: { id: proyecto.id }, data: { proximoCobro } });
+    }
   }
   res.json({ ...proyecto, ok: true, cuotasEliminadas });
 }));

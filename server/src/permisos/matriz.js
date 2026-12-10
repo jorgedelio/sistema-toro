@@ -40,6 +40,7 @@ export const OBJETO_POR_RUTA = {
   cobranza: 'cuotaPago', // vistas de cobro sobre las cuentas por cobrar
   mensajes: 'cuotaPago', // mensajes preparados de la cobranza
   pendientes: 'bandeja',
+  fees: 'proyecto', // fees recurrentes = proyectos RECURRENTE
 };
 
 /**
