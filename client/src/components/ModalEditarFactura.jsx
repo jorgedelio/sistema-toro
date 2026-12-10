@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
-import { fechaInput } from '../utils/formato';
+import { fechaInput, dinero } from '../utils/formato';
 import { Download, Trash2, Upload } from 'lucide-react';
 import { Modal, Campo, Badge, ErrorAviso, Confirmar } from './ui/Basicos';
 import PanelNotas, { IconoNota } from './PanelNotas';
+import PanelCobros from './cobro/PanelCobros';
+import { useAuth } from '../context/AuthContext';
 
 const MAX_ARCHIVO = 10 * 1024 * 1024;
 const TIPOS_OK = ['application/pdf', 'image/png', 'image/jpeg'];
@@ -26,8 +28,29 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
     initialData: factura,
   });
 
+  const { puede } = useAuth();
+  // Lo que viene del server (incluye cambios hechos desde el panel de cobros):
+  // al guardar solo se envían los campos que el usuario cambió respecto de esto,
+  // así un estado viejo del formulario nunca deshace un cobro recién registrado.
+  const inicialDe = (c) => ({
+    descripcion: c.descripcion || '',
+    monto: Number(c.monto),
+    base: c.base != null ? Number(c.base) : '',
+    moneda: c.moneda,
+    estado: c.estadoDerivado || c.estado || 'PENDIENTE',
+    numeroFactura: c.numeroFactura || '',
+    fechaEnvio: fechaInput(c.fechaEnvio),
+    fechaVencimiento: fechaInput(c.fechaVencimiento),
+    fechaPago: fechaInput(c.fechaPago),
+    sinFactura: !!c.sinFactura,
+    reembolso: !!c.reembolso,
+  });
+  const [inicial, setInicial] = useState(() => inicialDe(factura));
   const [form, setForm] = useState({
     id: factura.id,
+    base: factura.base != null ? Number(factura.base) : '',
+    sinFactura: !!factura.sinFactura,
+    reembolso: !!factura.reembolso,
     descripcion: factura.descripcion || '',
     monto: Number(factura.monto),
     moneda: factura.moneda,
@@ -44,6 +67,32 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ['cuota', factura.id] });
     onGuardado?.();
+  };
+
+  // Tras un cobro / IVA / factura emitida: el formulario toma los valores nuevos
+  // de los campos que el usuario no estaba editando.
+  const alCambiarCobros = (c) => {
+    const nuevo = inicialDe(c);
+    setForm((f) => {
+      const r = { ...f };
+      for (const k of ['monto', 'base', 'estado', 'fechaPago', 'numeroFactura']) {
+        if (String(f[k]) === String(inicial[k])) r[k] = nuevo[k];
+      }
+      return r;
+    });
+    setInicial(nuevo);
+  };
+  const cambios = () => {
+    const d = {};
+    for (const [k, v] of Object.entries(form)) {
+      if (k === 'id' || String(v) === String(inicial[k])) continue;
+      d[k] = v;
+    }
+    // Con IVA agregado se edita la base; el server recalcula el total.
+    if (cuota.masIva) delete d.monto; else delete d.base;
+    // La fecha de pago acompaña al estado PAGADA (o corrige la de una pagada).
+    if (d.fechaPago !== undefined && form.estado === 'PAGADA') d.estado = 'PAGADA';
+    return d;
   };
 
   const guardar = useMutation({
@@ -130,15 +179,22 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
 
   return (
     <Modal abierto titulo={titulo} onCerrar={onClose} ancho="max-w-xl">
-      <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(form); }} className="space-y-3">
+      <form onSubmit={(e) => { e.preventDefault(); const d = cambios(); if (Object.keys(d).length) guardar.mutate(d); else onClose(); }} className="space-y-3">
         <ErrorAviso error={error} />
         <Campo etiqueta="Descripción">
           <input className="campo" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} placeholder={`Cuota ${cuota.numero ?? ''}`} />
         </Campo>
         <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="Monto">
-            <input type="number" step="0.01" min="0" className="campo" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} required />
-          </Campo>
+          {cuota.masIva ? (
+            <Campo etiqueta="Monto sin IVA">
+              <input type="number" step="0.01" min="0.01" className="campo" value={form.base} onChange={(e) => setForm({ ...form, base: e.target.value })} required />
+              <span className="text-xs text-tg-muted">Total con IVA: {dinero(Math.round(Number(form.base || 0) * 112) / 100, cuota.moneda)}</span>
+            </Campo>
+          ) : (
+            <Campo etiqueta="Monto">
+              <input type="number" step="0.01" min="0" className="campo" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} required />
+            </Campo>
+          )}
           <Campo etiqueta="Estado">
             <select className="campo" value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
               <option value="PENDIENTE">Pendiente</option>
@@ -160,6 +216,22 @@ export default function ModalEditarFactura({ factura, onClose, onGuardado }) {
             <input className="campo" value={form.numeroFactura} onChange={(e) => setForm({ ...form, numeroFactura: e.target.value })} placeholder="FEL-001" />
           </Campo>
         </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={form.sinFactura} disabled={!puede('cobrar') || (!form.sinFactura && (cuota.masIva || cuota.facturaEmitida))}
+              onChange={(e) => setForm({ ...form, sinFactura: e.target.checked })} />
+            Sin factura (no lleva IVA ni FEL)
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={form.reembolso} onChange={(e) => setForm({ ...form, reembolso: e.target.checked })} />
+            Reembolso de pauta (no es ingreso)
+          </label>
+        </div>
+
+
+        {/* Sus acciones son inmediatas (botones type="button"); el form de ModalCobro
+            corta la propagación del submit para no disparar «Guardar». */}
+        {cuota.cobros && <PanelCobros cuenta={cuota} onCambio={alCambiarCobros} />}
 
         <ErrorAviso error={errorArchivo} />
         <div className="grid sm:grid-cols-2 gap-3">

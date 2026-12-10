@@ -11,8 +11,9 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck,
+  UserRound, Menu, Truck, HandCoins,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 // Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca el
 // marcador de SidebarSpotlight; los íconos son neutros (sin color por módulo).
@@ -25,7 +26,9 @@ const SECCIONES = [
   { titulo: 'ERP', enlaces: [
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
     { a: '/proyectos', nombre: 'Proyectos', Icono: FolderKanban },
-    { a: '/facturas', nombre: 'Facturas', Icono: FileText },
+    { a: '/facturas', nombre: 'Cuentas por cobrar', Icono: FileText },
+    // Imágenes de cobro: llevan los datos de depósito → solo con la capacidad `cobrar`.
+    { a: '/cobranza', nombre: 'Cobranza', Icono: HandCoins, capacidad: 'cobrar' },
     { a: '/costos', nombre: 'Costos', Icono: Receipt },
     { a: '/colaboradores', nombre: 'Equipo', Icono: UserCheck },
     // TODO(backoffice F3): pasa al grupo Egresos con Cuentas por pagar y Aprobaciones
@@ -71,6 +74,9 @@ function BotonTema() {
 }
 
 export default function Layout({ children }) {
+  const { puede } = useAuth();
+  // Enlaces con `capacidad` solo para quien la tiene (el server rechaza igual).
+  const secciones = SECCIONES.map((sec) => ({ ...sec, enlaces: sec.enlaces.filter((e) => !e.capacidad || puede(e.capacidad)) }));
   const [menuAbierto, setMenuAbierto] = useState(false);
   // Colapsar/expandir la sidebar en escritorio (persistido entre sesiones).
   const [colapsada, setColapsada] = useState(() => localStorage.getItem('sidebarVisible') === 'false');
@@ -110,7 +116,7 @@ export default function Layout({ children }) {
         </header>
 
         <div className="tg-cuerpo">
-          <SidebarSpotlight secciones={SECCIONES} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
+          <SidebarSpotlight secciones={secciones} colapsada={colapsada} abierta={menuAbierto} onCerrar={() => setMenuAbierto(false)} onAlternar={alternar}>
             {/* En móvil, el tema vive acá (la barra no tiene espacio) */}
             <div className="tg-solo-movil items-center gap-2 flex-1 min-w-0">
               <BotonTema />

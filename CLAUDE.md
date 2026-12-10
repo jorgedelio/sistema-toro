@@ -84,8 +84,9 @@ client/src/
 - Modelos Prisma en PascalCase singular (`CuotaPago`, `UsuarioEmpresa`); columnas camelCase; enums en MAYÚSCULAS (`ADMIN`, `PENDIENTE`, `RECURRENTE`).
 - Rutas REST: `/api/<recurso-plural>` (`/api/cuotas`); un archivo por recurso en `routes/`.
 - Archivos de reglas/acciones/tools en kebab-case (`recordatorio-cotizacion.js`); componentes React en PascalCase (`KpiCard.jsx`); páginas = nombre del módulo.
-- "Facturas" en la UI = modelo `CuotaPago` (las cuotas del plan de pagos SON las facturas; no existe un modelo Factura).
+- "Cuentas por cobrar" (antes "Facturas"; ruta `/facturas`) en la UI = modelo `CuotaPago` (las cuotas del plan de pagos SON las cuentas; no existe un modelo Factura). Cobros totales o parciales = `CobroCuota` (anular = soft delete); la lógica vive en `services/cuentasCobrar.js`.
 - Estados derivados no se almacenan: `VENCIDA` = `PENDIENTE` con vencimiento pasado (se deriva al leer, en server y client por igual).
+- `cobrado` y `saldo` de una cuenta tampoco se almacenan: salen de sus `CobroCuota` activos. Al saldarse se sigue escribiendo `estado = PAGADA` + `fechaPago` (reportes, reglas y MCP leen eso); «marcar pagada» = cobrar el saldo, «deshacer pago» = anular los cobros.
 
 ### Comments
 

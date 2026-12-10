@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { dinero, fechaCorta, ESTADOS_COTIZACION, ETAPAS_VENTA } from '../utils/formato';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus, X, Image as IconoImagen } from 'lucide-react';
+import { ModalImagenCobro } from '../components/cobro/ImagenCobro';
 import { Titulo, Panel, Tabla, Fila, Celda, Badge, Cargando, BotonesFila, Confirmar, Volver, Datos } from '../components/ui/Basicos';
 import KpiCard from '../components/ui/KpiCard';
 import { MODULOS } from '../theme/modulos';
@@ -25,7 +26,8 @@ export default function ClienteFicha() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { puedeEditar } = useAuth();
+  const { puedeEditar, puede } = useAuth();
+  const [imagen, setImagen] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState(null);
   const [verTodos, setVerTodos] = useState(false);
@@ -63,15 +65,23 @@ export default function ClienteFicha() {
       <Volver to="/clientes">Clientes</Volver>
       <Titulo
         descripcion={`${cliente.nit ? `NIT ${cliente.nit} · ` : ''}${cliente.activo ? 'Cliente activo' : 'Cliente inactivo'}`}
-        accion={puedeEditar && (
-          <BotonesFila
-            onEditar={() => navigate(`/clientes?editar=${cliente.id}`)}
-            onEliminar={() => setEliminando(true)}
-          />
+        accion={(
+          <div className="flex items-center gap-2">
+            {puede('cobrar') && (
+              <button type="button" className="boton-secundario" onClick={() => setImagen(true)}><IconoImagen aria-hidden="true" /> Imagen de cobro</button>
+            )}
+            {puedeEditar && (
+              <BotonesFila
+                onEditar={() => navigate(`/clientes?editar=${cliente.id}`)}
+                onEliminar={() => setEliminando(true)}
+              />
+            )}
+          </div>
         )}
       >
         <span className="inline-flex items-center gap-2">{cliente.nombre}<NotaFijadaHeader entidadTipo="CLIENTE" entidadId={cliente.id} /></span>
       </Titulo>
+      {imagen && <ModalImagenCobro clienteId={cliente.id} onCerrar={() => setImagen(false)} />}
       <Confirmar
         abierto={eliminando}
         mensaje={`Se eliminará el cliente "${cliente.nombre}". Si tiene proyectos o cotizaciones, el sistema lo impedirá.`}

@@ -15,6 +15,8 @@ const ACCION_INFO = {
   DUPLICAR: ['Duplicó', 'info'],
   MARCAR_PAGADA: ['Marcó pagada', 'success'],
   DESHACER_PAGO: ['Deshizo pago', 'warning'],
+  REGISTRAR_COBRO: ['Registró cobro', 'success'],
+  ANULAR_COBRO: ['Anuló cobro', 'warning'],
   CAMBIAR_ETAPA: ['Cambió etapa', 'accent'],
   SUBIR_ARCHIVO: ['Subió archivo', 'info'],
   ELIMINAR_ARCHIVO: ['Quitó archivo', 'danger'],

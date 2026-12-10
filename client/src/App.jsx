@@ -14,6 +14,7 @@ import ColaboradorDetalle from './pages/ColaboradorDetalle';
 import Proyectos from './pages/Proyectos';
 import ProyectoDetalle from './pages/ProyectoDetalle';
 import Facturas from './pages/Facturas';
+import Cobranza from './pages/Cobranza';
 import Costos from './pages/Costos';
 import Contactos from './pages/Contactos';
 import Pipeline from './pages/Pipeline';
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/proyectos" element={<Proyectos />} />
         <Route path="/proyectos/:id" element={<ProyectoDetalle />} />
         <Route path="/facturas" element={<Facturas />} />
+        <Route path="/cobranza" element={<Cobranza />} />
         <Route path="/costos" element={<Costos />} />
         <Route path="/contactos" element={<Contactos />} />
         <Route path="/pipeline" element={<Pipeline />} />

@@ -20,6 +20,8 @@ function frase(log, noun) {
     case 'ENVIAR_COTIZACION': return `marcó ${noun} como enviada`;
     case 'MARCAR_PAGADA': return `marcó ${log.entidadNombre || noun} como pagada`;
     case 'DESHACER_PAGO': return `revirtió el pago de ${log.entidadNombre || noun}`;
+    case 'REGISTRAR_COBRO': return `registró un cobro de ${log.entidadNombre || noun}`;
+    case 'ANULAR_COBRO': return `anuló un cobro de ${log.entidadNombre || noun}`;
     case 'SUBIR_ARCHIVO': return `subió un archivo a ${noun}`;
     case 'ELIMINAR_ARCHIVO': return `quitó un archivo de ${noun}`;
     default: return `actualizó ${noun}`;
