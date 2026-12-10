@@ -33,6 +33,8 @@ export const INCLUDE_COBROS = { cobros: { where: { eliminado: false }, orderBy: 
 // Bloquea la fila de la cuota hasta el fin de la transacción: dos cobros
 // simultáneos no pueden pasar ambos la validación «monto ≤ saldo».
 async function bloquear(tx, id) {
+  // Un id que no es número (p. ej. /cuotas/abc/cobros) es «no encontrada», no un 500 de Prisma.
+  if (!Number.isInteger(id) || id <= 0) throw error(404, 'Cuenta por cobrar no encontrada');
   if (tx.$queryRaw) await tx.$queryRaw`SELECT id FROM "CuotaPago" WHERE id = ${id} FOR UPDATE`;
   const cuota = await tx.cuotaPago.findFirst({ where: { id, eliminado: false }, include: INCLUDE_COBROS });
   if (!cuota) throw error(404, 'Cuenta por cobrar no encontrada');

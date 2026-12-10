@@ -1,0 +1,205 @@
+// Bandeja de pendientes (TORO Backoffice, Fase 2C): lo que el sistema no puede
+// decidir solo, por prioridad (F16), y la agenda de 7 días (F17).
+//
+// Une pendientes() de Inicio (cuentas vencidas, por vencer, facturas por
+// emitir) e inbox() de la Bandeja (mensajes por enviar, datos de clientes,
+// facturación por confirmar, configuración faltante). Crece en cada fase:
+// gastos por aprobar (3A), gastos fijos sin monto (3B), banco y alertas (4).
+//
+// armarPendientes() es pura (testeable); cargarPendientes() hace las lecturas.
+
+import { cuentasAbiertas, conceptoCuenta } from './mensajes.js';
+import { formatoMonto } from './cuentasCobrar.js';
+import { DIA_MS } from '../automatizaciones/types.js';
+
+export const PRIORIDADES = ['alta', 'media', 'baja'];
+
+const CANALES = { CORREO: 'correo', WHATSAPP: 'WhatsApp', WHATSAPP_CORREO: 'WhatsApp + correo', PROVEEDOR: 'proveedor' };
+
+// Día de calendario de una fecha guardada (su fecha UTC; ver services/mensajes.js)
+// y de «hoy» en Guatemala, como enteros comparables.
+const diaDe = (fecha) => Math.floor(new Date(fecha).getTime() / DIA_MS);
+const diaDeHoy = (ahoraGT) => Math.floor(ahoraGT.getTime() / DIA_MS);
+const claveMes = (dia) => new Date(dia * DIA_MS).toISOString().slice(0, 7);
+
+/** cuando() del Backoffice: n = días hasta la fecha (negativo = pasada). */
+export function cuando(n) {
+  if (n === 0) return 'hoy';
+  if (n === 1) return 'mañana';
+  if (n === -1) return 'ayer';
+  return n < 0 ? `hace ${-n} d` : `en ${n} d`;
+}
+
+/** «Ana, Beto, Café y 2 más» (lista() del Backoffice, 3 nombres). */
+export function lista(nombres, n = 3) {
+  return nombres.slice(0, n).join(', ') + (nombres.length > n ? ` y ${nombres.length - n} más` : '');
+}
+
+const resumenCuenta = (c) => ({
+  id: c.id, concepto: c.concepto, saldo: c.saldo, moneda: c.moneda, fechaVencimiento: c.fechaVencimiento,
+  cliente: { id: c.cliente.id, nombre: c.cliente.nombre },
+});
+
+/**
+ * Lista priorizada. Cada ítem: { id, prioridad, tipo, titulo, detalle,
+ * accion: { tipo, etiqueta, capacidad, a? }, cuenta? | mensaje? | clienteId? }.
+ * El orden dentro de cada prioridad es el del Backoffice.
+ */
+export function armarPendientes({
+  cuentas = [], porEmitir = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
+  depositoCompleto = true, tipoCambioConfigurado = true, ahora,
+}) {
+  const hoy = diaDeHoy(ahora);
+  const items = [];
+  const cobrar = { tipo: 'cobro', etiqueta: 'Registrar cobro', capacidad: 'cobrar' };
+  const dias = (c) => diaDe(c.fechaVencimiento) - hoy; // days(f.vence)
+  const porVencimiento = (a, b) => diaDe(a.fechaVencimiento) - diaDe(b.fechaVencimiento);
+
+  // Alta: vencidas, de la más antigua a la más reciente
+  for (const c of cuentas.filter((x) => dias(x) < 0).sort(porVencimiento)) {
+    items.push({
+      id: `vencida:${c.id}`, prioridad: 'alta', tipo: 'Cobro',
+      titulo: `Cobrar ${formatoMonto(c.saldo, c.moneda)} a ${c.cliente.nombre}`,
+      detalle: `Cuenta N.º ${c.id} · venció ${cuando(dias(c))} · ${c.concepto}`,
+      accion: cobrar, cuenta: resumenCuenta(c),
+    });
+  }
+  // Vencen hoy o en ≤ 3 días: alta hasta mañana, media después
+  for (const c of cuentas.filter((x) => dias(x) >= 0 && dias(x) <= 3).sort(porVencimiento)) {
+    items.push({
+      id: `porVencer:${c.id}`, prioridad: dias(c) <= 1 ? 'alta' : 'media', tipo: 'Cobro',
+      titulo: `${c.cliente.nombre} paga ${formatoMonto(c.saldo, c.moneda)} ${cuando(dias(c))}`,
+      detalle: `Cuenta N.º ${c.id} · ${c.concepto}`,
+      accion: cobrar, cuenta: resumenCuenta(c),
+    });
+  }
+  // Media: facturas por emitir del mes (con factura, sin emitir, emitida ≤ hoy)
+  const mes = claveMes(hoy);
+  for (const c of porEmitir) {
+    const emision = diaDe(c.fechaEmision);
+    if (c.sinFactura || c.facturaEmitida || c.numeroFactura || emision > hoy || claveMes(emision) !== mes) continue;
+    items.push({
+      id: `factura:${c.id}`, prioridad: 'media', tipo: 'Factura',
+      titulo: `Emitir factura de ${c.cliente.nombre}`,
+      detalle: `Cuenta N.º ${c.id} · ${formatoMonto(c.monto, c.moneda)} · se emite en VentamaticFEL`,
+      accion: { tipo: 'facturaEmitida', etiqueta: 'Marcar factura emitida', capacidad: 'cobrar' },
+      cuenta: { id: c.id, concepto: c.concepto, cliente: c.cliente },
+    });
+  }
+  // Baja: lo que viene de la Bandeja del Backoffice
+  for (const m of mensajes) {
+    items.push({
+      id: `mensaje:${m.id}`, prioridad: 'baja', tipo: m.canal === 'PROVEEDOR' ? 'Proveedor' : 'Mensaje',
+      titulo: `Para ${m.para} (${CANALES[m.canal] || m.canal}): ${m.texto}`,
+      detalle: m.etapa && /^-?\d+$/.test(m.etapa) ? `Recordatorio · etapa ${Number(m.etapa) > 0 ? '+' : ''}${m.etapa}` : 'Mensaje preparado',
+      accion: { tipo: 'mensaje', etiqueta: 'Copiar y marcar enviado', capacidad: m.canal === 'PROVEEDOR' ? 'pagar' : 'cobrar' },
+      mensaje: m,
+    });
+  }
+  for (const c of clientesConNota) {
+    items.push({
+      id: `nota:${c.id}`, prioridad: 'baja', tipo: 'Dato',
+      titulo: `${c.nombre}: ${c.notaPendiente.trim()}`, detalle: 'Dato por aclarar del cliente',
+      accion: { tipo: 'notaResuelta', etiqueta: 'Resuelto', capacidad: 'config' }, clienteId: c.id,
+    });
+  }
+  if (clientesPorConfirmar.length) {
+    items.push({
+      id: 'porConfirmar', prioridad: 'baja', tipo: 'Factura',
+      titulo: `Define si llevan factura: ${lista(clientesPorConfirmar.map((c) => c.nombre))}`,
+      detalle: `${clientesPorConfirmar.length} ${clientesPorConfirmar.length === 1 ? 'cliente' : 'clientes'} con facturación «Por confirmar»`,
+      accion: { tipo: 'ir', etiqueta: 'Ver clientes', capacidad: 'config', a: '/clientes' },
+    });
+  }
+  if (!depositoCompleto) {
+    items.push({
+      id: 'deposito', prioridad: 'baja', tipo: 'Configuración',
+      titulo: 'Completa los datos para depositar de la imagen de cobro',
+      detalle: 'Banco, número de cuenta y a nombre de quién, en Configuración → Finanzas',
+      accion: { tipo: 'ir', etiqueta: 'Configurar', capacidad: 'config', a: '/configuracion' },
+    });
+  }
+  if (!tipoCambioConfigurado) {
+    items.push({
+      id: 'tipoCambio', prioridad: 'baja', tipo: 'Configuración',
+      titulo: 'Configura el tipo de cambio del dólar',
+      detalle: 'Hoy los montos en dólares se convierten con 7.80 de respaldo',
+      accion: { tipo: 'ir', etiqueta: 'Configurar', capacidad: 'config', a: '/configuracion' },
+    });
+  }
+  return items;
+}
+
+/**
+ * Agenda de 7 días (F17): vencimientos con saldo y emisiones futuras.
+ * TODO(backoffice F2D): sumar los fees que se generan (recurrentes activos).
+ */
+export function armarAgenda({ cuentas = [], emisiones = [], ahora, dias = 7 }) {
+  const hoy = diaDeHoy(ahora);
+  const agenda = [];
+  for (const c of cuentas) {
+    const n = diaDe(c.fechaVencimiento) - hoy;
+    if (n < 0 || n > dias) continue;
+    agenda.push({ id: `vence:${c.id}`, fecha: c.fechaVencimiento, titulo: `Vence ${c.cliente.nombre}`, detalle: c.concepto, monto: c.saldo, moneda: c.moneda, cuentaId: c.id });
+  }
+  for (const c of emisiones) {
+    const n = diaDe(c.fechaEmision) - hoy;
+    if (n <= 0 || n > dias) continue;
+    agenda.push({ id: `emision:${c.id}`, fecha: c.fechaEmision, titulo: c.cliente.nombre, detalle: c.concepto, monto: Number(c.monto), moneda: c.moneda, cuentaId: c.id });
+  }
+  return agenda.sort((a, b) => diaDe(a.fecha) - diaDe(b.fecha));
+}
+
+const SELECT_CUOTA_CLIENTE = { proyecto: { select: { nombre: true, cliente: { select: { id: true, nombre: true } } } } };
+const conCliente = (c) => ({ ...c, monto: Number(c.monto), concepto: conceptoCuenta(c), cliente: c.proyecto.cliente });
+
+/**
+ * Lecturas de la Bandeja. `finanzas` = obtenerFinanzas() (datos de depósito);
+ * `tipoCambioConfigurado` = existe la clave en Configuracion.
+ */
+export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigurado }) {
+  const hoy = diaDeHoy(ahora);
+  const inicioMes = new Date(`${claveMes(hoy)}-01T00:00:00Z`);
+  const manana = new Date((hoy + 1) * DIA_MS);
+  const enOcho = new Date((hoy + 8) * DIA_MS);
+  const vivas = { eliminado: false, proyecto: { eliminado: false, cliente: { eliminado: false } } };
+
+  const [cuentas, porEmitir, emisiones, mensajes, clientesConNota, clientesPorConfirmar] = await Promise.all([
+    cuentasAbiertas(db),
+    db.cuotaPago.findMany({
+      where: { ...vivas, sinFactura: false, facturaEmitida: false, fechaEmision: { gte: inicioMes, lt: manana } },
+      orderBy: { fechaEmision: 'asc' }, include: SELECT_CUOTA_CLIENTE,
+    }),
+    db.cuotaPago.findMany({
+      where: { ...vivas, fechaEmision: { gte: manana, lt: enOcho } },
+      orderBy: { fechaEmision: 'asc' }, include: SELECT_CUOTA_CLIENTE,
+    }),
+    db.mensajePreparado.findMany({
+      where: { eliminado: false, enviadoEn: null }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
+      include: { cliente: { select: { id: true, nombre: true, contacto: true, email: true, telefono: true } } },
+    }),
+    db.cliente.findMany({
+      where: { eliminado: false, notaResuelta: false, notaPendiente: { not: null } },
+      select: { id: true, nombre: true, notaPendiente: true }, orderBy: { nombre: 'asc' },
+    }),
+    db.cliente.findMany({
+      where: { eliminado: false, activo: true, preferenciaFactura: 'POR_CONFIRMAR' },
+      select: { id: true, nombre: true }, orderBy: { nombre: 'asc' },
+    }),
+  ]);
+  const d = finanzas?.deposito || {};
+  const datos = {
+    cuentas,
+    porEmitir: porEmitir.map(conCliente),
+    mensajes,
+    clientesConNota: clientesConNota.filter((c) => c.notaPendiente.trim()),
+    clientesPorConfirmar,
+    depositoCompleto: !!(d.banco && d.numeroCuenta && d.aNombreDe),
+    tipoCambioConfigurado,
+    ahora,
+  };
+  return {
+    items: armarPendientes(datos),
+    agenda: armarAgenda({ cuentas, emisiones: emisiones.map(conCliente), ahora }),
+  };
+}

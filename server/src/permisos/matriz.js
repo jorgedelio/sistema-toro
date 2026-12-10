@@ -16,6 +16,8 @@ export const OBJETOS = [
   'costo', 'oportunidad', 'cotizacion', 'plantilla', 'produccion', 'pauta',
   'campania', 'reporte', 'alerta', 'nota', 'log', 'buscar', 'ia', 'papelera',
   'config', 'usuario', 'sistema', 'automatizacion',
+  // bandeja: pendientes del TORO Backoffice (cada ítem filtra además por capacidad)
+  'bandeja',
   // bi: consultas del servidor MCP (BI conversacional). Palanca INDEPENDIENTE
   // de 'reporte': conceder BI a un colaborador no implica darle la reportería
   // consolidada, y viceversa. Tres ejes ortogonales: acceso a bi / acceso por
@@ -37,6 +39,7 @@ export const OBJETO_POR_RUTA = {
   automatizaciones: 'automatizacion',
   cobranza: 'cuotaPago', // vistas de cobro sobre las cuentas por cobrar
   mensajes: 'cuotaPago', // mensajes preparados de la cobranza
+  pendientes: 'bandeja',
 };
 
 /**
