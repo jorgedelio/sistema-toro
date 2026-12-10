@@ -856,3 +856,21 @@ model ApiKeyMcp {
   fechaEliminacion DateTime?
   eliminadoPor     String?
 }
+
+// Fase 6: importación del TORO Backoffice (scripts/importar-backoffice.js).
+// Una fila por registro del origen: a qué fila de Sistema Toro fue a parar y la
+// huella de lo que se escribió. Re-importar compara la huella: igual = no toca
+// nada; distinta = el Backoffice cambió y se actualiza. Sin soft delete (índice).
+model MapeoImportacion {
+  id            Int      @id @default(autoincrement())
+  origenTabla   String   // clientes | proveedores | fijos | recurrentes | cxc | cxp | mensajes | cfg | cuentas | reglas | eventos | …
+  origenId      String   // id en el Backoffice (el N.º de la cuenta, D15)
+  modelo        String   // Cliente | Colaborador | GastoFijo | Proyecto | CuotaPago | CobroCuota | Costo | …
+  destinoId     Int?     // null si el destino no es una fila (configuración, archivo en R2)
+  huella        String
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @default(now()) @updatedAt
+
+  @@unique([origenTabla, origenId])
+  @@index([modelo, destinoId])
+}

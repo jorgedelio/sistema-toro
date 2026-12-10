@@ -13,7 +13,8 @@
     "db:seed": "node prisma/seed.js",
     "migrar:archivos": "node prisma/migrar-archivos-r2.js",
     "cuotas:normalizar": "node scripts/normalizar-cuotas.js",
-    "fijos:convertir": "node scripts/convertir-fijos.js"
+    "fijos:convertir": "node scripts/convertir-fijos.js",
+    "importar:backoffice": "node scripts/importar-backoffice.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

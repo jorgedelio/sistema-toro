@@ -25,10 +25,18 @@ function* mesesEntre(inicio, fin) {
 //
 // D1 (Fase 2D): con FINANZAS_CICLO_ENABLED encendido no hace nada: los fees
 // los genera mes a mes la regla fee-recurrente (services/fees.js).
+//
+// Fase 6: los fees importados del TORO Backoffice NO se pregeneran. Siguen su
+// semántica (una cuenta por mes, en su fecha): mientras el Backoffice opere en
+// paralelo (D18) sus cuentas llegan con el re-import; tras el corte las genera
+// fee-recurrente. Pregenerarlos duplicaría el ingreso.
 export async function generarCuotasRecurrentes() {
   if (cicloFinancieroHabilitado()) return;
+  const importados = (await prisma.mapeoImportacion.findMany({
+    where: { origenTabla: 'recurrentes', destinoId: { not: null } }, select: { destinoId: true },
+  })).map((m) => m.destinoId);
   const recurrentes = await prisma.proyecto.findMany({
-    where: { tipo: 'RECURRENTE', estado: 'ACTIVO' },
+    where: { tipo: 'RECURRENTE', estado: 'ACTIVO', ...(importados.length ? { id: { notIn: importados } } : {}) },
     include: { cliente: { select: { preferenciaFactura: true } } },
   });
   const horizonte = new Date(new Date().getFullYear(), 11, 31); // 31 dic del año actual
