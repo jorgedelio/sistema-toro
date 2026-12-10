@@ -6,10 +6,36 @@ import { obtenerConfig } from '../services/config.js';
 import { softDelete } from '../utils/softDelete.js';
 import { idEmpresaUnica } from '../services/empresa.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
+import multer from 'multer';
+import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
+import { requiereCapacidad, exigirCapacidad } from '../permisos/capacidades.js';
+import {
+  datosBackoffice, camposQueCambian, nombreDuplicado, tipoImagenPorFirma, CAMPOS_CONFIG, CAMPOS_MARCA,
+} from '../services/clientes.js';
 
 const r = Router();
 
-const CAMPOS_CLIENTE = ['nombre', 'contacto', 'email', 'telefono', 'nit', 'notas', 'activo'];
+const CAMPOS_CLIENTE = ['nombre', 'contacto', 'email', 'telefono', 'nit', 'notas', 'activo', ...CAMPOS_CONFIG, ...CAMPOS_MARCA];
+
+// Logo del cliente (imagen de cobro): PNG/JPG/WebP hasta 3 MB, firma validada.
+const MAX_LOGO = 3 * 1024 * 1024;
+const MIME_LOGO = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const subidaLogo = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_LOGO },
+  fileFilter: (req, file, cb) => {
+    if (Object.values(MIME_LOGO).includes(file.mimetype)) return cb(null, true);
+    cb(Object.assign(new Error('Formato no permitido: usa PNG, JPG o WebP'), { status: 400 }));
+  },
+});
+
+// El manejador global anuncia 10 MB; acá el límite es 3 MB y el mensaje lo dice.
+const recibirLogo = (req, res, next) => subidaLogo.single('logo')(req, res, (err) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'El logo supera el límite de 3 MB' });
+  next(err);
+});
+
+const errorNombreRepetido = () => Object.assign(new Error('Ya existe un cliente con ese nombre'), { status: 409 });
 
 r.get('/', ah(async (req, res) => {
   const where = {};
@@ -48,7 +74,7 @@ r.get('/exportar', ah(async (req, res) => {
 // Importar en bulk. Detecta formato nativo o el CSV de HubSpot (Companies) por
 // las columnas ("Nombre de la empresa" es el nombre del cliente en HubSpot).
 // La empresa es siempre la única (una columna empresaId se ignora).
-r.post('/importar', ah(async (req, res) => {
+r.post('/importar', requiereCapacidad('clientes'), ah(async (req, res) => {
   const lista = Array.isArray(req.body) ? req.body : (Array.isArray(req.body?.clientes) ? req.body.clientes : []);
   if (!lista.length) return res.status(400).json({ error: 'No se recibieron clientes' });
 
@@ -166,25 +192,96 @@ r.get('/:id/resumen', ah(async (req, res) => {
   });
 }));
 
-r.post('/', ah(async (req, res) => {
-  const { nombre, contacto, email, telefono, nit, notas } = req.body;
+// Alta: capacidad `clientes` (Backoffice: nuevoCliente). Incluye los datos de
+// facturación y marca; el nombre no puede repetirse (sin acentos ni mayúsculas).
+r.post('/', requiereCapacidad('clientes'), ah(async (req, res) => {
+  const { contacto, email, telefono, nit, notas } = req.body;
+  const nombre = String(req.body.nombre ?? '').trim();
+  if (!nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
+  const extra = datosBackoffice(req.body);
+  if (await nombreDuplicado(prisma, nombre)) throw errorNombreRepetido();
   const cliente = await prisma.cliente.create({
-    data: { empresaId: await idEmpresaUnica(), nombre, contacto, email, telefono, nit, notas },
+    data: { empresaId: await idEmpresaUnica(), nombre, contacto, email, telefono, nit, notas, ...extra },
   });
   logDesdeReq(req, { accion: 'CREAR', entidadTipo: 'CLIENTE', entidadId: cliente.id, entidadNombre: cliente.nombre });
   res.status(201).json(cliente);
 }));
 
+// Edición. Los datos de siempre, como hoy. De los campos del Backoffice, solo
+// se exige capacidad para los que CAMBIAN: facturación, crédito, paquete y
+// nota → `config` (Gerencia); marca de la imagen y contenido → `clientes`.
 r.put('/:id', ah(async (req, res) => {
-  const { nombre, contacto, email, telefono, nit, notas, activo } = req.body;
-  const antes = await prisma.cliente.findUnique({ where: { id: Number(req.params.id) } });
+  const id = Number(req.params.id);
+  const { contacto, email, telefono, nit, notas, activo } = req.body;
+  const antes = await prisma.cliente.findFirst({ where: { id, eliminado: false } });
+  if (!antes) return res.status(404).json({ error: 'Cliente no encontrado' });
+  const extra = datosBackoffice(req.body);
+  if (camposQueCambian(extra, antes, CAMPOS_CONFIG).length) exigirCapacidad(req.usuario, 'config');
+  if (camposQueCambian(extra, antes, CAMPOS_MARCA).length) exigirCapacidad(req.usuario, 'clientes');
+  let nombre;
+  if (req.body.nombre !== undefined) {
+    nombre = String(req.body.nombre ?? '').trim();
+    if (!nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
+    if (nombre !== antes.nombre && await nombreDuplicado(prisma, nombre, id)) throw errorNombreRepetido();
+  }
   const cliente = await prisma.cliente.update({
-    where: { id: Number(req.params.id) },
-    data: { nombre, contacto, email, telefono, nit, notas, activo },
+    where: { id },
+    data: { nombre, contacto, email, telefono, nit, notas, activo, ...extra },
   });
   const diff = diffCampos(antes, cliente, CAMPOS_CLIENTE);
   logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'CLIENTE', entidadId: cliente.id, entidadNombre: cliente.nombre, valorAntes: diff?.antes, valorDespues: diff?.despues });
   res.json(cliente);
+}));
+
+// ── Logo (imagen de cobro) ──
+// Se sirve por el API (mismo origen) para que el canvas de la imagen de cobro
+// no quede «contaminado» y pueda copiarse/descargarse.
+r.post('/:id/logo', requiereCapacidad('clientes'), recibirLogo, ah(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!req.file) return res.status(400).json({ error: 'No se recibió ninguna imagen' });
+  const tipo = tipoImagenPorFirma(req.file.buffer);
+  if (!tipo) return res.status(400).json({ error: 'El archivo no es una imagen PNG, JPG o WebP válida' });
+  const cliente = await prisma.cliente.findFirst({ where: { id, eliminado: false }, select: { id: true, nombre: true, logo: true } });
+  if (!cliente) return res.status(404).json({ error: 'Cliente no encontrado' });
+
+  let valor;
+  if (r2Disponible()) {
+    valor = `clientes/${id}/logo-${Date.now()}.${tipo}`;
+    await subirArchivo({ buffer: req.file.buffer, contentType: MIME_LOGO[tipo], clave: valor });
+  } else {
+    // Sin R2 (desarrollo): data URL, igual que la foto de perfil
+    valor = `data:${MIME_LOGO[tipo]};base64,${req.file.buffer.toString('base64')}`;
+  }
+  if (cliente.logo && !cliente.logo.startsWith('data:') && r2Disponible()) eliminarArchivo(cliente.logo).catch(() => {});
+  await prisma.cliente.update({ where: { id }, data: { logo: valor } });
+  logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'CLIENTE', entidadId: id, entidadNombre: cliente.nombre, valorDespues: { logo: 'actualizado' } });
+  res.status(201).json({ ok: true });
+}));
+
+r.delete('/:id/logo', requiereCapacidad('clientes'), ah(async (req, res) => {
+  const id = Number(req.params.id);
+  const cliente = await prisma.cliente.findFirst({ where: { id, eliminado: false }, select: { nombre: true, logo: true } });
+  if (!cliente) return res.status(404).json({ error: 'Cliente no encontrado' });
+  if (cliente.logo && !cliente.logo.startsWith('data:') && r2Disponible()) eliminarArchivo(cliente.logo).catch(() => {});
+  await prisma.cliente.update({ where: { id }, data: { logo: null } });
+  logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'CLIENTE', entidadId: id, entidadNombre: cliente.nombre, valorDespues: { logo: 'quitado' } });
+  res.json({ ok: true });
+}));
+
+r.get('/:id/logo', ah(async (req, res) => {
+  const cliente = await prisma.cliente.findFirst({ where: { id: Number(req.params.id), eliminado: false }, select: { logo: true } });
+  const valor = cliente?.logo;
+  if (!valor) return res.status(404).json({ error: 'Sin logo' });
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  if (valor.startsWith('data:')) {
+    const m = /^data:(.+?);base64,(.*)$/s.exec(valor);
+    res.setHeader('Content-Type', m ? m[1] : 'application/octet-stream');
+    return res.send(Buffer.from(m ? m[2] : '', 'base64'));
+  }
+  if (!r2Disponible()) return res.status(503).json({ error: 'El almacenamiento de archivos (R2) no está configurado' });
+  const { body, contentType } = await descargarArchivo(valor);
+  res.setHeader('Content-Type', contentType);
+  body.pipe(res);
 }));
 
 // Cambio rápido de estado activo/inactivo (toggle de la tabla)

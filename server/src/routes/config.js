@@ -4,7 +4,8 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
 import { ah } from '../middleware/errores.js';
 import { requiereAdmin } from '../middleware/auth.js';
-import { obtenerConfig } from '../services/config.js';
+import { obtenerConfig, configPublica, obtenerFinanzas, MENSAJE_EQUIPO_DEFAULT } from '../services/config.js';
+import { tieneCapacidad, requiereCapacidad } from '../permisos/capacidades.js';
 import { smtpConfigurado, sendEmailAdmin } from '../services/email.js';
 import { buildEmailTemplate } from '../services/emailTemplate.js';
 import { obtenerPrefs, guardarPrefs, enviarCorreoPrueba } from '../services/notificaciones.js';
@@ -53,7 +54,7 @@ r.post('/notificaciones/prueba', requiereAdmin, ah(async (req, res) => {
 r.get('/', ah(async (req, res) => {
   // permisosGranulares: estado del flag (booleano no sensible) para que la UI
   // muestre el aviso informativo cuando la capa granular está apagada.
-  res.json({ ...(await obtenerConfig()), permisosGranulares: granularesActivos() });
+  res.json({ ...configPublica(await obtenerConfig()), permisosGranulares: granularesActivos() });
 }));
 
 r.put('/', requiereAdmin, ah(async (req, res) => {
@@ -67,7 +68,60 @@ r.put('/', requiereAdmin, ah(async (req, res) => {
       });
     }
   }
-  res.json(await obtenerConfig());
+  res.json(configPublica(await obtenerConfig()));
+}));
+
+// ── Finanzas: parámetros del TORO Backoffice ──
+// Lectura para cualquier sesión; los datos de depósito solo con `cobrar` o
+// `config` (el resto recibe deposito: null y si están completos). Escritura
+// con `config` (Gerencia).
+r.get('/finanzas', ah(async (req, res) => {
+  const f = await obtenerFinanzas();
+  const d = f.deposito;
+  const depositoCompleto = !!(d.banco && d.numeroCuenta && d.aNombreDe);
+  const veDeposito = tieneCapacidad(req.usuario, 'cobrar') || tieneCapacidad(req.usuario, 'config');
+  res.json({ ...f, deposito: veDeposito ? d : null, depositoCompleto, mensajeEquipoDefault: MENSAJE_EQUIPO_DEFAULT });
+}));
+
+const LIMITES_TEXTO = {
+  cobroWhatsapp: 30, mensajeEquipo: 500, cobroBanco: 80, cobroTipoCuenta: 40, cobroNumeroCuenta: 40, cobroANombreDe: 120,
+};
+
+r.put('/finanzas', requiereCapacidad('config'), ah(async (req, res) => {
+  const b = req.body || {};
+  const escribir = {};
+  const numero = (campo, clave, min, max, entero = false) => {
+    if (b[campo] === undefined) return;
+    const v = Number(b[campo]);
+    if (b[campo] === '' || !Number.isFinite(v) || v < min || v > max || (entero && !Number.isInteger(v))) {
+      throw Object.assign(new Error(`Valor inválido para ${campo}: debe estar entre ${min} y ${max}`), { status: 400 });
+    }
+    escribir[clave] = String(v);
+  };
+  numero('umbralAprobacion', 'umbralAprobacion', 0, 10_000_000);
+  numero('minimoCaja', 'umbralCaja', 0, 100_000_000);
+  numero('diasCreditoDefault', 'diasCreditoDefault', 0, 120, true);
+  const texto = { cobroWhatsapp: b.cobroWhatsapp, mensajeEquipo: b.mensajeEquipo, ...(b.deposito ? {
+    cobroBanco: b.deposito.banco, cobroTipoCuenta: b.deposito.tipoCuenta,
+    cobroNumeroCuenta: b.deposito.numeroCuenta, cobroANombreDe: b.deposito.aNombreDe,
+  } : {}) };
+  for (const [clave, valor] of Object.entries(texto)) {
+    if (valor === undefined) continue;
+    const t = String(valor ?? '').trim();
+    if (t.length > LIMITES_TEXTO[clave]) {
+      return res.status(400).json({ error: `Texto demasiado largo (${clave}: máximo ${LIMITES_TEXTO[clave]} caracteres)` });
+    }
+    escribir[clave] = t;
+  }
+  for (const [clave, valor] of Object.entries(escribir)) {
+    await prisma.configuracion.upsert({ where: { clave }, update: { valor }, create: { clave, valor } });
+  }
+  // El número de cuenta no se escribe en la bitácora: solo que cambió.
+  const registro = { ...escribir };
+  if ('cobroNumeroCuenta' in registro) registro.cobroNumeroCuenta = registro.cobroNumeroCuenta ? '(actualizado)' : '(vacío)';
+  logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'SISTEMA', entidadNombre: 'Configuración financiera', valorDespues: registro });
+  const f = await obtenerFinanzas();
+  res.json({ ...f, depositoCompleto: !!(f.deposito.banco && f.deposito.numeroCuenta && f.deposito.aNombreDe), mensajeEquipoDefault: MENSAJE_EQUIPO_DEFAULT });
 }));
 
 // ── Gestión de usuarios (solo admin) ──

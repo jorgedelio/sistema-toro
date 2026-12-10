@@ -14,7 +14,7 @@
 export const CAMPOS_FINANCIEROS = new Set([
   // montos y valores
   'monto', 'valorTotal', 'valorEstimado', 'precioUnitario', 'total', 'presupuesto',
-  'tarifa', 'margenObjetivo', 'umbralCaja',
+  'tarifa', 'margenObjetivo', 'umbralCaja', 'umbralAprobacion', 'minimoCaja',
   // pauta / marketing
   'ventas', 'comision', 'meta',
   // payloads calculados (utilidad de proyecto, kpis, reportes)
