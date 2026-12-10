@@ -11,3 +11,17 @@ client/.impeccable/critique/
 client/.impeccable/live/
 graphify-out/
 graphify-out/
+
+# Datos del TORO Backoffice (exportación y código de referencia): NUNCA al repo.
+# Contienen datos de clientes, montos, hashes y el número de cuenta de Toro.
+toro-backoffice-export/
+torito-codigo/
+export-torito-*/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+dump.sql
+importacion-*/
+importacion-*.json
