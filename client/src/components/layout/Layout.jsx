@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock,
+  UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock, Landmark, CreditCard,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -42,6 +42,11 @@ const SECCIONES = [
     // Aprobaciones: solo Gerencia (`aprobar`), con los gastos por aprobar como contador
     { a: '/aprobaciones', nombre: 'Aprobaciones', Icono: BadgeCheck, capacidad: 'aprobar' },
     { a: '/proveedores', nombre: 'Proveedores', Icono: Truck },
+  ]},
+  { titulo: 'Tesorería', enlaces: [
+    { a: '/bancos', nombre: 'Bancos', Icono: Landmark },
+    // Estados de cuenta: documentos bancarios, solo quien paga
+    { a: '/tarjeta', nombre: 'Tarjeta empresarial', Icono: CreditCard, capacidad: 'pagar' },
   ]},
   { titulo: 'Comercial', enlaces: [
     { a: '/contactos', nombre: 'Contactos', Icono: UserRound },

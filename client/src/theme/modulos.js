@@ -4,7 +4,7 @@
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Boxes, Megaphone, BarChart2, LineChart, PieChart,
-  Sparkles, Settings, Trash2, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock,
+  Sparkles, Settings, Trash2, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock, Landmark, CreditCard,
 } from 'lucide-react';
 
 export const MODULOS = {
@@ -18,6 +18,8 @@ export const MODULOS = {
   '/costos':        { nombre: 'Cuentas por pagar', Icono: Receipt },
   '/aprobaciones':  { nombre: 'Aprobaciones',  Icono: BadgeCheck },
   '/gastos-fijos':  { nombre: 'Gastos fijos',  Icono: CalendarClock },
+  '/bancos':        { nombre: 'Bancos',        Icono: Landmark },
+  '/tarjeta':       { nombre: 'Tarjeta empresarial', Icono: CreditCard },
   '/colaboradores': { nombre: 'Equipo',        Icono: UserCheck },
   '/proveedores':   { nombre: 'Proveedores',   Icono: Truck },
   '/contactos':     { nombre: 'Contactos',     Icono: Users },

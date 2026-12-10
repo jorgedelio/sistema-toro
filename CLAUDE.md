@@ -87,6 +87,7 @@ client/src/
 - Archivos de reglas/acciones/tools en kebab-case (`recordatorio-cotizacion.js`); componentes React en PascalCase (`KpiCard.jsx`); páginas = nombre del módulo.
 - "Cuentas por cobrar" (antes "Facturas"; ruta `/facturas`) en la UI = modelo `CuotaPago` (las cuotas del plan de pagos SON las cuentas; no existe un modelo Factura). Cobros totales o parciales = `CobroCuota` (anular = soft delete); la lógica vive en `services/cuentasCobrar.js`.
 - "Cuentas por pagar" en la UI (ruta `/costos`) = modelo `Costo` con `estadoPago` (POR_APROBAR → APROBADA | RECHAZADA; APROBADA con factura → PAGADA; lógica en `services/cuentasPagar.js`). Solo «Registrar gasto» crea POR_APROBAR; lo demás (costos directos, asignaciones de producción) nace PAGADA. Un gasto RECHAZADA no cuenta como costo en reportes. Los `GastoFijo` (`/gastos-fijos`, `services/gastosFijos.js`) generan cada mes su cuenta APROBADA (regla `gastos-fijos`, única por `[gastoFijoId, mes]`); en reportes un fijo activo cuenta como costo FIJO MENSUAL desde `desde` y sus cuentas generadas no se suman aparte (`costosConFijos`). Aprobar = capacidad `aprobar`; anotar factura y pagar = `pagar`.
+- Tesorería (`/bancos`, `services/tesoreria.js`): `CuentaBancaria` (la `principal` da los datos de depósito de la imagen de cobro; su `numero` solo sale con `cobrar`/`config`) y `MovimientoBancario`, que ajusta el saldo de su cuenta y concilia la regla `conciliacion` (a7: cobra/paga lo que coincide, sugiere con varias candidatas, alerta si sale dinero de un gasto por aprobar o sin factura). Las alertas `persistente` no las borra la campana: se quedan hasta resolverse. El flujo de 8 semanas (`cargarFlujo`) parte del saldo capturado de los bancos; sin él no se proyecta (regla `flujo-caja`, a8).
 - Estados derivados no se almacenan: `VENCIDA` = `PENDIENTE` con vencimiento pasado (se deriva al leer, en server y client por igual).
 - `cobrado` y `saldo` de una cuenta tampoco se almacenan: salen de sus `CobroCuota` activos. Al saldarse se sigue escribiendo `estado = PAGADA` + `fechaPago` (reportes, reglas y MCP leen eso); «marcar pagada» = cobrar el saldo, «deshacer pago» = anular los cobros.
 
@@ -160,6 +161,7 @@ Las claves viven SOLO en las variables de Railway / Cloudflare Pages — nunca h
 ## Deuda y decisiones conocidas (no "arreglar" sin preguntar)
 
 - `avisoVencidaEnviado` / `avisoSeguimiento` (schema): columnas congeladas, dedupe migrado al ledger. TODO drop futuro.
+- Claves `cobro*` de `Configuracion` (banco, tipo, número, titular): congeladas desde la Fase 4; los datos de depósito viven en la cuenta bancaria principal y esas claves solo son respaldo si no hay principal. TODO drop futuro.
 - Hitos de fin-proyecto: bell ≤30/≤60 días y email 7/30 conviven a propósito (paridad). TODO(v2) consolidar.
 - Row-level inerte por empresa única. Si se reactivara el recorte por empresa, Nota/LogActividad quedarían NEGADOS a usuarios restringidos (polimórficos, TODO v2 del row-level).
 - Campos personalizados: propuesta ARCHIVADA (no implementar sin decisión del dueño; diseño cerrado: columna JSON, fail-closed en `limpiarFinanciero`).
