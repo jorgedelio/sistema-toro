@@ -47,11 +47,15 @@ const saldo = (f) => Number(f.saldo);
 // Concepto sin el mes final («Fee — marzo 2026» → «Fee»)
 const sinMes = (s) => String(s).replace(/\s*[—–-]\s*[a-záéíóúñ]+( de)? \d{4}$/i, '');
 
-// Fecha GT (medianoche de Guatemala) → «día mes» y días desde hoy.
+// «Hoy» es el día de Guatemala (UTC-6). Un vencimiento, en cambio, es un día
+// de calendario: se guarda a medianoche UTC (capturado a mano) o a medianoche
+// GT (06:00Z, recurrentes) y en ambos casos su fecha UTC es el día correcto
+// (igual que fechaDia en utils/formato). Pasarlo a GT lo corría un día atrás.
 const OFFSET_GT = 6 * 3600000;
 const diaGT = (f) => { const d = new Date(new Date(f).getTime() - OFFSET_GT); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
-const fmt = (f) => new Date(diaGT(f) + 12 * 3600000).toLocaleDateString('es-GT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dias = (f, hoy) => Math.round((diaGT(f) - diaGT(hoy)) / 864e5);
+const diaCuenta = (f) => { const d = new Date(f); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+const fmt = (f) => new Date(diaCuenta(f) + 12 * 3600000).toLocaleDateString('es-GT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dias = (f, hoy) => Math.round((diaCuenta(f) - diaGT(hoy)) / 864e5);
 const textoVence = (f, hoy) => { const n = dias(f, hoy); return n < 0 ? `venció ${fmt(f)}` : n === 0 ? 'vence hoy' : `vence ${fmt(f)}`; };
 const mesDe = (hoy) => new Date(diaGT(hoy) + 12 * 3600000).toLocaleDateString('es-GT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
