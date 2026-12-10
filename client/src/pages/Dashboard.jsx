@@ -156,7 +156,9 @@ const filtrosGuardados = () => {
   try { return JSON.parse(localStorage.getItem(CLAVE_FILTROS) || 'null'); } catch { return null; }
 };
 
-export default function Dashboard() {
+// `embebido`: dentro del Tablero (Fase 5, D12) va como sección «Por período»,
+// con sus filtros, bajo los indicadores de hoy.
+export default function Dashboard({ embebido = false }) {
   const { SUP, EJE, COLORES, grid, eje, cursor, anim } = useChartTheme();
   const COLOR = coloresIngreso(COLORES);
   const qc = useQueryClient();
@@ -295,9 +297,19 @@ export default function Dashboard() {
 
   return (
     <div>
-      <Titulo descripcion={`${textoPeriodo} · ingresos, cobros y salud financiera, consolidados en GTQ.`} accion={filtros}>
-        Dashboard
-      </Titulo>
+      {embebido ? (
+        <header className="flex flex-wrap items-end justify-between gap-3 mt-10 mb-4">
+          <div className="min-w-0">
+            <h2 className="!text-lg !font-semibold !leading-snug">Por período</h2>
+            <p className="text-sm text-tg-muted">{textoPeriodo} · ingresos, cobros y salud financiera, consolidados en GTQ.</p>
+          </div>
+          <div className="tg-vista-acciones">{filtros}</div>
+        </header>
+      ) : (
+        <Titulo descripcion={`${textoPeriodo} · ingresos, cobros y salud financiera, consolidados en GTQ.`} accion={filtros}>
+          Dashboard
+        </Titulo>
+      )}
 
       {isError ? <DashboardError onReintentar={reintentar} /> : (isLoading || !k) ? <DashboardSkeleton /> : (
         <div className="grid gap-3 lg:grid-cols-3">

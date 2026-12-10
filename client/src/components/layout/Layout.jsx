@@ -12,10 +12,11 @@ import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
   UserRound, Menu, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock, Landmark, CreditCard,
+  Home, Calculator, CalendarDays, Coins,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
-import { consultaPendientes } from '../../pages/Bandeja';
+import { consultaPendientes } from '../pendientes/Pendientes';
 
 // Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca el
 // marcador de SidebarSpotlight; los íconos son neutros (sin color por módulo).
@@ -24,8 +25,9 @@ import { consultaPendientes } from '../../pages/Bandeja';
 // cifra junto al nombre: la usa la Bandeja con sus pendientes.
 const SECCIONES = [
   { titulo: 'General', enlaces: [
-    { a: '/', nombre: 'Dashboard', Icono: LayoutDashboard },
+    { a: '/', nombre: 'Inicio', Icono: Home },
     { a: '/bandeja', nombre: 'Bandeja', Icono: Inbox },
+    { a: '/tablero', nombre: 'Tablero', Icono: LayoutDashboard },
   ]},
   { titulo: 'ERP', enlaces: [
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
@@ -59,6 +61,9 @@ const SECCIONES = [
     { a: '/graficas', nombre: 'Gráficas', Icono: LineChart },
   ]},
   { titulo: 'Inteligencia', enlaces: [
+    { a: '/ingresos', nombre: 'Ingresos por cliente', Icono: Coins },
+    { a: '/presupuesto', nombre: 'Presupuesto', Icono: Calculator },
+    { a: '/calendario-fiscal', nombre: 'Calendario fiscal', Icono: CalendarDays },
     { a: '/reportes', nombre: 'Reportes', Icono: PieChart },
     { a: '/asistente', nombre: 'Asistente IA', Icono: Sparkles },
   ]},

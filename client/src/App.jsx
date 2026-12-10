@@ -5,7 +5,11 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import CrearContrasena from './pages/CrearContrasena';
-import Dashboard from './pages/Dashboard';
+import Inicio from './pages/Inicio';
+import Tablero from './pages/Tablero';
+import Presupuesto from './pages/Presupuesto';
+import CalendarioFiscal from './pages/CalendarioFiscal';
+import IngresosCliente from './pages/IngresosCliente';
 import Clientes from './pages/Clientes';
 import ClienteFicha from './pages/ClienteFicha';
 import Colaboradores from './pages/Colaboradores';
@@ -60,7 +64,11 @@ export default function App() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tablero" element={<Tablero />} />
+        <Route path="/presupuesto" element={<Presupuesto />} />
+        <Route path="/calendario-fiscal" element={<CalendarioFiscal />} />
+        <Route path="/ingresos" element={<IngresosCliente />} />
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/clientes/:id" element={<ClienteFicha />} />
         <Route path="/colaboradores" element={<Colaboradores />} />

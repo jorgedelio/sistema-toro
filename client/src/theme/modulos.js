@@ -5,10 +5,15 @@ import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Boxes, Megaphone, BarChart2, LineChart, PieChart,
   Sparkles, Settings, Trash2, Truck, HandCoins, Workflow, Inbox, Repeat, BadgeCheck, CalendarClock, Landmark, CreditCard,
+  Home, Calculator, CalendarDays, Coins,
 } from 'lucide-react';
 
 export const MODULOS = {
-  '/':              { nombre: 'Dashboard',     Icono: LayoutDashboard },
+  '/':              { nombre: 'Inicio',        Icono: Home },
+  '/tablero':       { nombre: 'Tablero',       Icono: LayoutDashboard },
+  '/ingresos':      { nombre: 'Ingresos por cliente', Icono: Coins },
+  '/presupuesto':   { nombre: 'Presupuesto',   Icono: Calculator },
+  '/calendario-fiscal': { nombre: 'Calendario fiscal', Icono: CalendarDays },
   '/bandeja':       { nombre: 'Bandeja',       Icono: Inbox },
   '/fees':          { nombre: 'Fees recurrentes', Icono: Repeat },
   '/clientes':      { nombre: 'Clientes',      Icono: Users },
