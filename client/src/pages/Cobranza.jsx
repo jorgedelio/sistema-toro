@@ -6,43 +6,115 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { dinero } from '../utils/formato';
 import { ivaDeSaldo } from '../utils/fiscal';
-import { Copy, Download, MessageSquareText, Palette, ListChecks } from 'lucide-react';
-import { Titulo, Badge, Cargando, Vacio, Aviso } from '../components/ui/Basicos';
+import { Copy, Download, MessageSquareText, Palette, ListChecks, FileStack } from 'lucide-react';
+import { Titulo, Badge, Cargando, Vacio, Aviso, Segmentado } from '../components/ui/Basicos';
+import { usePersistedState } from '../hooks/usePersistedState';
+import SecuenciaCobranza from '../components/cobro/SecuenciaCobranza';
+import { MensajesPreparados, useRefrescarCobranza } from '../components/cobro/Mensajes';
 import {
   useFinanzasCobro, useLogoImagen, useAccionesImagen, LienzoCobro, ModalImagenCobro, monedaUnica,
 } from '../components/cobro/ImagenCobro';
 
-// Cobranza (TORO Backoffice). Hoy: Imágenes de cobro. La secuencia de
-// recordatorios y los mensajes preparados llegan en la Fase 2B.
-// TODO(backoffice F2B): pestañas Mensajes y Estados de cuenta.
+// Cobranza (TORO Backoffice): pestaña «Secuencia y mensajes» (recordatorios
+// −3/0/+7/+15/+30, «Recordar ahora», estados de cuenta y mensajes preparados)
+// y pestaña «Imágenes de cobro».
 const mesActual = () => new Date().toLocaleDateString('es-GT', { month: 'long', year: 'numeric' });
-// Día calendario de Guatemala (UTC-6, sin horario de verano).
-const diaGT = (ms) => Math.floor((ms - 6 * 3600000) / 86400000);
-const vencida = (f) => diaGT(new Date(f).getTime()) < diaGT(Date.now());
+// Hoy = día de Guatemala (UTC-6); el vencimiento es un día de calendario: su
+// fecha UTC (medianoche UTC o GT según cómo se capturó; ver dibujoCobro.js).
+const hoyGT = () => Math.floor((Date.now() - 6 * 3600000) / 86400000);
+const vencida = (f) => Math.floor(new Date(f).getTime() / 86400000) < hoyGT();
 
 function Paso({ n }) {
   return <span aria-hidden="true" className="inline-grid place-items-center w-7 h-7 rounded-full bg-tg-primary text-tg-primary-ink text-sm font-semibold shrink-0">{n}</span>;
 }
 
+const PESTANAS = [
+  { valor: 'secuencia', etiqueta: 'Secuencia y mensajes' },
+  { valor: 'imagenes', etiqueta: 'Imágenes de cobro' },
+];
+
 export default function Cobranza() {
+  const { puede } = useAuth();
+  const toast = useToast();
+  const refrescar = useRefrescarCobranza();
+  const [pestana, setPestana] = usePersistedState('cobranza.pestana', 'secuencia');
+  const estados = useMutation({
+    mutationFn: () => api.post('/cobranza/estados-cuenta').then((r) => r.data),
+    onSuccess: (d) => { toast(d.aviso); refrescar(); },
+    onError: (e) => toast(mensajeError(e), 'error'),
+  });
+
+  if (!puede('cobrar')) return <Vacio>Tu rol no permite ver la cobranza.</Vacio>;
+
+  const enSecuencia = pestana !== 'imagenes';
+  return (
+    <div>
+      <Titulo
+        accion={enSecuencia && (
+          <button type="button" className="boton-secundario" disabled={estados.isPending} onClick={() => estados.mutate()}>
+            <FileStack aria-hidden="true" /> {estados.isPending ? 'Preparando…' : 'Preparar estados de cuenta'}
+          </button>
+        )}
+        descripcion={enSecuencia
+          ? 'Secuencia automática: −3 días y día 0 por correo · +7, +15 y +30 días por WhatsApp y correo. Cada mensaje queda listo aquí para copiar; nada se envía solo.'
+          : <>Las imágenes se arman solas con el mes actual (<strong>{mesActual()}</strong>) y lo que debe cada cliente. Solo copia la imagen y pégala en el chat de WhatsApp.</>}
+      >
+        Cobranza
+      </Titulo>
+      <div className="mb-5">
+        <Segmentado etiqueta="Vista de cobranza" opciones={PESTANAS} valor={enSecuencia ? 'secuencia' : 'imagenes'} onCambiar={setPestana} />
+      </div>
+      {enSecuencia ? <VistaSecuencia /> : <ImagenesDeCobro />}
+    </div>
+  );
+}
+
+// Estado del ciclo que prepara la secuencia (Automatizaciones).
+function EstadoCiclo() {
+  const { puede } = useAuth();
+  const { data } = useQuery({
+    queryKey: ['automatizaciones'],
+    queryFn: () => api.get('/automatizaciones').then((r) => r.data),
+  });
+  if (!data) return null;
+  const { automatico, ultimo } = data.ciclo;
+  const cuando = ultimo ? new Date(ultimo).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+  return (
+    <p className="text-sm text-tg-muted mb-3 flex flex-wrap items-center gap-2">
+      <Badge tono={automatico ? 'success' : 'warning'}>{automatico ? 'Ciclo diario activo' : 'Ciclo diario apagado'}</Badge>
+      <span>
+        {automatico ? 'Corre cada día desde las 6:00.' : 'En este servidor el ciclo no corre solo.'} Último ciclo: {cuando}.
+      </span>
+      <Link className="tg-enlace" to="/automatizaciones">{puede('ciclo') ? 'Ejecutar el ciclo en Automatizaciones' : 'Ver Automatizaciones'}</Link>
+    </p>
+  );
+}
+
+function VistaSecuencia() {
+  return (
+    <>
+      <EstadoCiclo />
+      <SecuenciaCobranza />
+      <h2 className="text-base font-semibold mt-8 mb-3">Mensajes preparados</h2>
+      <MensajesPreparados />
+    </>
+  );
+}
+
+function ImagenesDeCobro() {
   const { puede } = useAuth();
   const finanzas = useFinanzasCobro();
   const [modal, setModal] = useState(null);
   const { data: grupos, isLoading, error } = useQuery({
     queryKey: ['cobranza', 'imagenes'],
     queryFn: () => api.get('/cobranza/imagenes').then((r) => r.data),
-    enabled: puede('cobrar'),
   });
 
-  if (!puede('cobrar')) return <Vacio>Tu rol no permite ver la cobranza.</Vacio>;
   if (isLoading) return <Cargando />;
+  if (error) return <Aviso tono="danger">{mensajeError(error)}</Aviso>;
 
   return (
     <div>
-      <Titulo descripcion={<>Las imágenes se arman solas con el mes actual (<strong>{mesActual()}</strong>) y lo que debe cada cliente. Solo copia la imagen y pégala en el chat de WhatsApp.</>}>
-        Cobranza
-      </Titulo>
-      {error && <Aviso tono="danger" className="mb-3">{mensajeError(error)}</Aviso>}
 
       <section className="tarjeta p-4 mb-6" aria-labelledby="paso-deposito">
         <div className="flex flex-wrap items-center gap-3">

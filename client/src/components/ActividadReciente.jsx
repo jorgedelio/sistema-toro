@@ -22,6 +22,9 @@ function frase(log, noun) {
     case 'DESHACER_PAGO': return `revirtió el pago de ${log.entidadNombre || noun}`;
     case 'REGISTRAR_COBRO': return `registró un cobro de ${log.entidadNombre || noun}`;
     case 'ANULAR_COBRO': return `anuló un cobro de ${log.entidadNombre || noun}`;
+    case 'RECORDAR': return `preparó un recordatorio de ${log.entidadNombre || noun}`;
+    case 'PREPARAR_ESTADOS': return 'preparó los estados de cuenta';
+    case 'MENSAJE_ENVIADO': return `marcó enviado el ${log.entidadNombre || 'mensaje'}`;
     case 'SUBIR_ARCHIVO': return `subió un archivo a ${noun}`;
     case 'ELIMINAR_ARCHIVO': return `quitó un archivo de ${noun}`;
     default: return `actualizó ${noun}`;

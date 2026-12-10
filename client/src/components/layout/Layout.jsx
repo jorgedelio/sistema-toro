@@ -11,7 +11,7 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins,
+  UserRound, Menu, Truck, HandCoins, Workflow,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -27,7 +27,7 @@ const SECCIONES = [
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
     { a: '/proyectos', nombre: 'Proyectos', Icono: FolderKanban },
     { a: '/facturas', nombre: 'Cuentas por cobrar', Icono: FileText },
-    // Imágenes de cobro: llevan los datos de depósito → solo con la capacidad `cobrar`.
+    // Cobranza: secuencia, mensajes e imágenes (datos de depósito) → solo con `cobrar`.
     { a: '/cobranza', nombre: 'Cobranza', Icono: HandCoins, capacidad: 'cobrar' },
     { a: '/costos', nombre: 'Costos', Icono: Receipt },
     { a: '/colaboradores', nombre: 'Equipo', Icono: UserCheck },
@@ -47,6 +47,9 @@ const SECCIONES = [
   { titulo: 'Inteligencia', enlaces: [
     { a: '/reportes', nombre: 'Reportes', Icono: PieChart },
     { a: '/asistente', nombre: 'Asistente IA', Icono: Sparkles },
+  ]},
+  { titulo: 'Sistema', enlaces: [
+    { a: '/automatizaciones', nombre: 'Automatizaciones', Icono: Workflow },
   ]},
 ];
 
