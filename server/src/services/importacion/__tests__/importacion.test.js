@@ -6,7 +6,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 // node:sqlite solo existe con prefijo y Vite no lo reconoce como módulo nativo
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
-import { leerFuente, leerManifiesto } from '../fuente.js';
+import { leerFuente, leerManifiesto, TABLAS } from '../fuente.js';
+import { importarBackoffice } from '../importar.js';
 import * as T from '../transformar.js';
 import { textoReporte } from '../reporte.js';
 
@@ -240,5 +241,54 @@ describe('reporte', () => {
     expect(texto).toContain('✗ Por cobrar: Backoffice 10.50 · Sistema Toro 12');
     expect(texto).toContain('Crear · Cliente Café Inventado');
     expect(texto).toContain('Invitar a Ana');
+  });
+});
+
+describe('confirmar o deshacer', () => {
+  // db falsa: cualquier modelo responde vacío y $transaction registra si confirmó o deshizo
+  function dbFalsa() {
+    const estado = { confirmo: 0, deshizo: 0, escrituras: [] };
+    const vacio = { findMany: [], findFirst: null, findUnique: null, count: 0, aggregate: { _sum: {} }, groupBy: [] };
+    const modelo = (nombre) => new Proxy({}, {
+      get: (_, op) => async (args) => {
+        if (op in vacio) return vacio[op];
+        estado.escrituras.push(`${nombre}.${String(op)}`);
+        return { id: 1, count: 0, ...(args?.data || {}) };
+      },
+    });
+    const tx = new Proxy({}, { get: (_, m) => modelo(String(m)) });
+    const db = {
+      async $transaction(fn) {
+        try { const r = await fn(tx); estado.confirmo++; return r; } catch (e) { estado.deshizo++; throw e; }
+      },
+    };
+    return { db, estado };
+  }
+  const fuente = { tablas: Object.fromEntries(TABLAS.map((t) => [t, []])), usuarios: [] };
+  const correr = (aplicar, ok) => {
+    const { db, estado } = dbFalsa();
+    const verificar = async () => ({ ok, hoy: '2026-03-20', fallidos: ok ? 0 : 1, checks: [{ nombre: 'Por cobrar', backoffice: 10, sistema: ok ? 10 : 12, ok }] });
+    return importarBackoffice(db, fuente, { aplicar, ahora: new Date('2026-03-20T12:00:00Z'), deps: { empresaId: 1, r2: false, verificar } })
+      .then(({ reporte }) => ({ reporte, estado }));
+  };
+
+  it('con --aplicar y una verificación que no cuadra, deshace todo y lo reporta', async () => {
+    const { reporte, estado } = await correr(true, false);
+    expect(estado).toMatchObject({ confirmo: 0, deshizo: 1 });
+    expect(reporte).toMatchObject({ modo: 'real', rechazada: true, confirmada: false });
+    expect(textoReporte(reporte)).toContain('RECHAZADA');
+  });
+
+  it('con --aplicar y todo cuadrado, confirma', async () => {
+    const { reporte, estado } = await correr(true, true);
+    expect(estado).toMatchObject({ confirmo: 1, deshizo: 0 });
+    expect(reporte.confirmada).toBe(true);
+    expect(reporte.rechazada).toBeUndefined();
+  });
+
+  it('el simulacro deshace siempre, aunque cuadre', async () => {
+    const { reporte, estado } = await correr(false, true);
+    expect(estado).toMatchObject({ confirmo: 0, deshizo: 1 });
+    expect(reporte.confirmada).toBe(false);
   });
 });

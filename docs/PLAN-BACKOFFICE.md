@@ -588,6 +588,39 @@ Reglas comunes: migraciones solo aditivas con el patrón manual; lógica fiscal 
 
 **Terminado cuando:** 10 días hábiles sin diferencias; Gerencia, Contabilidad y Ejecutivo operaron un día completo en Sistema Toro; el primer ciclo real generó fees, recordatorios y gastos fijos correctos; Backoffice apagado con respaldo final guardado.
 
+#### Re-import diario en producción (túnel de Railway)
+
+La base de producción no tiene acceso público (sin TCP Proxy, y así se queda): el importador corre **en la Mac de Gerencia** (Node ≥ 22.5, por `node:sqlite`) contra un túnel SSH cifrado que abre la CLI de Railway. Requisitos: `railway login` hecho y el repo enlazado una vez con `railway link` (proyecto `sistema-toro`, entorno `production`, servicio `server`). Ninguna credencial se imprime, se escribe en disco ni se pasa por argumento: solo viven en variables de entorno del proceso.
+
+1. **Exportación nueva del Backoffice** fuera del repo (`~/toro-backoffice-export/export-torito-AAAA-MM-DD/`). Se lee en solo lectura; el reporte se escribe al lado, en `~/toro-backoffice-export/importacion-reportes/`.
+2. **Abrir el túnel** en una terminal aparte y dejarla abierta (imprime una URL con la contraseña: no copiarla ni pegarla en ningún lado):
+   ```bash
+   railway connect Postgres --environment production --tunnel-only -P 15432
+   ```
+3. **Credenciales solo en memoria**, en la terminal donde corre el importador (desde `server/`):
+   ```bash
+   eval "$(railway variables --service Postgres --environment production --json | python3 -c '
+   import sys, json, shlex; from urllib.parse import quote
+   d = json.load(sys.stdin); u, p, db = (quote(d[k], safe=str()) for k in ("PGUSER", "PGPASSWORD", "PGDATABASE"))
+   print("export DATABASE_URL=" + shlex.quote("postgresql://%s:%s@127.0.0.1:15432/%s" % (u, p, db)))')"
+   ```
+   Para `--aplicar` hacen falta también las claves de R2 del servicio `server` (logos e historial van a R2; sin ellas el historial queda junto al reporte):
+   ```bash
+   eval "$(railway variables --service server --environment production --json | python3 -c '
+   import sys, json, shlex; d = json.load(sys.stdin)
+   [print(f"export {k}={shlex.quote(v)}") for k, v in d.items() if k.startswith("R2_")]')"
+   ```
+   Prisma y el `.env` local: `dotenv` no pisa variables ya definidas, así que manda la de producción. Comprobar antes con `psql "$DATABASE_URL" -Atc 'select 1'` (no `echo $DATABASE_URL`).
+4. **Simulacro primero, siempre:**
+   ```bash
+   npm run importar:backoffice -- --origen ~/toro-backoffice-export/export-torito-AAAA-MM-DD
+   ```
+   Debe terminar con «verificación: todo cuadra» y salida 0. Revisar en el reporte los cambios (deberían ser solo lo que se movió ese día en el Backoffice), avisos y errores. El simulacro no deja filas pero **consume secuencias** de Postgres (deja huecos en los N.º de cuenta): si importa, guardar antes `select sequencename, last_value from pg_sequences where schemaname='public'` y restaurar después con `setval('"<Tabla>_id_seq"', greatest(<valor guardado>, (select max(id) from "<Tabla>")), true)` (o `setval(…, 1, false)` si estaba sin usar y la tabla sigue vacía), con la tabla bloqueada (`lock table … in exclusive mode`) dentro de la misma transacción.
+5. **Aplicar** solo si el simulacro cuadró: el mismo comando con `--aplicar`. Si con `--aplicar` cualquier verificación no cuadra o hay errores, el importador deshace toda la transacción, el reporte dice «IMPORTACIÓN REAL RECHAZADA» y sale con código 1 (lo ya subido a R2 queda huérfano pero es inocuo). El simulacro previo igual no se salta: es donde se revisan los cambios antes de escribir. Con una corrida aplicada, la siguiente sin cambios en el Backoffice debe dar 0 cambios.
+6. **Cerrar el túnel** (Ctrl+C en su terminal) y cerrar la terminal del paso 3 para descartar las variables.
+
+Reglas de la Fase 7 que siguen valiendo: `FINANZAS_CICLO_ENABLED` sin definir en Railway (apagado) y nadie usa «Ejecutar ciclo automático» mientras el Backoffice opere; los fees importados no se pregeneran (sus cuentas llegan con este re-import). Si alguien crea a mano en Sistema Toro algo que también existe en el Backoffice, el importador lo vincula por nombre/NIT o se fuerza con `--vincular tabla:id=N`.
+
 ---
 
 ## 7. Datos y seguridad durante el trabajo

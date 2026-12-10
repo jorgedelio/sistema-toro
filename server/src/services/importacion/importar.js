@@ -16,7 +16,6 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { idEmpresaUnica } from '../empresa.js';
-import { obtenerConfig } from '../config.js';
 import { r2Disponible, subirArchivo } from '../storage.js';
 import { cobradoDe } from '../cuentasCobrar.js';
 import { REGLA_RECORDATORIO, periodoEtapa, ETAPAS } from '../mensajes.js';
@@ -26,6 +25,9 @@ import * as T from './transformar.js';
 import { verificar } from './verificar.js';
 
 const SIMULACRO = Symbol('simulacro');
+// Con --aplicar, una verificación que no cuadra (o un error) deshace todo: nunca
+// queda en producción una importación a medias o que no coincide con el Backoffice.
+const RECHAZADA = Symbol('rechazada');
 const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 // Tablas del Backoffice que no tienen destino (vacías hoy); si traen filas se avisa
 const SIN_DESTINO = ['proyectos', 'cotizaciones', 'movs', 'alertas', 'tarjeta'];
@@ -152,7 +154,9 @@ async function importarConfig(ctx) {
     });
   }
   const tc = Number(T.valorCfg(cfg.tc ?? ''));
-  ctx.tipoCambio = Number.isFinite(tc) && tc > 0 ? tc : (await obtenerConfig()).tipoCambio;
+  // Dentro de la transacción (no obtenerConfig, que lee fuera); mismo default 7.8
+  const tcToro = Number.isFinite(tc) && tc > 0 ? null : await ctx.tx.configuracion.findUnique({ where: { clave: 'tipoCambio' } });
+  ctx.tipoCambio = Number.isFinite(tc) && tc > 0 ? tc : Number(tcToro?.valor || 7.8);
 }
 
 async function importarBanco(ctx) {
@@ -511,12 +515,17 @@ export async function importarBackoffice(db, fuente, { aplicar = false, ahora, a
       await importarReglas(ctx);
       await importarHistorial(ctx);
       pendientesManuales(ctx, fuente.usuarios || []);
-      reporte.verificacion = await verificar(tx, { fuente, mapas: ctx.mapas, ahora, manifiesto, tipoCambio: ctx.tipoCambio });
+      reporte.verificacion = await (deps.verificar ?? verificar)(tx, { fuente, mapas: ctx.mapas, ahora, manifiesto, tipoCambio: ctx.tipoCambio });
       if (!aplicar) throw SIMULACRO;
+      if (!reporte.verificacion.ok || reporte.errores.length) throw RECHAZADA;
     }, { timeout: 10 * 60 * 1000, maxWait: 30 * 1000 });
   } catch (e) {
-    if (e !== SIMULACRO) throw e;
+    // Lo ya subido a R2 (logos, historial) queda huérfano pero es inocuo: su clave sale
+    // del contenido y la próxima corrida lo reutiliza.
+    if (e === RECHAZADA) reporte.rechazada = true;
+    else if (e !== SIMULACRO) throw e;
   }
+  reporte.confirmada = aplicar && !reporte.rechazada;
   reporte.totalCambios = reporte.cambios.length;
   return { reporte, historial: ctx.r2 ? null : ctx.historial?.contenido ?? null };
 }

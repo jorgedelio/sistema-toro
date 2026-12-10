@@ -80,6 +80,8 @@ try {
   for (const c of v.checks.filter((x) => !x.ok)) console.log(`  ✗ ${c.nombre}: Backoffice ${c.backoffice} · Sistema Toro ${c.sistema}${c.detalle ? ` (${c.detalle})` : ''}`);
   console.log(`[importar] reporte: ${base}.txt`);
   if (!a.aplicar) console.log('[importar] simulacro: no se escribió nada. Para importar: agrega --aplicar');
+  else if (reporte.rechazada) console.log('[importar] RECHAZADA: la verificación no cuadró o hubo errores; se deshizo todo y no se escribió nada.');
+  else console.log('[importar] importación confirmada.');
   if (!v.ok || reporte.errores.length) salida = 1;
 } catch (e) {
   console.error(`[importar] falló, no se escribió nada: ${e.message}`);

@@ -4,7 +4,7 @@ const cifra = (v) => (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(
 
 export function textoReporte(r) {
   const l = [];
-  l.push(`Importación del TORO Backoffice — ${r.modo === 'real' ? 'IMPORTACIÓN REAL' : 'SIMULACRO (no se escribió nada)'}`);
+  l.push(`Importación del TORO Backoffice — ${r.modo !== 'real' ? 'SIMULACRO (no se escribió nada)' : r.rechazada ? 'IMPORTACIÓN REAL RECHAZADA (no cuadró: se deshizo todo, no se escribió nada)' : 'IMPORTACIÓN REAL'}`);
   l.push(`Fecha de referencia: ${r.verificacion?.hoy ?? '—'}`);
   l.push('');
   l.push(`Resumen: ${r.totalCambios} cambios, ${r.avisos.length} avisos, ${r.errores.length} errores.`);
