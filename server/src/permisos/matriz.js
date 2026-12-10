@@ -72,6 +72,20 @@ export const MATRIZ = {
   },
 };
 
+// Roles del TORO Backoffice. Sobre los DATOS ven y editan como EDITOR (ambos
+// trabajan con montos); lo que cada uno puede HACER con el dinero lo deciden
+// las capacidades (permisos/capacidades.js), que aplican con o sin el flag.
+MATRIZ.CONTABILIDAD = {
+  flags: { gestionarConfig: false, gestionarUsuarios: false },
+  porDefecto: EDICION,
+  objetos: { ...MATRIZ.EDITOR.objetos, reporte: LECTURA },
+};
+MATRIZ.EJECUTIVO = {
+  flags: { gestionarConfig: false, gestionarUsuarios: false },
+  porDefecto: EDICION,
+  objetos: { ...MATRIZ.EDITOR.objetos },
+};
+
 // Corrección de paridad: hoy requiereEscritura bloquea TODA escritura de LECTOR,
 // incluidas las alertas. Mantener eso: LECTOR.alerta = solo lectura.
 MATRIZ.LECTOR.objetos.alerta = LECTURA;

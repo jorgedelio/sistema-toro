@@ -7,6 +7,7 @@ import { generarCuotasRecurrentes } from '../services/recurrentes.js';
 import { metadatos } from './facturas.js';
 import { emitirEvento } from '../automatizaciones/index.js';
 import { logDesdeReq } from '../services/log.js';
+import { requiereCapacidad, exigirCapacidad } from '../permisos/capacidades.js';
 
 const r = Router();
 
@@ -118,6 +119,8 @@ r.put('/:id', ah(async (req, res) => {
   }
   const id = Number(req.params.id);
   const antes = await prisma.cuotaPago.findUnique({ where: { id }, include: { proyecto: { select: { nombre: true } } } });
+  // Marcar o deshacer un pago es registrar un cobro: exige la capacidad `cobrar`.
+  if (data.estado && antes && (data.estado === 'PAGADA') !== (antes.estado === 'PAGADA')) exigirCapacidad(req.usuario, 'cobrar');
   const cuota = await prisma.cuotaPago.update({ where: { id }, data, include: { proyecto: { select: { nombre: true } } } });
   if (cuota.estado === 'PAGADA' && antes?.estado !== 'PAGADA') {
     emitirEvento('cuota.pagada', { cuotaId: id });
@@ -131,7 +134,7 @@ r.put('/:id', ah(async (req, res) => {
 // La subida/descarga/eliminación de archivos vive en routes/facturas.js (Cloudflare R2)
 
 // Marcar pagada / revertir
-r.post('/:id/pagar', ah(async (req, res) => {
+r.post('/:id/pagar', requiereCapacidad('cobrar'), ah(async (req, res) => {
   const id = Number(req.params.id);
   const antes = await prisma.cuotaPago.findUnique({ where: { id }, select: { estado: true } });
   const cuota = await prisma.cuotaPago.update({
@@ -148,7 +151,7 @@ r.post('/:id/pagar', ah(async (req, res) => {
   res.json(cuota);
 }));
 
-r.post('/:id/despagar', ah(async (req, res) => {
+r.post('/:id/despagar', requiereCapacidad('cobrar'), ah(async (req, res) => {
   const cuota = await prisma.cuotaPago.update({
     where: { id: Number(req.params.id) },
     data: { estado: 'PENDIENTE', fechaPago: null },
@@ -175,6 +178,7 @@ r.patch('/:id/estado', ah(async (req, res) => {
 
   const id = Number(req.params.id);
   const antes = await prisma.cuotaPago.findUnique({ where: { id }, select: { estado: true } });
+  if (antes && (almacenado === 'PAGADA') !== (antes.estado === 'PAGADA')) exigirCapacidad(req.usuario, 'cobrar');
   const cuota = await prisma.cuotaPago.update({ where: { id }, data, include: { proyecto: { select: { nombre: true } } } });
   if (cuota.estado === 'PAGADA' && antes?.estado !== 'PAGADA') {
     emitirEvento('cuota.pagada', { cuotaId: id });

@@ -7,6 +7,7 @@ import { ah } from '../middleware/errores.js';
 import { registrarAccion } from '../services/log.js';
 import { sendEmailAdmin } from '../services/email.js';
 import { buildEmailTemplate } from '../services/emailTemplate.js';
+import { capacidadesDe } from '../permisos/capacidades.js';
 
 const r = Router();
 
@@ -21,7 +22,7 @@ r.post('/login', ah(async (req, res) => {
   registrarAccion({ usuarioId: usuario.id, usuarioNombre: usuario.nombre, accion: 'LOGIN', entidadTipo: 'USUARIO', entidadId: usuario.id, entidadNombre: usuario.nombre, req });
   res.json({
     token: firmarToken(usuario),
-    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, temaOscuro: usuario.temaOscuro, tieneFoto: !!usuario.fotoPerfil },
+    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, capacidades: capacidadesDe(usuario.rol), temaOscuro: usuario.temaOscuro, tieneFoto: !!usuario.fotoPerfil },
   });
 }));
 
@@ -109,7 +110,7 @@ r.get('/logos', ah(async (req, res) => {
 
 r.get('/yo', requiereAuth, (req, res) => {
   const { id, nombre, email, rol, temaOscuro, fotoPerfil } = req.usuario;
-  res.json({ id, nombre, email, rol, temaOscuro, tieneFoto: !!fotoPerfil });
+  res.json({ id, nombre, email, rol, capacidades: capacidadesDe(rol), temaOscuro, tieneFoto: !!fotoPerfil });
 });
 
 // Persistir preferencia de tema del usuario

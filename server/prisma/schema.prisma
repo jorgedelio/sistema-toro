@@ -11,6 +11,24 @@ enum Rol {
   ADMIN
   EDITOR
   LECTOR
+  // Roles del TORO Backoffice (capacidades en permisos/capacidades.js)
+  CONTABILIDAD
+  EJECUTIVO
+}
+
+// ¿El cliente lleva factura? NO ⇒ sus cuentas nacen «Sin factura» (sin IVA)
+enum PreferenciaFactura {
+  SI
+  NO
+  POR_CONFIRMAR
+}
+
+// Estilo de la imagen de cobro del cliente (null = sin personalizar)
+enum EstiloCobro {
+  MODERNO
+  ELEGANTE
+  DIVERTIDO
+  MINIMAL
 }
 
 enum Moneda {
@@ -163,6 +181,20 @@ model Cliente {
   nit           String?
   activo        Boolean       @default(true)
   notas         String?
+  // ── Datos del TORO Backoffice ──
+  preferenciaFactura PreferenciaFactura @default(POR_CONFIRMAR)
+  diasCredito   Int?          // null ⇒ diasCreditoDefault de Configuracion; 0 = contado
+  paquete       String?
+  contenidoMensual Json       @default("[]") // [{ tipo, cantidad }] piezas al mes
+  notaPendiente String?       // dato por aclarar (aparece en la Bandeja)
+  notaResuelta  Boolean       @default(false)
+  // Imagen de cobro: marca del cliente
+  instagram     String?
+  colorMarca1   String?       // #rrggbb fondo
+  colorMarca2   String?       // #rrggbb acento
+  colorMarca3   String?       // #rrggbb tarjeta
+  estiloCobro   EstiloCobro?
+  logo          String?       // clave R2 (o data URL sin R2)
   creadoEn      DateTime      @default(now())
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
@@ -197,6 +229,10 @@ model Colaborador {
   tarifa       Decimal?                @db.Decimal(14, 2)
   tipoTarifa   TipoTarifa?
   moneda       Moneda?
+  // Proveedores (tipo PROVEEDOR) — datos del TORO Backoffice
+  nit          String?
+  retieneIsr   Boolean                 @default(false) // retención ISR 5 % informativa
+  tipoProveedor String?                // Servicio / Suscripción en dólares / …
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?

@@ -14,7 +14,8 @@ import { empresaUnica, invalidarEmpresaUnica } from '../services/empresa.js';
 
 const r = Router();
 
-const ROL_LEGIBLE = { ADMIN: 'Administrador', EDITOR: 'Editor', LECTOR: 'Lector' };
+const ROL_LEGIBLE = { ADMIN: 'Administrador', EDITOR: 'Editor', LECTOR: 'Lector', CONTABILIDAD: 'Contabilidad', EJECUTIVO: 'Ejecutivo de cuentas' };
+const ROLES = Object.keys(ROL_LEGIBLE);
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 const URL_DASH = () => process.env.DASHBOARD_URL || 'https://dash.torocontentfactory.com';
 
@@ -87,6 +88,7 @@ r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
   const { nombre, email, rol, restriccionFinanciera } = req.body;
   const correo = (email || '').toLowerCase().trim();
   if (!nombre || !correo) return res.status(400).json({ error: 'Nombre y correo son obligatorios' });
+  if (!ROLES.includes(rol)) return res.status(400).json({ error: `Rol inválido: ${rol}` });
 
   const esAdminNuevo = rol === 'ADMIN';
   const { id: empresaId } = await empresaUnica();
@@ -115,6 +117,7 @@ r.post('/usuarios', requiereAdmin, ah(async (req, res) => {
 r.put('/usuarios/:id', requiereAdmin, ah(async (req, res) => {
   const id = Number(req.params.id);
   const { nombre, email, rol, activo } = req.body;
+  if (rol !== undefined && !ROLES.includes(rol)) return res.status(400).json({ error: `Rol inválido: ${rol}` });
 
   // Anti-lockout (enforcement en backend, no solo UI): el último ADMIN activo
   // no puede perder el rol ni ser desactivado — el sistema quedaría sin admin.
