@@ -24,6 +24,8 @@ export const ACCION = Object.freeze({
   EJECUTAR_CICLO: 'ejecutar-ciclo',
   GENERAR_FEE: 'generar-fee',
   CREAR_CUENTA: 'crear-cuenta',
+  APROBAR_GASTO: 'aprobar-gasto',
+  PEDIR_FACTURA: 'pedir-factura',
 });
 
 /**

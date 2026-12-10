@@ -57,7 +57,7 @@ r.get('/:id', ah(async (req, res) => {
       cliente: true,
       cotizacion: true,
       cuotas: { where: { eliminado: false }, orderBy: { fechaVencimiento: 'asc' } },
-      costos: { include: { colaborador: true }, orderBy: { fecha: 'desc' } },
+      costos: { where: { estadoPago: { not: 'RECHAZADA' } }, include: { colaborador: true }, orderBy: { fecha: 'desc' } },
       unidades: { include: { asignaciones: { include: { colaborador: true } } }, orderBy: { posicion: 'asc' } },
     },
   });
@@ -72,7 +72,7 @@ r.get('/:id/pdf', ah(async (req, res) => {
     include: {
       cliente: true,
       cuotas: { where: { eliminado: false }, orderBy: { fechaVencimiento: 'asc' } },
-      costos: { include: { colaborador: true }, orderBy: { fecha: 'desc' } },
+      costos: { where: { estadoPago: { not: 'RECHAZADA' } }, include: { colaborador: true }, orderBy: { fecha: 'desc' } },
     },
   });
   const utilidad = await utilidadDeProyecto(proyecto);
@@ -142,7 +142,7 @@ r.post('/:id/duplicar', ah(async (req, res) => {
   const tipo = b.tipo || orig.tipo;
   const moneda = b.moneda || orig.moneda;
   const fechaInicio = fecha(b.fechaInicio) || new Date();
-  const costosDirectos = orig.costos.filter((c) => c.tipo === 'DIRECTO');
+  const costosDirectos = orig.costos.filter((c) => c.tipo === 'DIRECTO' && c.estadoPago !== 'RECHAZADA');
 
   const nuevo = await prisma.proyecto.create({
     data: {

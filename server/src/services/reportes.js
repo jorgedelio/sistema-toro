@@ -42,8 +42,10 @@ function filtroProyecto(clienteId) {
   if (clienteId) f.clienteId = clienteId;
   return f;
 }
+// Un gasto rechazado (Fase 3A) nunca ocurrió: no cuenta como costo en ningún reporte
+const SIN_RECHAZADOS = { estadoPago: { not: 'RECHAZADA' } };
 function filtroCosto(clienteId) {
-  return clienteId ? { proyecto: { clienteId } } : {};
+  return clienteId ? { ...SIN_RECHAZADOS, proyecto: { clienteId } } : { ...SIN_RECHAZADOS };
 }
 
 // Meses que un costo periódico está activo dentro del rango [desde, hasta]
@@ -159,7 +161,8 @@ export async function utilidadDeProyecto(proyecto) {
   const anio = new Date().getFullYear();
 
   const cuotas = proyecto.cuotas ?? await prisma.cuotaPago.findMany({ where: { proyectoId: proyecto.id } });
-  const costos = proyecto.costos ?? await prisma.costo.findMany({ where: { proyectoId: proyecto.id } });
+  const costos = (proyecto.costos ?? await prisma.costo.findMany({ where: { proyectoId: proyecto.id } }))
+    .filter((c) => c.estadoPago !== 'RECHAZADA');
 
   const ingreso = cuotas.length
     ? cuotas.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0)
@@ -172,7 +175,7 @@ export async function utilidadDeProyecto(proyecto) {
   // Overhead: costos fijos del año prorrateados según el peso del ingreso del proyecto
   const [todasCuotas, costosFijos] = await Promise.all([
     prisma.cuotaPago.findMany({ where: { fechaVencimiento: { gte: inicioAnio(anio), lt: finAnio(anio) } } }),
-    prisma.costo.findMany({ where: { tipo: 'FIJO' } }),
+    prisma.costo.findMany({ where: { tipo: 'FIJO', ...SIN_RECHAZADOS } }),
   ]);
   const ingresoTotalAnio = todasCuotas.reduce((s, c) => s + aGTQ(c.monto, c.moneda, tipoCambio), 0);
   const fijosAnio = fijosMensualesGTQ(costosFijos, tipoCambio) * 12 +
@@ -201,7 +204,7 @@ export async function utilidadDeProyecto(proyecto) {
 // ── Utilidad por proyecto (tabla del reporte) ──
 export async function utilidadPorProyecto() {
   const proyectos = await prisma.proyecto.findMany({
-    include: { cliente: true, cuotas: true, costos: true },
+    include: { cliente: true, cuotas: true, costos: { where: SIN_RECHAZADOS } },
     orderBy: { fechaInicio: 'desc' },
   });
   const filas = [];
@@ -267,7 +270,7 @@ export async function utilidadProyectosPeriodo({ clienteId, desde, hasta } = {})
   const [proyectos, costosFijos] = await Promise.all([
     prisma.proyecto.findMany({
       where: fProy,
-      include: { cliente: true, cuotas: true, costos: true },
+      include: { cliente: true, cuotas: true, costos: { where: SIN_RECHAZADOS } },
     }),
     prisma.costo.findMany({ where: { tipo: 'FIJO', ...filtroCosto(clienteId) } }),
   ]);
@@ -458,7 +461,7 @@ export async function flujoCaja({ anio }) {
   const hasta = finAnio(anio);
   const [cuotas, costos] = await Promise.all([
     prisma.cuotaPago.findMany(),
-    prisma.costo.findMany(),
+    prisma.costo.findMany({ where: SIN_RECHAZADOS }),
   ]);
 
   const enAnio = (f) => { const d = new Date(f); return d >= desde && d < hasta; };

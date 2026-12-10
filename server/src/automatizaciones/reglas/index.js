@@ -20,6 +20,8 @@ import cicloFinanciero from './ciclo-financiero.js';
 import feeRecurrente from './fee-recurrente.js';
 import proyectoTerminadoCxc from './proyecto-terminado-cxc.js';
 import clienteMoroso from './cliente-moroso.js';
+import autoAprobar from './auto-aprobar.js';
+import pedirFactura from './pedir-factura.js';
 
 export const REGLAS = [
   recordatorioCotizacion,
@@ -40,6 +42,8 @@ export const REGLAS = [
   proyectoTerminadoCxc,
   recordatorioCobro,
   clienteMoroso,
+  autoAprobar,
+  pedirFactura,
   cicloFinanciero,
 ];
 

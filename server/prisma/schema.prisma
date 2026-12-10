@@ -64,6 +64,13 @@ enum EstadoCuota {
   PAGADA
 }
 
+enum EstadoPago {
+  POR_APROBAR
+  APROBADA
+  RECHAZADA
+  PAGADA
+}
+
 enum TipoCosto {
   DIRECTO
   FIJO
@@ -493,10 +500,21 @@ model Costo {
   fecha         DateTime     @default(now())
   // Comprobantes adjuntos (R2): [{ clave, nombre, tam }] — mismo modelo que Oportunidad.archivos
   comprobantes  Json         @default("[]")
+  // Cuenta por pagar (TORO Backoffice, Fase 3A). Lo que no entra por «Registrar
+  // gasto» (costos heredados, asignaciones de producción, campañas) nace PAGADA:
+  // es un registro de costo, no un pago por aprobar.
+  estadoPago       EstadoPago @default(PAGADA)
+  numeroFactura    String?    // factura del proveedor; sin ella no se paga
+  fechaVencimiento DateTime?
+  fechaPago        DateTime?
+  facturaPedida    Boolean    @default(false) // a9: mensaje al proveedor ya preparado
+  aprobadoPor      String?    // quién aprobó (o «Automático (bajo umbral)»)
   eliminado        Boolean   @default(false)
   fechaEliminacion DateTime?
   eliminadoPor     String?
   asignaciones  AsignacionColaborador[]
+
+  @@index([estadoPago])
 }
 
 model UnidadProduccion {

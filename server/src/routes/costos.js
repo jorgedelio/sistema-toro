@@ -7,6 +7,14 @@ import { num, fecha } from '../utils/filtros.js';
 import { idEmpresaUnica } from '../services/empresa.js';
 import { r2Disponible, subirArchivo, descargarArchivo, eliminarArchivo } from '../services/storage.js';
 import { logDesdeReq, diffCampos } from '../services/log.js';
+import { requiereCapacidad } from '../permisos/capacidades.js';
+import { ahoraGT } from '../automatizaciones/types.js';
+import { ejecutarRegla } from '../automatizaciones/motor.js';
+import autoAprobarRegla from '../automatizaciones/reglas/auto-aprobar.js';
+import {
+  validarGasto, registrarGasto, buscarGasto, aprobar, rechazar, pagar, anotarFactura,
+  reaprobarSiCambia, conDerivados, APROBADOR_AUTOMATICO,
+} from '../services/cuentasPagar.js';
 
 const r = Router();
 
@@ -29,12 +37,14 @@ r.get('/', ah(async (req, res) => {
   if (req.query.proyectoId) where.proyectoId = Number(req.query.proyectoId);
   if (req.query.pautaId) where.pautaId = Number(req.query.pautaId);
   if (req.query.tipo) where.tipo = req.query.tipo;
+  if (['POR_APROBAR', 'APROBADA', 'RECHAZADA', 'PAGADA'].includes(req.query.estadoPago)) where.estadoPago = req.query.estadoPago;
   const costos = await prisma.costo.findMany({
     where,
-    orderBy: { fecha: 'desc' },
+    orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
     include: { proyecto: true, pauta: true, colaborador: true },
   });
-  res.json(costos.map(conMeta));
+  const ahora = ahoraGT();
+  res.json(costos.map((c) => conDerivados(conMeta(c), ahora)));
 }));
 
 r.post('/', ah(async (req, res) => {
@@ -63,6 +73,7 @@ r.put('/:id', ah(async (req, res) => {
   const costo = await prisma.costo.update({
     where: { id: Number(req.params.id) },
     data: {
+      ...reaprobarSiCambia(antes, num(monto), moneda),
       proyectoId: num(proyectoId) || null,
       pautaId: num(pautaId) || null,
       colaboradorId: num(colaboradorId) || null,
@@ -84,6 +95,56 @@ r.delete('/:id', ah(async (req, res) => {
   await softDelete('costo', req.params.id, req.usuario);
   logDesdeReq(req, { accion: 'ELIMINAR', entidadTipo: 'COSTO', entidadId: Number(req.params.id), entidadNombre: antes ? nombreCosto(antes) : null });
   res.json({ ok: true });
+}));
+
+// ── Cuentas por pagar (TORO Backoffice, Fase 3A) ──
+// Registrar (crear) → aprobar / rechazar (solo `aprobar`) → pagar (solo
+// `pagar`, aprobado y con factura). La factura la anota quien paga.
+const nombreUsuario = (req) => req.usuario?.nombre || req.usuario?.email || 'Usuario';
+const nombreGasto = (c) => `Gasto N.º ${c.id}: ${nombreCosto(c)}`;
+
+// a6 en el momento (al registrar y al anotar la factura): pasa por el motor
+// para respetar si la regla está apagada y dejar su registro.
+async function autoAprobar(costoId) {
+  await ejecutarRegla(autoAprobarRegla, { payload: { costoId } });
+  return prisma.costo.findFirst({ where: { id: costoId, eliminado: false } });
+}
+
+r.post('/gastos', requiereCapacidad('crear'), ah(async (req, res) => {
+  const datos = await validarGasto(prisma, req.body);
+  let costo = await registrarGasto(prisma, datos, { empresaId: await idEmpresaUnica(), ahora: ahoraGT() });
+  logDesdeReq(req, { accion: 'CREAR', entidadTipo: 'COSTO', entidadId: costo.id, entidadNombre: nombreGasto(costo) });
+  costo = await autoAprobar(costo.id);
+  const solo = costo.estadoPago === 'APROBADA';
+  res.status(201).json({ costo, mensaje: solo ? 'Gasto aprobado automáticamente (bajo umbral)' : 'Gasto enviado a aprobación' });
+}));
+
+r.post('/:id/factura', requiereCapacidad('pagar'), ah(async (req, res) => {
+  let costo = await anotarFactura(prisma, req.params.id, req.body.numeroFactura);
+  logDesdeReq(req, { accion: 'EDITAR', entidadTipo: 'COSTO', entidadId: costo.id, entidadNombre: nombreGasto(costo), valorDespues: { numeroFactura: costo.numeroFactura } });
+  costo = await autoAprobar(costo.id);
+  const solo = costo.estadoPago === 'APROBADA' && costo.aprobadoPor === APROBADOR_AUTOMATICO;
+  res.json({ costo, mensaje: solo ? 'Factura registrada y gasto aprobado automáticamente' : 'Factura registrada' });
+}));
+
+r.post('/:id/aprobar', requiereCapacidad('aprobar'), ah(async (req, res) => {
+  const { id } = await buscarGasto(prisma, req.params.id);
+  const costo = await aprobar(prisma, id, nombreUsuario(req));
+  logDesdeReq(req, { accion: 'APROBAR_GASTO', entidadTipo: 'COSTO', entidadId: id, entidadNombre: nombreGasto(costo) });
+  res.json({ costo, mensaje: `Gasto N.º ${id} aprobado` });
+}));
+
+r.post('/:id/rechazar', requiereCapacidad('aprobar'), ah(async (req, res) => {
+  const { id } = await buscarGasto(prisma, req.params.id);
+  const costo = await rechazar(prisma, id, nombreUsuario(req));
+  logDesdeReq(req, { accion: 'RECHAZAR_GASTO', entidadTipo: 'COSTO', entidadId: id, entidadNombre: nombreGasto(costo) });
+  res.json({ costo, mensaje: `Gasto N.º ${id} rechazado` });
+}));
+
+r.post('/:id/pagar', requiereCapacidad('pagar'), ah(async (req, res) => {
+  const costo = await pagar(prisma, req.params.id, ahoraGT());
+  logDesdeReq(req, { accion: 'PAGAR_GASTO', entidadTipo: 'COSTO', entidadId: costo.id, entidadNombre: nombreGasto(costo) });
+  res.json({ costo, mensaje: 'Pago registrado' });
 }));
 
 // ── Comprobantes adjuntos (Cloudflare R2) ──

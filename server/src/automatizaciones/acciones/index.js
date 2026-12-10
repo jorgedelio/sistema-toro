@@ -13,6 +13,8 @@ import prepararMensaje from './preparar-mensaje.js';
 import ejecutarCiclo from './ejecutar-ciclo.js';
 import generarFee from './generar-fee.js';
 import crearCuenta from './crear-cuenta.js';
+import aprobarGasto from './aprobar-gasto.js';
+import pedirFactura from './pedir-factura.js';
 
 registrarAccion(ACCION.ENVIAR_EMAIL, enviarEmail);
 registrarAccion(ACCION.SINCRONIZAR_BELL, sincronizarBellAccion);
@@ -26,5 +28,7 @@ registrarAccion(ACCION.PREPARAR_MENSAJE, prepararMensaje);
 registrarAccion(ACCION.EJECUTAR_CICLO, ejecutarCiclo);
 registrarAccion(ACCION.GENERAR_FEE, generarFee);
 registrarAccion(ACCION.CREAR_CUENTA, crearCuenta);
+registrarAccion(ACCION.APROBAR_GASTO, aprobarGasto);
+registrarAccion(ACCION.PEDIR_FACTURA, pedirFactura);
 
 export { sincronizarBell } from './notificar-bell.js';

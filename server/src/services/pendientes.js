@@ -51,7 +51,7 @@ const pausadosDe = (cuentas, ahora) => new Set(cuentas.filter((c) => enPausa(c, 
  * El orden dentro de cada prioridad es el del Backoffice.
  */
 export function armarPendientes({
-  cuentas = [], porEmitir = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
+  cuentas = [], porEmitir = [], gastosPorAprobar = [], mensajes = [], clientesConNota = [], clientesPorConfirmar = [],
   depositoCompleto = true, tipoCambioConfigurado = true, ahora,
 }) {
   const hoy = diaDeHoy(ahora);
@@ -90,6 +90,16 @@ export function armarPendientes({
       detalle: `Cuenta N.º ${c.id} · ${formatoMonto(c.monto, c.moneda)} · se emite en VentamaticFEL`,
       accion: { tipo: 'facturaEmitida', etiqueta: 'Marcar factura emitida', capacidad: 'cobrar' },
       cuenta: { id: c.id, concepto: c.concepto, cliente: c.cliente },
+    });
+  }
+  // Media: gastos por aprobar (Fase 3A), del más antiguo al más reciente
+  for (const g of gastosPorAprobar) {
+    const proveedor = g.colaborador?.nombre || 'proveedor';
+    items.push({
+      id: `gasto:${g.id}`, prioridad: 'media', tipo: 'Gasto',
+      titulo: `Aprobar ${formatoMonto(g.monto, g.moneda)} a ${proveedor}`,
+      detalle: `Gasto N.º ${g.id} · ${g.descripcion}${g.numeroFactura ? '' : ' · sin factura'}`,
+      accion: { tipo: 'ir', etiqueta: 'Revisar', capacidad: 'aprobar', a: '/aprobaciones' },
     });
   }
   // Baja: lo que viene de la Bandeja del Backoffice
@@ -177,7 +187,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   const enOcho = new Date((hoy + 8) * DIA_MS);
   const vivas = { eliminado: false, proyecto: { eliminado: false, cliente: { eliminado: false } } };
 
-  const [cuentas, porEmitir, emisiones, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
+  const [cuentas, porEmitir, emisiones, gastosPorAprobar, mensajes, clientesConNota, clientesPorConfirmar, fees] = await Promise.all([
     cuentasAbiertas(db),
     db.cuotaPago.findMany({
       where: { ...vivas, sinFactura: false, facturaEmitida: false, fechaEmision: { gte: inicioMes, lt: manana } },
@@ -186,6 +196,10 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
     db.cuotaPago.findMany({
       where: { ...vivas, fechaEmision: { gte: manana, lt: enOcho } },
       orderBy: { fechaEmision: 'asc' }, include: SELECT_CUOTA_CLIENTE,
+    }),
+    db.costo.findMany({
+      where: { eliminado: false, estadoPago: 'POR_APROBAR' }, orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
+      select: { id: true, descripcion: true, monto: true, moneda: true, numeroFactura: true, colaborador: { select: { nombre: true } } },
     }),
     db.mensajePreparado.findMany({
       where: { eliminado: false, enviadoEn: null }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
@@ -206,6 +220,7 @@ export async function cargarPendientes(db, { ahora, finanzas, tipoCambioConfigur
   const datos = {
     cuentas,
     porEmitir: porEmitir.map(conCliente),
+    gastosPorAprobar,
     mensajes,
     clientesConNota: clientesConNota.filter((c) => c.notaPendiente.trim()),
     clientesPorConfirmar,
