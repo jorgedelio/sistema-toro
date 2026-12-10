@@ -23,6 +23,7 @@ export default function PanelCobros({ cuenta, onCambio }) {
     qc.setQueryData(['cuota', cuenta.id], data);
     qc.invalidateQueries({ queryKey: ['cuotas'] });
     qc.invalidateQueries({ queryKey: ['cobranza'] });
+    qc.invalidateQueries({ queryKey: ['pendientes'] });
     onCambio?.(data);
   };
   const accion = useMutation({

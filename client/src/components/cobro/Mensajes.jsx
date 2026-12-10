@@ -41,6 +41,7 @@ export function useRefrescarCobranza() {
   return () => {
     qc.invalidateQueries({ queryKey: ['mensajes'] });
     qc.invalidateQueries({ queryKey: ['cobranza'] });
+    qc.invalidateQueries({ queryKey: ['pendientes'] });
   };
 }
 

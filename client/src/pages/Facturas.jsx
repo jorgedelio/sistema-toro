@@ -80,7 +80,10 @@ export default function Facturas() {
   });
   const tipoCambio = Number(config?.tipoCambio) || 7.8;
 
-  const recargar = () => qc.invalidateQueries({ queryKey: ['cuotas'] });
+  const recargar = () => {
+    qc.invalidateQueries({ queryKey: ['cuotas'] });
+    qc.invalidateQueries({ queryKey: ['pendientes'] });
+  };
 
   const crear = useMutation({
     mutationFn: (c) => api.post('/cuotas', c),

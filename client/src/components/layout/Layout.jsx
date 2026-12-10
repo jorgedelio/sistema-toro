@@ -11,17 +11,21 @@ import logoCrema from '../../assets/toro-wordmark-crema.svg';
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, UserCheck,
   TrendingUp, FileSignature, Megaphone, BarChart2, LineChart, PieChart, Sparkles,
-  UserRound, Menu, Truck, HandCoins, Workflow,
+  UserRound, Menu, Truck, HandCoins, Workflow, Inbox,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { consultaPendientes } from '../../pages/Bandeja';
 
 // Grupos de navegación (no cambian con el rediseño). El ítem activo lo marca el
 // marcador de SidebarSpotlight; los íconos son neutros (sin color por módulo).
 // Un enlace acepta `insignia` (texto, p. ej. "2 vencidas"): punto en el ícono y
-// nombre accesible "Facturas, 2 vencidas". Hoy ningún enlace la usa.
+// nombre accesible "Facturas, 2 vencidas". `contador` (número) suma además la
+// cifra junto al nombre: la usa la Bandeja con sus pendientes.
 const SECCIONES = [
   { titulo: 'General', enlaces: [
     { a: '/', nombre: 'Dashboard', Icono: LayoutDashboard },
+    { a: '/bandeja', nombre: 'Bandeja', Icono: Inbox },
   ]},
   { titulo: 'ERP', enlaces: [
     { a: '/clientes', nombre: 'Clientes', Icono: Users },
@@ -79,7 +83,16 @@ function BotonTema() {
 export default function Layout({ children }) {
   const { puede } = useAuth();
   // Enlaces con `capacidad` solo para quien la tiene (el server rechaza igual).
-  const secciones = SECCIONES.map((sec) => ({ ...sec, enlaces: sec.enlaces.filter((e) => !e.capacidad || puede(e.capacidad)) }));
+  // Pendientes de la Bandeja: se refrescan cada 5 minutos y tras cada acción
+  // (las mutaciones invalidan ['pendientes']).
+  const { data: pendientes } = useQuery({ ...consultaPendientes, refetchInterval: 5 * 60 * 1000 });
+  const total = pendientes?.total || 0;
+  const conContador = (e) => (e.a === '/bandeja' && total
+    ? { ...e, contador: total, insignia: `${total} ${total === 1 ? 'pendiente' : 'pendientes'}` }
+    : e);
+  const secciones = SECCIONES.map((sec) => ({
+    ...sec, enlaces: sec.enlaces.filter((e) => !e.capacidad || puede(e.capacidad)).map(conContador),
+  }));
   const [menuAbierto, setMenuAbierto] = useState(false);
   // Colapsar/expandir la sidebar en escritorio (persistido entre sesiones).
   const [colapsada, setColapsada] = useState(() => localStorage.getItem('sidebarVisible') === 'false');

@@ -453,6 +453,7 @@ export default function SidebarSpotlight({ secciones, colapsada, abierta, onCerr
                     </span>
                     {/* Colapsada se oculta solo visualmente: los íconos conservan su nombre */}
                     <span className="tg-nav-texto">{e.nombre}</span>
+                    {e.contador > 0 && <span className="tg-nav-contador" aria-hidden="true">{e.contador > 99 ? '99+' : e.contador}</span>}
                   </>
                 )}
               </NavLink>

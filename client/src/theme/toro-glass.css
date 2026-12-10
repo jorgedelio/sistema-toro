@@ -133,6 +133,7 @@
     --tg-primary-ink: #3A0510;
     --tg-pick: #F2D69D;
     --tg-pick-ink: #3A0510;
+    --tg-contador-ink: #3A0510;     /* cifra de la Bandeja sobre --tg-danger */
     --tg-accent: #E8703F;
     --tg-accent-rgb: 232 112 63;
     --tg-accent-text: #F29368;
@@ -333,6 +334,14 @@
 
   /* Ítem encendido: el ícono sigue al color del texto (--tg-muted → --tg-ink), sin halo */
   .lgs .tg-nav .tg-chip-icono { position: relative; color: inherit; }
+  /* Cifra junto al nombre (Bandeja); colapsada se oculta y queda el punto */
+  .tg-nav-contador {
+    margin-left: auto; min-width: 1.375rem; padding: 0 .4rem; border-radius: 999px; text-align: center;
+    font-size: .75rem; line-height: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    /* claro: blanco sobre #A0260F (≥ 6.9:1); oscuro: vino sobre #FF9277 (≥ 8:1) */
+    background: var(--tg-danger); color: var(--tg-contador-ink, #fff);
+  }
+  .tg-sidebar[data-colapsada] .tg-nav-contador { display: none; }
   .lgs-insignia {
     position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
     background: var(--tg-danger); box-shadow: 0 0 0 2px var(--tg-surface);
